@@ -1,15 +1,17 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "bb014d829c",
-  "ran_utc": "2026-12-18T21:07:45.741Z",
-  "baseline_tests": 132,
+  "commit": "a7ca08ff2c",
+  "ran_utc": "2026-12-18T21:09:28.189Z",
+  "baseline_tests": 133,
   "mutants": [
     {
       "id": "M1",
       "guard": "one recovery per ledger operation (UNIQUE network+operation_id)",
       "file": "packages/store/src/schema.ts",
-      "caught": false,
-      "failing_tests": []
+      "caught": true,
+      "failing_tests": [
+        "schema constraints refuses a second recovery row for the same ledger operation, even for a different intent"
+      ]
     },
     {
       "id": "M2",
@@ -53,10 +55,16 @@
     },
     {
       "id": "M6",
-      "guard": "compare-and-set approval (state must still be PROPOSED)",
+      "guard": "compare-and-set approval: state pre-check AND state-conditional UPDATE both removed",
       "file": "packages/store/src/store.ts",
-      "caught": false,
-      "failing_tests": []
+      "caught": true,
+      "failing_tests": [
+        "operator API (R11) approves through the API exactly once and exposes no secrets or envelope",
+        "recovery lifecycle happy path: propose -> approve once -> execute -> one payout -> replay changes nothing",
+        "proposal, approval and holds authorises exactly once; later approvals are denied and audited",
+        "proposal, approval and holds refuses a stale approval after the provider record changed, and revokes the proposal",
+        "multi-process races on one real database file (R06) N concurrent approvers: exactly one wins, the rest are denied and audited"
+      ]
     },
     {
       "id": "M7",
@@ -72,6 +80,6 @@
       ]
     }
   ],
-  "survived": 2,
+  "survived": 0,
   "reverted_clean": true
 }
