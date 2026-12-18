@@ -26,7 +26,8 @@
     "verify:judge": "node --disable-warning=ExperimentalWarning scripts/verify-judge.ts",
     "verify:testnet": "node --disable-warning=ExperimentalWarning scripts/verify-testnet.ts",
     "test:e2e": "node --disable-warning=ExperimentalWarning scripts/verify-judge.ts",
-    "shortpaid": "node --disable-warning=ExperimentalWarning apps/runner/src/cli.ts"
+    "shortpaid": "node --disable-warning=ExperimentalWarning apps/runner/src/cli.ts",
+    "demo:crash": "node --disable-warning=ExperimentalWarning scripts/demo-crash.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
