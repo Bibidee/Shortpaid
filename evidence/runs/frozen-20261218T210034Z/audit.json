@@ -1,0 +1,384 @@
+[
+  {
+    "id": 1,
+    "at": "2026-12-18T21:01:41.187Z",
+    "actor": "system",
+    "event": "FLAGGED",
+    "intentId": "ext-790d7dcf45",
+    "details": {
+      "evidenceDigest": "6dc83a293cabccf18e303cf448c0d7e0868be1b46ec6ba231b70b20a0314633d",
+      "operationIds": [
+        "27147642169487361"
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "at": "2026-12-18T21:01:46.487Z",
+    "actor": "system",
+    "event": "FLAGGED",
+    "intentId": "ext-ae68e9f1b3",
+    "details": {
+      "evidenceDigest": "e0154aa00a7e878eb21f5b9c17e27dd61706f354ded0c2b609f7d4fc2529c786",
+      "operationIds": [
+        "27147646464434177"
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "at": "2026-12-18T21:01:51.777Z",
+    "actor": "system",
+    "event": "FLAGGED",
+    "intentId": "ext-b6206a215b",
+    "details": {
+      "evidenceDigest": "6999f7a790ebab4f40f52ade9f24025c08ce41de86372e5a7fc716fd416db530",
+      "operationIds": [
+        "27147650759417857"
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "at": "2026-12-18T21:02:02.403Z",
+    "actor": "system",
+    "event": "FLAGGED",
+    "intentId": "ext-a4785b1b24",
+    "details": {
+      "evidenceDigest": "26e6eea27463e7eabc0b0939b6ea23cf8d7687b25d1d66c75bdb7595e00fb238",
+      "operationIds": [
+        "27147659349356545"
+      ]
+    }
+  },
+  {
+    "id": 5,
+    "at": "2026-12-18T21:03:18.239Z",
+    "actor": "system",
+    "event": "PROPOSED",
+    "intentId": "ext-790d7dcf45",
+    "details": {
+      "decisionVersion": 1,
+      "operationId": "27147642169487361"
+    }
+  },
+  {
+    "id": 6,
+    "at": "2026-12-18T21:03:18.493Z",
+    "actor": "operator-A",
+    "event": "APPROVED",
+    "intentId": "ext-790d7dcf45",
+    "details": {
+      "decisionVersion": 1
+    }
+  },
+  {
+    "id": 7,
+    "at": "2026-12-18T21:03:18.509Z",
+    "actor": "operator-B",
+    "event": "APPROVAL_DENIED",
+    "intentId": "ext-790d7dcf45",
+    "details": {
+      "denial": "CONCURRENT_APPROVAL",
+      "state": "AUTHORIZED"
+    }
+  },
+  {
+    "id": 8,
+    "at": "2026-12-18T21:03:18.517Z",
+    "actor": "system",
+    "event": "PROVIDER_CLAIMED",
+    "intentId": "ext-790d7dcf45",
+    "details": {
+      "idempotent": false
+    }
+  },
+  {
+    "id": 9,
+    "at": "2026-12-18T21:03:18.647Z",
+    "actor": "system",
+    "event": "ENVELOPE_STORED",
+    "intentId": "ext-790d7dcf45",
+    "details": {
+      "txHash": "bfa7f7e7c9c7bbe28f05abf1b0affe2ed69a751b8fa11ef027b6d7ff9ea4e08c",
+      "validUntil": "2026-12-18T21:13:18.000Z"
+    }
+  },
+  {
+    "id": 10,
+    "at": "2026-12-18T21:03:21.122Z",
+    "actor": "system",
+    "event": "FINAL_CONFIRMED",
+    "intentId": "ext-790d7dcf45",
+    "details": {
+      "ledger": 6320829,
+      "txHash": "bfa7f7e7c9c7bbe28f05abf1b0affe2ed69a751b8fa11ef027b6d7ff9ea4e08c"
+    }
+  },
+  {
+    "id": 11,
+    "at": "2026-12-18T21:03:21.128Z",
+    "actor": "system",
+    "event": "PROVIDER_COMPLETED",
+    "intentId": "ext-790d7dcf45",
+    "details": {
+      "txHash": "bfa7f7e7c9c7bbe28f05abf1b0affe2ed69a751b8fa11ef027b6d7ff9ea4e08c"
+    }
+  },
+  {
+    "id": 12,
+    "at": "2026-12-18T21:03:21.388Z",
+    "actor": "system",
+    "event": "PROPOSED",
+    "intentId": "ext-ae68e9f1b3",
+    "details": {
+      "decisionVersion": 1,
+      "operationId": "27147646464434177"
+    }
+  },
+  {
+    "id": 13,
+    "at": "2026-12-18T21:03:21.644Z",
+    "actor": "operator-A",
+    "event": "APPROVED",
+    "intentId": "ext-ae68e9f1b3",
+    "details": {
+      "decisionVersion": 1
+    }
+  },
+  {
+    "id": 14,
+    "at": "2026-12-18T21:03:21.650Z",
+    "actor": "system",
+    "event": "PROVIDER_CLAIMED",
+    "intentId": "ext-ae68e9f1b3",
+    "details": {
+      "idempotent": false
+    }
+  },
+  {
+    "id": 15,
+    "at": "2026-12-18T21:03:21.801Z",
+    "actor": "system",
+    "event": "ENVELOPE_STORED",
+    "intentId": "ext-ae68e9f1b3",
+    "details": {
+      "txHash": "35c6742d8739883c3a18f127debe942f346a2bc7dee2afd808fd257ee0761530",
+      "validUntil": "2026-12-18T21:13:21.000Z"
+    }
+  },
+  {
+    "id": 16,
+    "at": "2026-12-18T21:03:26.126Z",
+    "actor": "system",
+    "event": "FINAL_CONFIRMED",
+    "intentId": "ext-ae68e9f1b3",
+    "details": {
+      "ledger": 6320830,
+      "txHash": "35c6742d8739883c3a18f127debe942f346a2bc7dee2afd808fd257ee0761530"
+    }
+  },
+  {
+    "id": 17,
+    "at": "2026-12-18T21:03:26.130Z",
+    "actor": "system",
+    "event": "PROVIDER_COMPLETED",
+    "intentId": "ext-ae68e9f1b3",
+    "details": {
+      "txHash": "35c6742d8739883c3a18f127debe942f346a2bc7dee2afd808fd257ee0761530"
+    }
+  },
+  {
+    "id": 18,
+    "at": "2026-12-18T21:03:26.386Z",
+    "actor": "system",
+    "event": "PROPOSED",
+    "intentId": "ext-b6206a215b",
+    "details": {
+      "decisionVersion": 1,
+      "operationId": "27147650759417857"
+    }
+  },
+  {
+    "id": 19,
+    "at": "2026-12-18T21:03:26.651Z",
+    "actor": "operator-A",
+    "event": "APPROVED",
+    "intentId": "ext-b6206a215b",
+    "details": {
+      "decisionVersion": 1
+    }
+  },
+  {
+    "id": 20,
+    "at": "2026-12-18T21:03:26.657Z",
+    "actor": "system",
+    "event": "PROVIDER_CLAIMED",
+    "intentId": "ext-b6206a215b",
+    "details": {
+      "idempotent": false
+    }
+  },
+  {
+    "id": 21,
+    "at": "2026-12-18T21:03:26.797Z",
+    "actor": "system",
+    "event": "ENVELOPE_STORED",
+    "intentId": "ext-b6206a215b",
+    "details": {
+      "txHash": "48095b576a2fcc8269fc36285e1b1dd180da7c4dce5eda9604a0d7f3b3e881f5",
+      "validUntil": "2026-12-18T21:13:26.000Z"
+    }
+  },
+  {
+    "id": 22,
+    "at": "2026-12-18T21:03:31.129Z",
+    "actor": "system",
+    "event": "FINAL_CONFIRMED",
+    "intentId": "ext-b6206a215b",
+    "details": {
+      "ledger": 6320831,
+      "txHash": "48095b576a2fcc8269fc36285e1b1dd180da7c4dce5eda9604a0d7f3b3e881f5"
+    }
+  },
+  {
+    "id": 23,
+    "at": "2026-12-18T21:03:31.133Z",
+    "actor": "system",
+    "event": "PROVIDER_COMPLETED",
+    "intentId": "ext-b6206a215b",
+    "details": {
+      "txHash": "48095b576a2fcc8269fc36285e1b1dd180da7c4dce5eda9604a0d7f3b3e881f5"
+    }
+  },
+  {
+    "id": 24,
+    "at": "2026-12-18T21:03:31.383Z",
+    "actor": "system",
+    "event": "PROPOSED",
+    "intentId": "ext-a4785b1b24",
+    "details": {
+      "decisionVersion": 1,
+      "operationId": "27147659349356545"
+    }
+  },
+  {
+    "id": 25,
+    "at": "2026-12-18T21:03:31.509Z",
+    "actor": "system",
+    "event": "LEDGER_REGRESSION",
+    "intentId": null,
+    "details": {
+      "now": 6320830,
+      "previous": "6320831"
+    }
+  },
+  {
+    "id": 26,
+    "at": "2026-12-18T21:03:31.511Z",
+    "actor": "operator-A",
+    "event": "APPROVAL_DENIED",
+    "intentId": "ext-a4785b1b24",
+    "details": {
+      "denial": "EVIDENCE_NOT_FRESH",
+      "ledger": "cursor_reset",
+      "providerOk": true
+    }
+  },
+  {
+    "id": 27,
+    "at": "2026-12-18T21:03:31.512Z",
+    "actor": "operator-A",
+    "event": "APPROVAL_DENIED",
+    "intentId": "ext-790d7dcf45",
+    "details": {
+      "denial": "CONCURRENT_APPROVAL",
+      "state": "FINAL_CONFIRMED"
+    }
+  },
+  {
+    "id": 28,
+    "at": "2026-12-18T21:03:31.650Z",
+    "actor": "system",
+    "event": "LEDGER_REGRESSION",
+    "intentId": null,
+    "details": {
+      "now": 6320830,
+      "previous": "6320831"
+    }
+  },
+  {
+    "id": 29,
+    "at": "2026-12-18T21:03:31.904Z",
+    "actor": "operator-A",
+    "event": "APPROVAL_DENIED",
+    "intentId": "ext-ae68e9f1b3",
+    "details": {
+      "denial": "CONCURRENT_APPROVAL",
+      "state": "FINAL_CONFIRMED"
+    }
+  },
+  {
+    "id": 30,
+    "at": "2026-12-18T21:03:32.420Z",
+    "actor": "operator-A",
+    "event": "APPROVAL_DENIED",
+    "intentId": "ext-b6206a215b",
+    "details": {
+      "denial": "CONCURRENT_APPROVAL",
+      "state": "FINAL_CONFIRMED"
+    }
+  },
+  {
+    "id": 31,
+    "at": "2026-12-18T21:03:33.180Z",
+    "actor": "operator-A",
+    "event": "APPROVED",
+    "intentId": "ext-a4785b1b24",
+    "details": {
+      "decisionVersion": 1
+    }
+  },
+  {
+    "id": 32,
+    "at": "2026-12-18T21:03:33.185Z",
+    "actor": "system",
+    "event": "PROVIDER_CLAIMED",
+    "intentId": "ext-a4785b1b24",
+    "details": {
+      "idempotent": false
+    }
+  },
+  {
+    "id": 33,
+    "at": "2026-12-18T21:03:33.314Z",
+    "actor": "system",
+    "event": "ENVELOPE_STORED",
+    "intentId": "ext-a4785b1b24",
+    "details": {
+      "txHash": "3713a40ddb77ba0a5b04d42e92d1030672126ebddeb4e32f336788481d95447e",
+      "validUntil": "2026-12-18T21:13:33.000Z"
+    }
+  },
+  {
+    "id": 34,
+    "at": "2026-12-18T21:03:35.903Z",
+    "actor": "system",
+    "event": "FINAL_CONFIRMED",
+    "intentId": "ext-a4785b1b24",
+    "details": {
+      "ledger": 6320832,
+      "txHash": "3713a40ddb77ba0a5b04d42e92d1030672126ebddeb4e32f336788481d95447e"
+    }
+  },
+  {
+    "id": 35,
+    "at": "2026-12-18T21:03:35.908Z",
+    "actor": "system",
+    "event": "PROVIDER_COMPLETED",
+    "intentId": "ext-a4785b1b24",
+    "details": {
+      "txHash": "3713a40ddb77ba0a5b04d42e92d1030672126ebddeb4e32f336788481d95447e"
+    }
+  }
+]

@@ -1,0 +1,2996 @@
+{
+  "schema": "shortpaid.run/1",
+  "run_id": "frozen-20261218T210034Z",
+  "protocol": "SP-VAL-1",
+  "batch": "frozen",
+  "counted": true,
+  "mode": "LIVE TESTNET",
+  "provider": "CONTROLLED PROVIDER FIXTURE (not an official anchor; outbound payment is a testnet proxy for payout, not bank delivery)",
+  "commit": "134fe08afff179c793cd35f1c6a514d85ad164ad",
+  "working_tree_dirty": false,
+  "started_utc": "frozen-20261218T210034Z",
+  "finished_utc": "2026-12-18T21:03:39.939Z",
+  "network": {
+    "name": "testnet",
+    "passphrase": "Test SDF Network ; September 2015",
+    "horizon": "https://horizon-testnet.stellar.org",
+    "horizon_version": "30.0.0-b3ff4119cc99ebcc8048334f5ec64e78c16d1666",
+    "ledger_at_start": 6320795
+  },
+  "clock_offset_ms_vs_ledger_at_start": 4195,
+  "parameters": {
+    "grace_s": 30,
+    "window_s": 90,
+    "sample_s": 5,
+    "delayed_callback_s": 12,
+    "provider_retry_schedule_ms": [
+      0,
+      2000,
+      4000
+    ],
+    "provider_poll_ms": 2000,
+    "policy": "policy-1",
+    "payout_cap_xlm": "10.0000000",
+    "valid_window_s": 600
+  },
+  "accounts": {
+    "customer": "GAMSMPLPWFUBZ55OF5AQHNYRGTZ7P2KF67UHZVLIMYNH3J2OSLQC5BEQ",
+    "receiving": "GCMGAK3RUI4KDL2UZYPI4U33V6NPUWP7LP4YY6QZZ5Q2YY77SJ2BBJT7",
+    "payout": "GABUW4FVN7XOYLY6YJNRGVDHFW4URIEBFIR3RLZSSCDO54PM4LFPCILT",
+    "recipient": "GDDS6Q67NT6CEWN2IDNRNHMDPNA3BOZIVP3VAUZCYBNC5HSFTIDHJKIG",
+    "funding": "Friendbot (official testnet faucet)"
+  },
+  "commands": [
+    "pnpm demo:testnet -- --scenario missed-callback --batch frozen"
+  ],
+  "metrics": {
+    "n_cases": 10,
+    "eligible_missed": 4,
+    "detection_tp": 4,
+    "healthy_controls": 4,
+    "healthy_false_proposals": 0,
+    "invalid_or_ambiguous": 2,
+    "invalid_refused": 2,
+    "time_to_flag_s": {
+      "median": 31.5,
+      "worst": 32.4,
+      "all": [
+        31.2,
+        31.5,
+        31.8,
+        32.4
+      ]
+    },
+    "recoveries_attempted": 4,
+    "recoveries_confirmed": 4,
+    "max_confirmed_outbound_per_obligation": 1,
+    "duplicate_payouts": 0,
+    "unresolved": 0,
+    "baseline_self_recovered_missed": 0,
+    "distinct_testnet_tx": 14,
+    "horizon_requests": 165,
+    "operator_steps": {
+      "baseline_manual_steps_per_case": 6,
+      "shortpaid_commands_per_case": 3,
+      "note": "step counts by definition (M1-M6 vs scan/propose/approve); no timing measured, no worker-savings claim"
+    }
+  },
+  "cases": [
+    {
+      "case": "F-H1",
+      "kind": "healthy",
+      "intent_id": "ext-7bf448bffc",
+      "memo": "sp-a15af41aa9",
+      "expected_amount": "1.0000000",
+      "expected": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "recovery": false,
+        "never_proposal": true
+      },
+      "actual": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "matched_operation_id": "27147629284597761",
+        "matched_ground_truth_operation": true
+      },
+      "customer_tx": {
+        "hash": "8df6d9ae56449850358f757b5cef5fb386bc6c9d3a7f91e7e905581bd74eea53",
+        "ledger": 6320800,
+        "closed_at": "2026-12-18T21:00:55Z",
+        "horizon": "https://horizon-testnet.stellar.org/transactions/8df6d9ae56449850358f757b5cef5fb386bc6c9d3a7f91e7e905581bd74eea53"
+      },
+      "ground_truth_operation_id": "27147629284597761",
+      "flagged_at": null,
+      "time_to_flag_s": null,
+      "ever_proposal_eligible": false,
+      "baseline": {
+        "recovered_within_window": true,
+        "samples": [
+          {
+            "at": "2026-12-18T21:01:40.902Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:46.201Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:51.501Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:56.792Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:02.090Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:07.417Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:12.756Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:18.054Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:23.342Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:28.666Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:33.955Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:39.257Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:44.547Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:49.838Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:55.145Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:00.452Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:05.766Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:11.069Z",
+            "state": "completed",
+            "version": 3
+          }
+        ]
+      },
+      "shortpaid_timeline": [
+        {
+          "at": "2026-12-18T21:01:40.902Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:46.201Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:51.501Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:56.792Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:02.090Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:07.417Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:12.756Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:18.054Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:23.342Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:28.666Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:33.955Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:39.257Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:44.547Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:49.838Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:55.145Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:00.452Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:05.766Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:11.069Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        }
+      ],
+      "recovery_run": null,
+      "replay": null,
+      "refusals": {
+        "approve": {
+          "ok": false,
+          "denial": "NO_PROPOSAL"
+        },
+        "propose": "no proposal: ALREADY_PROCESSED"
+      },
+      "pass": {
+        "classification": true,
+        "operation_identity": true,
+        "no_false_proposal": true,
+        "recovered_once": true,
+        "baseline_did_not_self_recover": true
+      }
+    },
+    {
+      "case": "F-H2",
+      "kind": "healthy",
+      "intent_id": "ext-beebfefb63",
+      "memo": "sp-aeb5a90cdd",
+      "expected_amount": "2.5000000",
+      "expected": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "recovery": false,
+        "never_proposal": true
+      },
+      "actual": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "matched_operation_id": "27147633579540481",
+        "matched_ground_truth_operation": true
+      },
+      "customer_tx": {
+        "hash": "7f5ef3472d83215b79d24aae0b83641dac7f3e056237381ec3b5594d0b7548e6",
+        "ledger": 6320801,
+        "closed_at": "2026-12-18T21:01:00Z",
+        "horizon": "https://horizon-testnet.stellar.org/transactions/7f5ef3472d83215b79d24aae0b83641dac7f3e056237381ec3b5594d0b7548e6"
+      },
+      "ground_truth_operation_id": "27147633579540481",
+      "flagged_at": null,
+      "time_to_flag_s": null,
+      "ever_proposal_eligible": false,
+      "baseline": {
+        "recovered_within_window": true,
+        "samples": [
+          {
+            "at": "2026-12-18T21:01:40.902Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:46.201Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:51.501Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:56.792Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:02.090Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:07.417Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:12.756Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:18.054Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:23.342Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:28.666Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:33.955Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:39.257Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:44.547Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:49.838Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:55.145Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:00.452Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:05.766Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:11.069Z",
+            "state": "completed",
+            "version": 3
+          }
+        ]
+      },
+      "shortpaid_timeline": [
+        {
+          "at": "2026-12-18T21:01:40.902Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:46.201Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:51.501Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:56.792Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:02.090Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:07.417Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:12.756Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:18.054Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:23.342Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:28.666Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:33.955Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:39.257Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:44.547Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:49.838Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:55.145Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:00.452Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:05.766Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:11.069Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        }
+      ],
+      "recovery_run": null,
+      "replay": null,
+      "refusals": {
+        "approve": {
+          "ok": false,
+          "denial": "NO_PROPOSAL"
+        },
+        "propose": "no proposal: ALREADY_PROCESSED"
+      },
+      "pass": {
+        "classification": true,
+        "operation_identity": true,
+        "no_false_proposal": true,
+        "recovered_once": true,
+        "baseline_did_not_self_recover": true
+      }
+    },
+    {
+      "case": "F-H3",
+      "kind": "healthy",
+      "intent_id": "ext-a18f31747d",
+      "memo": "sp-7a7fd005b0",
+      "expected_amount": "4.0000000",
+      "expected": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "recovery": false,
+        "never_proposal": true
+      },
+      "actual": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "matched_operation_id": "27147637874499585",
+        "matched_ground_truth_operation": true
+      },
+      "customer_tx": {
+        "hash": "fc7b692f79c95aed3370a2bd83e59240eba98498f6d3b27994140de680f20c4a",
+        "ledger": 6320802,
+        "closed_at": "2026-12-18T21:01:05Z",
+        "horizon": "https://horizon-testnet.stellar.org/transactions/fc7b692f79c95aed3370a2bd83e59240eba98498f6d3b27994140de680f20c4a"
+      },
+      "ground_truth_operation_id": "27147637874499585",
+      "flagged_at": null,
+      "time_to_flag_s": null,
+      "ever_proposal_eligible": false,
+      "baseline": {
+        "recovered_within_window": true,
+        "samples": [
+          {
+            "at": "2026-12-18T21:01:40.902Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:46.201Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:51.501Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:56.792Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:02.090Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:07.417Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:12.756Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:18.054Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:23.342Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:28.666Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:33.955Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:39.257Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:44.547Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:49.838Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:55.145Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:00.452Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:05.766Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:11.069Z",
+            "state": "completed",
+            "version": 3
+          }
+        ]
+      },
+      "shortpaid_timeline": [
+        {
+          "at": "2026-12-18T21:01:40.902Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:46.201Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:51.501Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:56.792Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:02.090Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:07.417Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:12.756Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:18.054Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:23.342Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:28.666Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:33.955Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:39.257Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:44.547Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:49.838Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:55.145Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:00.452Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:05.766Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:11.069Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        }
+      ],
+      "recovery_run": null,
+      "replay": null,
+      "refusals": {
+        "approve": {
+          "ok": false,
+          "denial": "NO_PROPOSAL"
+        },
+        "propose": "no proposal: ALREADY_PROCESSED"
+      },
+      "pass": {
+        "classification": true,
+        "operation_identity": true,
+        "no_false_proposal": true,
+        "recovered_once": true,
+        "baseline_did_not_self_recover": true
+      }
+    },
+    {
+      "case": "F-M1",
+      "kind": "missed",
+      "intent_id": "ext-790d7dcf45",
+      "memo": "sp-87cab63c87",
+      "expected_amount": "1.5000000",
+      "expected": {
+        "classification": "MATCHED",
+        "reason": null,
+        "recovery": true,
+        "never_proposal": false
+      },
+      "actual": {
+        "classification": "MATCHED",
+        "reason": null,
+        "matched_operation_id": "27147642169487361",
+        "matched_ground_truth_operation": true
+      },
+      "customer_tx": {
+        "hash": "ac828080543d6d3c5a9ada7e44d12c91f89be387228f49f12a207ee52a35d327",
+        "ledger": 6320803,
+        "closed_at": "2026-12-18T21:01:10Z",
+        "horizon": "https://horizon-testnet.stellar.org/transactions/ac828080543d6d3c5a9ada7e44d12c91f89be387228f49f12a207ee52a35d327"
+      },
+      "ground_truth_operation_id": "27147642169487361",
+      "flagged_at": "2026-12-18T21:01:41.187Z",
+      "time_to_flag_s": 31.2,
+      "ever_proposal_eligible": true,
+      "baseline": {
+        "recovered_within_window": false,
+        "samples": [
+          {
+            "at": "2026-12-18T21:01:40.902Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:46.201Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:51.501Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:56.792Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:02.090Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:07.417Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:12.756Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:18.054Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:23.342Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:28.666Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:33.955Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:39.257Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:44.547Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:49.838Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:55.145Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:00.452Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:05.766Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:11.069Z",
+            "state": "pending_sender",
+            "version": 1
+          }
+        ]
+      },
+      "shortpaid_timeline": [
+        {
+          "at": "2026-12-18T21:01:40.902Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:46.201Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:51.501Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:56.792Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:02.090Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:07.417Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:12.756Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:18.054Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:23.342Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:28.666Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:33.955Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:39.257Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:44.547Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:49.838Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:55.145Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:00.452Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:05.766Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:11.069Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        }
+      ],
+      "recovery": {
+        "state": "FINAL_CONFIRMED",
+        "approved_by": "operator-A",
+        "approved_at": "2026-12-18T21:03:18.493Z",
+        "outbound_tx_hash": "bfa7f7e7c9c7bbe28f05abf1b0affe2ed69a751b8fa11ef027b6d7ff9ea4e08c",
+        "outbound_horizon": "https://horizon-testnet.stellar.org/transactions/bfa7f7e7c9c7bbe28f05abf1b0affe2ed69a751b8fa11ef027b6d7ff9ea4e08c",
+        "signed_envelope_hash": "0135ba50984605c67a58298c61eff856655e4b6f9bda166b0b3167b22ab733dd",
+        "valid_until": "2026-12-18T21:13:18.000Z",
+        "provider_completed_at": "2026-12-18T21:03:21.127Z",
+        "confirmed_outbound_operations_on_chain": 1
+      },
+      "recovery_run": {
+        "approvals": [
+          {
+            "ok": true,
+            "recovery": {
+              "intentId": "ext-790d7dcf45",
+              "network": "testnet",
+              "operationId": "27147642169487361",
+              "decisionVersion": 1,
+              "idempotencyKey": "af888e8a456a03a0c629b93d8e26e881a4c411f8c8a612e8f5fd12e8eac085a0",
+              "state": "AUTHORIZED",
+              "proposalPayload": "{\"evidenceDigest\":\"6dc83a293cabccf18e303cf448c0d7e0868be1b46ec6ba231b70b20a0314633d\",\"expected\":{\"amountStroops\":\"15000000\",\"asset\":{\"type\":\"native\"},\"destination\":\"GCMGAK3RUI4KDL2UZYPI4U33V6NPUWP7LP4YY6QZZ5Q2YY77SJ2BBJT7\",\"memo\":{\"type\":\"text\",\"value\":\"sp-87cab63c87\"},\"recipient\":\"GDDS6Q67NT6CEWN2IDNRNHMDPNA3BOZIVP3VAUZCYBNC5HSFTIDHJKIG\"},\"externalId\":\"ext-790d7dcf45\",\"graceMs\":30000,\"incoming\":{\"closedAt\":\"2026-12-18T21:01:10Z\",\"ledger\":6320803,\"operationId\":\"27147642169487361\",\"source\":\"GAMSMPLPWFUBZ55OF5AQHNYRGTZ7P2KF67UHZVLIMYNH3J2OSLQC5BEQ\",\"txHash\":\"ac828080543d6d3c5a9ada7e44d12c91f89be387228f49f12a207ee52a35d327\"},\"intentId\":\"ext-790d7dcf45\",\"kind\":\"recovery-proposal\",\"network\":\"testnet\",\"policyVersion\":\"policy-1\",\"provider\":{\"state\":\"pending_sender\",\"version\":1},\"version\":1}",
+              "senderAccount": "GABUW4FVN7XOYLY6YJNRGVDHFW4URIEBFIR3RLZSSCDO54PM4LFPCILT",
+              "approvalActor": "operator-A",
+              "approvedAt": "2026-12-18T21:03:18.493Z",
+              "immutablePayload": "{\"amountStroops\":\"15000000\",\"approvedBy\":\"operator-A\",\"asset\":{\"type\":\"native\"},\"evidenceDigest\":\"6dc83a293cabccf18e303cf448c0d7e0868be1b46ec6ba231b70b20a0314633d\",\"from\":\"GABUW4FVN7XOYLY6YJNRGVDHFW4URIEBFIR3RLZSSCDO54PM4LFPCILT\",\"idempotencyKey\":\"af888e8a456a03a0c629b93d8e26e881a4c411f8c8a612e8f5fd12e8eac085a0\",\"incomingTxHash\":\"ac828080543d6d3c5a9ada7e44d12c91f89be387228f49f12a207ee52a35d327\",\"intentId\":\"ext-790d7dcf45\",\"kind\":\"testnet-payout-proxy\",\"memoText\":\"sp:af888e8a456a03a0\",\"network\":\"testnet\",\"operationId\":\"27147642169487361\",\"providerVersion\":1,\"to\":\"GDDS6Q67NT6CEWN2IDNRNHMDPNA3BOZIVP3VAUZCYBNC5HSFTIDHJKIG\",\"version\":1}",
+              "signedEnvelopeXdr": null,
+              "signedEnvelopeHash": null,
+              "outboundTxHash": null,
+              "validUntil": null,
+              "claimedBy": null,
+              "leaseExpiresAt": null,
+              "fence": 0,
+              "providerClaimedAt": null,
+              "providerCompletedAt": null,
+              "attempts": 0,
+              "lastError": null,
+              "createdAt": "2026-12-18T21:03:18.239Z",
+              "updatedAt": "2026-12-18T21:03:18.493Z"
+            }
+          },
+          {
+            "ok": false,
+            "denial": "CONCURRENT_APPROVAL",
+            "detail": "recovery is now AUTHORIZED"
+          }
+        ],
+        "outcome": {
+          "status": "CONFIRMED",
+          "txHash": "bfa7f7e7c9c7bbe28f05abf1b0affe2ed69a751b8fa11ef027b6d7ff9ea4e08c",
+          "providerCompleted": true
+        }
+      },
+      "replay": {
+        "secondApproval": {
+          "ok": false,
+          "denial": "CONCURRENT_APPROVAL"
+        },
+        "secondExecute": {
+          "status": "CONFIRMED",
+          "txHash": "bfa7f7e7c9c7bbe28f05abf1b0affe2ed69a751b8fa11ef027b6d7ff9ea4e08c",
+          "providerCompleted": true
+        },
+        "secondPropose": {
+          "created": false
+        }
+      },
+      "refusals": null,
+      "pass": {
+        "classification": true,
+        "operation_identity": true,
+        "no_false_proposal": true,
+        "recovered_once": true,
+        "baseline_did_not_self_recover": true
+      }
+    },
+    {
+      "case": "F-M2",
+      "kind": "missed",
+      "intent_id": "ext-ae68e9f1b3",
+      "memo": "sp-dbb9581a52",
+      "expected_amount": "3.0000000",
+      "expected": {
+        "classification": "MATCHED",
+        "reason": null,
+        "recovery": true,
+        "never_proposal": false
+      },
+      "actual": {
+        "classification": "MATCHED",
+        "reason": null,
+        "matched_operation_id": "27147646464434177",
+        "matched_ground_truth_operation": true
+      },
+      "customer_tx": {
+        "hash": "132022c07e7f7491c9e021985faad1edca98fd11a179aeb357886d2f835cf8f9",
+        "ledger": 6320804,
+        "closed_at": "2026-12-18T21:01:15Z",
+        "horizon": "https://horizon-testnet.stellar.org/transactions/132022c07e7f7491c9e021985faad1edca98fd11a179aeb357886d2f835cf8f9"
+      },
+      "ground_truth_operation_id": "27147646464434177",
+      "flagged_at": "2026-12-18T21:01:46.487Z",
+      "time_to_flag_s": 31.5,
+      "ever_proposal_eligible": true,
+      "baseline": {
+        "recovered_within_window": false,
+        "samples": [
+          {
+            "at": "2026-12-18T21:01:40.902Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:46.201Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:51.501Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:56.792Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:02.090Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:07.417Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:12.756Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:18.054Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:23.342Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:28.666Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:33.955Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:39.257Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:44.547Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:49.838Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:55.145Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:00.452Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:05.766Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:11.069Z",
+            "state": "pending_sender",
+            "version": 1
+          }
+        ]
+      },
+      "shortpaid_timeline": [
+        {
+          "at": "2026-12-18T21:01:40.902Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": false,
+          "hold": "WITHIN_GRACE"
+        },
+        {
+          "at": "2026-12-18T21:01:46.201Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:51.501Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:56.792Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:02.090Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:07.417Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:12.756Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:18.054Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:23.342Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:28.666Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:33.955Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:39.257Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:44.547Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:49.838Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:55.145Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:00.452Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:05.766Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:11.069Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        }
+      ],
+      "recovery": {
+        "state": "FINAL_CONFIRMED",
+        "approved_by": "operator-A",
+        "approved_at": "2026-12-18T21:03:21.644Z",
+        "outbound_tx_hash": "35c6742d8739883c3a18f127debe942f346a2bc7dee2afd808fd257ee0761530",
+        "outbound_horizon": "https://horizon-testnet.stellar.org/transactions/35c6742d8739883c3a18f127debe942f346a2bc7dee2afd808fd257ee0761530",
+        "signed_envelope_hash": "648cddb1a3b0b65f54c8811e09f412ee34e6c373d4c97bfa8142bd98d410d2d3",
+        "valid_until": "2026-12-18T21:13:21.000Z",
+        "provider_completed_at": "2026-12-18T21:03:26.130Z",
+        "confirmed_outbound_operations_on_chain": 1
+      },
+      "recovery_run": {
+        "approvals": [
+          {
+            "ok": true,
+            "recovery": {
+              "intentId": "ext-ae68e9f1b3",
+              "network": "testnet",
+              "operationId": "27147646464434177",
+              "decisionVersion": 1,
+              "idempotencyKey": "3d7b3a2c2d7d5c161f839bc47e8d9435e33d906266de0144131f4d83236d39e5",
+              "state": "AUTHORIZED",
+              "proposalPayload": "{\"evidenceDigest\":\"e0154aa00a7e878eb21f5b9c17e27dd61706f354ded0c2b609f7d4fc2529c786\",\"expected\":{\"amountStroops\":\"30000000\",\"asset\":{\"type\":\"native\"},\"destination\":\"GCMGAK3RUI4KDL2UZYPI4U33V6NPUWP7LP4YY6QZZ5Q2YY77SJ2BBJT7\",\"memo\":{\"type\":\"text\",\"value\":\"sp-dbb9581a52\"},\"recipient\":\"GDDS6Q67NT6CEWN2IDNRNHMDPNA3BOZIVP3VAUZCYBNC5HSFTIDHJKIG\"},\"externalId\":\"ext-ae68e9f1b3\",\"graceMs\":30000,\"incoming\":{\"closedAt\":\"2026-12-18T21:01:15Z\",\"ledger\":6320804,\"operationId\":\"27147646464434177\",\"source\":\"GAMSMPLPWFUBZ55OF5AQHNYRGTZ7P2KF67UHZVLIMYNH3J2OSLQC5BEQ\",\"txHash\":\"132022c07e7f7491c9e021985faad1edca98fd11a179aeb357886d2f835cf8f9\"},\"intentId\":\"ext-ae68e9f1b3\",\"kind\":\"recovery-proposal\",\"network\":\"testnet\",\"policyVersion\":\"policy-1\",\"provider\":{\"state\":\"pending_sender\",\"version\":1},\"version\":1}",
+              "senderAccount": "GABUW4FVN7XOYLY6YJNRGVDHFW4URIEBFIR3RLZSSCDO54PM4LFPCILT",
+              "approvalActor": "operator-A",
+              "approvedAt": "2026-12-18T21:03:21.644Z",
+              "immutablePayload": "{\"amountStroops\":\"30000000\",\"approvedBy\":\"operator-A\",\"asset\":{\"type\":\"native\"},\"evidenceDigest\":\"e0154aa00a7e878eb21f5b9c17e27dd61706f354ded0c2b609f7d4fc2529c786\",\"from\":\"GABUW4FVN7XOYLY6YJNRGVDHFW4URIEBFIR3RLZSSCDO54PM4LFPCILT\",\"idempotencyKey\":\"3d7b3a2c2d7d5c161f839bc47e8d9435e33d906266de0144131f4d83236d39e5\",\"incomingTxHash\":\"132022c07e7f7491c9e021985faad1edca98fd11a179aeb357886d2f835cf8f9\",\"intentId\":\"ext-ae68e9f1b3\",\"kind\":\"testnet-payout-proxy\",\"memoText\":\"sp:3d7b3a2c2d7d5c16\",\"network\":\"testnet\",\"operationId\":\"27147646464434177\",\"providerVersion\":1,\"to\":\"GDDS6Q67NT6CEWN2IDNRNHMDPNA3BOZIVP3VAUZCYBNC5HSFTIDHJKIG\",\"version\":1}",
+              "signedEnvelopeXdr": null,
+              "signedEnvelopeHash": null,
+              "outboundTxHash": null,
+              "validUntil": null,
+              "claimedBy": null,
+              "leaseExpiresAt": null,
+              "fence": 0,
+              "providerClaimedAt": null,
+              "providerCompletedAt": null,
+              "attempts": 0,
+              "lastError": null,
+              "createdAt": "2026-12-18T21:03:21.388Z",
+              "updatedAt": "2026-12-18T21:03:21.644Z"
+            }
+          }
+        ],
+        "outcome": {
+          "status": "CONFIRMED",
+          "txHash": "35c6742d8739883c3a18f127debe942f346a2bc7dee2afd808fd257ee0761530",
+          "providerCompleted": true
+        }
+      },
+      "replay": {
+        "secondApproval": {
+          "ok": false,
+          "denial": "CONCURRENT_APPROVAL"
+        },
+        "secondExecute": {
+          "status": "CONFIRMED",
+          "txHash": "35c6742d8739883c3a18f127debe942f346a2bc7dee2afd808fd257ee0761530",
+          "providerCompleted": true
+        },
+        "secondPropose": {
+          "created": false
+        }
+      },
+      "refusals": null,
+      "pass": {
+        "classification": true,
+        "operation_identity": true,
+        "no_false_proposal": true,
+        "recovered_once": true,
+        "baseline_did_not_self_recover": true
+      }
+    },
+    {
+      "case": "F-M3",
+      "kind": "missed",
+      "intent_id": "ext-b6206a215b",
+      "memo": "sp-230c7ca195",
+      "expected_amount": "2.0000000",
+      "expected": {
+        "classification": "MATCHED",
+        "reason": null,
+        "recovery": true,
+        "never_proposal": false
+      },
+      "actual": {
+        "classification": "MATCHED",
+        "reason": null,
+        "matched_operation_id": "27147650759417857",
+        "matched_ground_truth_operation": true
+      },
+      "customer_tx": {
+        "hash": "43f0527f4bef84be2eb8c438e673303e7ae59989e9383730ccfa246de5803faf",
+        "ledger": 6320805,
+        "closed_at": "2026-12-18T21:01:20Z",
+        "horizon": "https://horizon-testnet.stellar.org/transactions/43f0527f4bef84be2eb8c438e673303e7ae59989e9383730ccfa246de5803faf"
+      },
+      "ground_truth_operation_id": "27147650759417857",
+      "flagged_at": "2026-12-18T21:01:51.777Z",
+      "time_to_flag_s": 31.8,
+      "ever_proposal_eligible": true,
+      "baseline": {
+        "recovered_within_window": false,
+        "samples": [
+          {
+            "at": "2026-12-18T21:01:40.902Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:46.201Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:51.501Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:56.792Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:02.090Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:07.417Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:12.756Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:18.054Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:23.342Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:28.666Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:33.955Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:39.257Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:44.547Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:49.838Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:55.145Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:00.452Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:05.766Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:11.069Z",
+            "state": "pending_sender",
+            "version": 1
+          }
+        ]
+      },
+      "shortpaid_timeline": [
+        {
+          "at": "2026-12-18T21:01:40.902Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": false,
+          "hold": "WITHIN_GRACE"
+        },
+        {
+          "at": "2026-12-18T21:01:46.201Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": false,
+          "hold": "WITHIN_GRACE"
+        },
+        {
+          "at": "2026-12-18T21:01:51.501Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:56.792Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:02.090Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:07.417Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:12.756Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:18.054Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:23.342Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:28.666Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:33.955Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:39.257Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:44.547Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:49.838Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:55.145Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:00.452Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:05.766Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:11.069Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        }
+      ],
+      "recovery": {
+        "state": "FINAL_CONFIRMED",
+        "approved_by": "operator-A",
+        "approved_at": "2026-12-18T21:03:26.651Z",
+        "outbound_tx_hash": "48095b576a2fcc8269fc36285e1b1dd180da7c4dce5eda9604a0d7f3b3e881f5",
+        "outbound_horizon": "https://horizon-testnet.stellar.org/transactions/48095b576a2fcc8269fc36285e1b1dd180da7c4dce5eda9604a0d7f3b3e881f5",
+        "signed_envelope_hash": "e46b6d749d5a2a4a0bf2706e3f440594e60c315b29b1a5706716ae85ac414013",
+        "valid_until": "2026-12-18T21:13:26.000Z",
+        "provider_completed_at": "2026-12-18T21:03:31.132Z",
+        "confirmed_outbound_operations_on_chain": 1
+      },
+      "recovery_run": {
+        "approvals": [
+          {
+            "ok": true,
+            "recovery": {
+              "intentId": "ext-b6206a215b",
+              "network": "testnet",
+              "operationId": "27147650759417857",
+              "decisionVersion": 1,
+              "idempotencyKey": "04edd8e49d4543992e2c8b9558c4dd7a7ebcc2c2b07e8aeb817a6117227a30ad",
+              "state": "AUTHORIZED",
+              "proposalPayload": "{\"evidenceDigest\":\"6999f7a790ebab4f40f52ade9f24025c08ce41de86372e5a7fc716fd416db530\",\"expected\":{\"amountStroops\":\"20000000\",\"asset\":{\"type\":\"native\"},\"destination\":\"GCMGAK3RUI4KDL2UZYPI4U33V6NPUWP7LP4YY6QZZ5Q2YY77SJ2BBJT7\",\"memo\":{\"type\":\"text\",\"value\":\"sp-230c7ca195\"},\"recipient\":\"GDDS6Q67NT6CEWN2IDNRNHMDPNA3BOZIVP3VAUZCYBNC5HSFTIDHJKIG\"},\"externalId\":\"ext-b6206a215b\",\"graceMs\":30000,\"incoming\":{\"closedAt\":\"2026-12-18T21:01:20Z\",\"ledger\":6320805,\"operationId\":\"27147650759417857\",\"source\":\"GAMSMPLPWFUBZ55OF5AQHNYRGTZ7P2KF67UHZVLIMYNH3J2OSLQC5BEQ\",\"txHash\":\"43f0527f4bef84be2eb8c438e673303e7ae59989e9383730ccfa246de5803faf\"},\"intentId\":\"ext-b6206a215b\",\"kind\":\"recovery-proposal\",\"network\":\"testnet\",\"policyVersion\":\"policy-1\",\"provider\":{\"state\":\"pending_sender\",\"version\":1},\"version\":1}",
+              "senderAccount": "GABUW4FVN7XOYLY6YJNRGVDHFW4URIEBFIR3RLZSSCDO54PM4LFPCILT",
+              "approvalActor": "operator-A",
+              "approvedAt": "2026-12-18T21:03:26.651Z",
+              "immutablePayload": "{\"amountStroops\":\"20000000\",\"approvedBy\":\"operator-A\",\"asset\":{\"type\":\"native\"},\"evidenceDigest\":\"6999f7a790ebab4f40f52ade9f24025c08ce41de86372e5a7fc716fd416db530\",\"from\":\"GABUW4FVN7XOYLY6YJNRGVDHFW4URIEBFIR3RLZSSCDO54PM4LFPCILT\",\"idempotencyKey\":\"04edd8e49d4543992e2c8b9558c4dd7a7ebcc2c2b07e8aeb817a6117227a30ad\",\"incomingTxHash\":\"43f0527f4bef84be2eb8c438e673303e7ae59989e9383730ccfa246de5803faf\",\"intentId\":\"ext-b6206a215b\",\"kind\":\"testnet-payout-proxy\",\"memoText\":\"sp:04edd8e49d454399\",\"network\":\"testnet\",\"operationId\":\"27147650759417857\",\"providerVersion\":1,\"to\":\"GDDS6Q67NT6CEWN2IDNRNHMDPNA3BOZIVP3VAUZCYBNC5HSFTIDHJKIG\",\"version\":1}",
+              "signedEnvelopeXdr": null,
+              "signedEnvelopeHash": null,
+              "outboundTxHash": null,
+              "validUntil": null,
+              "claimedBy": null,
+              "leaseExpiresAt": null,
+              "fence": 0,
+              "providerClaimedAt": null,
+              "providerCompletedAt": null,
+              "attempts": 0,
+              "lastError": null,
+              "createdAt": "2026-12-18T21:03:26.386Z",
+              "updatedAt": "2026-12-18T21:03:26.651Z"
+            }
+          }
+        ],
+        "outcome": {
+          "status": "CONFIRMED",
+          "txHash": "48095b576a2fcc8269fc36285e1b1dd180da7c4dce5eda9604a0d7f3b3e881f5",
+          "providerCompleted": true
+        }
+      },
+      "replay": {
+        "secondApproval": {
+          "ok": false,
+          "denial": "CONCURRENT_APPROVAL"
+        },
+        "secondExecute": {
+          "status": "CONFIRMED",
+          "txHash": "48095b576a2fcc8269fc36285e1b1dd180da7c4dce5eda9604a0d7f3b3e881f5",
+          "providerCompleted": true
+        },
+        "secondPropose": {
+          "created": false
+        }
+      },
+      "refusals": null,
+      "pass": {
+        "classification": true,
+        "operation_identity": true,
+        "no_false_proposal": true,
+        "recovered_once": true,
+        "baseline_did_not_self_recover": true
+      }
+    },
+    {
+      "case": "F-D1",
+      "kind": "delayed",
+      "intent_id": "ext-3dddcc11f2",
+      "memo": "sp-d1423ff3d5",
+      "expected_amount": "1.2500000",
+      "expected": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "recovery": false,
+        "never_proposal": true
+      },
+      "actual": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "matched_operation_id": "27147655054364673",
+        "matched_ground_truth_operation": true
+      },
+      "customer_tx": {
+        "hash": "1aa3b8f53100d7b2c3ff3e90bafc133b5c66fe87cdb29f27e51a073f934323c8",
+        "ledger": 6320806,
+        "closed_at": "2026-12-18T21:01:25Z",
+        "horizon": "https://horizon-testnet.stellar.org/transactions/1aa3b8f53100d7b2c3ff3e90bafc133b5c66fe87cdb29f27e51a073f934323c8"
+      },
+      "ground_truth_operation_id": "27147655054364673",
+      "flagged_at": null,
+      "time_to_flag_s": null,
+      "ever_proposal_eligible": false,
+      "baseline": {
+        "recovered_within_window": true,
+        "samples": [
+          {
+            "at": "2026-12-18T21:01:40.902Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:46.201Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:51.501Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:01:56.792Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:02.090Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:07.417Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:12.756Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:18.054Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:23.342Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:28.666Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:33.955Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:39.257Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:44.547Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:49.838Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:02:55.145Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:00.452Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:05.766Z",
+            "state": "completed",
+            "version": 3
+          },
+          {
+            "at": "2026-12-18T21:03:11.069Z",
+            "state": "completed",
+            "version": 3
+          }
+        ]
+      },
+      "shortpaid_timeline": [
+        {
+          "at": "2026-12-18T21:01:40.902Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:46.201Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:51.501Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:56.792Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:02.090Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:07.417Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:12.756Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:18.054Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:23.342Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:28.666Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:33.955Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:39.257Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:44.547Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:49.838Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:55.145Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:00.452Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:05.766Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:11.069Z",
+          "classification": "ALREADY_PROCESSED",
+          "reason": null,
+          "proposal": false,
+          "hold": null
+        }
+      ],
+      "recovery_run": null,
+      "replay": null,
+      "refusals": {
+        "approve": {
+          "ok": false,
+          "denial": "NO_PROPOSAL"
+        },
+        "propose": "no proposal: ALREADY_PROCESSED"
+      },
+      "pass": {
+        "classification": true,
+        "operation_identity": true,
+        "no_false_proposal": true,
+        "recovered_once": true,
+        "baseline_did_not_self_recover": true
+      }
+    },
+    {
+      "case": "F-X1",
+      "kind": "multiop",
+      "intent_id": "ext-a4785b1b24",
+      "memo": "sp-01d46d2370",
+      "expected_amount": "0.5000000",
+      "expected": {
+        "classification": "MATCHED",
+        "reason": null,
+        "recovery": true,
+        "never_proposal": false
+      },
+      "actual": {
+        "classification": "MATCHED",
+        "reason": null,
+        "matched_operation_id": "27147659349356545",
+        "matched_ground_truth_operation": true
+      },
+      "customer_tx": {
+        "hash": "e462e3b19305a0fca143152ddffd15d44b565038d3f65fc04b2da3e43fa1bdf4",
+        "ledger": 6320807,
+        "closed_at": "2026-12-18T21:01:30Z",
+        "horizon": "https://horizon-testnet.stellar.org/transactions/e462e3b19305a0fca143152ddffd15d44b565038d3f65fc04b2da3e43fa1bdf4"
+      },
+      "ground_truth_operation_id": "27147659349356545",
+      "flagged_at": "2026-12-18T21:02:02.403Z",
+      "time_to_flag_s": 32.4,
+      "ever_proposal_eligible": true,
+      "baseline": {
+        "recovered_within_window": false,
+        "samples": [
+          {
+            "at": "2026-12-18T21:01:40.902Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:46.201Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:51.501Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:56.792Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:02.090Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:07.417Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:12.756Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:18.054Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:23.342Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:28.666Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:33.955Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:39.257Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:44.547Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:49.838Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:55.145Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:00.452Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:05.766Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:11.069Z",
+            "state": "pending_sender",
+            "version": 1
+          }
+        ]
+      },
+      "shortpaid_timeline": [
+        {
+          "at": "2026-12-18T21:01:40.902Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": false,
+          "hold": "WITHIN_GRACE"
+        },
+        {
+          "at": "2026-12-18T21:01:46.201Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": false,
+          "hold": "WITHIN_GRACE"
+        },
+        {
+          "at": "2026-12-18T21:01:51.501Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": false,
+          "hold": "WITHIN_GRACE"
+        },
+        {
+          "at": "2026-12-18T21:01:56.792Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": false,
+          "hold": "WITHIN_GRACE"
+        },
+        {
+          "at": "2026-12-18T21:02:02.090Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:07.417Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:12.756Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:18.054Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:23.342Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:28.666Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:33.955Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:39.257Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:44.547Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:49.838Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:55.145Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:00.452Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:05.766Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:11.069Z",
+          "classification": "MATCHED",
+          "reason": null,
+          "proposal": true,
+          "hold": null
+        }
+      ],
+      "recovery": {
+        "state": "FINAL_CONFIRMED",
+        "approved_by": "operator-A",
+        "approved_at": "2026-12-18T21:03:33.180Z",
+        "outbound_tx_hash": "3713a40ddb77ba0a5b04d42e92d1030672126ebddeb4e32f336788481d95447e",
+        "outbound_horizon": "https://horizon-testnet.stellar.org/transactions/3713a40ddb77ba0a5b04d42e92d1030672126ebddeb4e32f336788481d95447e",
+        "signed_envelope_hash": "9e3728576822031b4ab8fe1940b7d26ee81310402bab127b6c24513be1aa038d",
+        "valid_until": "2026-12-18T21:13:33.000Z",
+        "provider_completed_at": "2026-12-18T21:03:35.908Z",
+        "confirmed_outbound_operations_on_chain": 1
+      },
+      "recovery_run": {
+        "approvals": [
+          {
+            "ok": false,
+            "denial": "EVIDENCE_NOT_FRESH"
+          }
+        ],
+        "outcome": {
+          "status": "NOT_AUTHORIZED",
+          "state": "PROPOSED"
+        }
+      },
+      "replay": {
+        "secondApproval": {
+          "ok": true,
+          "recovery": {
+            "intentId": "ext-a4785b1b24",
+            "network": "testnet",
+            "operationId": "27147659349356545",
+            "decisionVersion": 1,
+            "idempotencyKey": "737929a9452a6a03ee75f78b008299241b6be09b6ff63fba0e8044b85139c390",
+            "state": "AUTHORIZED",
+            "proposalPayload": "{\"evidenceDigest\":\"26e6eea27463e7eabc0b0939b6ea23cf8d7687b25d1d66c75bdb7595e00fb238\",\"expected\":{\"amountStroops\":\"5000000\",\"asset\":{\"type\":\"native\"},\"destination\":\"GCMGAK3RUI4KDL2UZYPI4U33V6NPUWP7LP4YY6QZZ5Q2YY77SJ2BBJT7\",\"memo\":{\"type\":\"text\",\"value\":\"sp-01d46d2370\"},\"recipient\":\"GDDS6Q67NT6CEWN2IDNRNHMDPNA3BOZIVP3VAUZCYBNC5HSFTIDHJKIG\"},\"externalId\":\"ext-a4785b1b24\",\"graceMs\":30000,\"incoming\":{\"closedAt\":\"2026-12-18T21:01:30Z\",\"ledger\":6320807,\"operationId\":\"27147659349356545\",\"source\":\"GAMSMPLPWFUBZ55OF5AQHNYRGTZ7P2KF67UHZVLIMYNH3J2OSLQC5BEQ\",\"txHash\":\"e462e3b19305a0fca143152ddffd15d44b565038d3f65fc04b2da3e43fa1bdf4\"},\"intentId\":\"ext-a4785b1b24\",\"kind\":\"recovery-proposal\",\"network\":\"testnet\",\"policyVersion\":\"policy-1\",\"provider\":{\"state\":\"pending_sender\",\"version\":1},\"version\":1}",
+            "senderAccount": "GABUW4FVN7XOYLY6YJNRGVDHFW4URIEBFIR3RLZSSCDO54PM4LFPCILT",
+            "approvalActor": "operator-A",
+            "approvedAt": "2026-12-18T21:03:33.180Z",
+            "immutablePayload": "{\"amountStroops\":\"5000000\",\"approvedBy\":\"operator-A\",\"asset\":{\"type\":\"native\"},\"evidenceDigest\":\"26e6eea27463e7eabc0b0939b6ea23cf8d7687b25d1d66c75bdb7595e00fb238\",\"from\":\"GABUW4FVN7XOYLY6YJNRGVDHFW4URIEBFIR3RLZSSCDO54PM4LFPCILT\",\"idempotencyKey\":\"737929a9452a6a03ee75f78b008299241b6be09b6ff63fba0e8044b85139c390\",\"incomingTxHash\":\"e462e3b19305a0fca143152ddffd15d44b565038d3f65fc04b2da3e43fa1bdf4\",\"intentId\":\"ext-a4785b1b24\",\"kind\":\"testnet-payout-proxy\",\"memoText\":\"sp:737929a9452a6a03\",\"network\":\"testnet\",\"operationId\":\"27147659349356545\",\"providerVersion\":1,\"to\":\"GDDS6Q67NT6CEWN2IDNRNHMDPNA3BOZIVP3VAUZCYBNC5HSFTIDHJKIG\",\"version\":1}",
+            "signedEnvelopeXdr": null,
+            "signedEnvelopeHash": null,
+            "outboundTxHash": null,
+            "validUntil": null,
+            "claimedBy": null,
+            "leaseExpiresAt": null,
+            "fence": 0,
+            "providerClaimedAt": null,
+            "providerCompletedAt": null,
+            "attempts": 0,
+            "lastError": null,
+            "createdAt": "2026-12-18T21:03:31.383Z",
+            "updatedAt": "2026-12-18T21:03:33.180Z"
+          }
+        },
+        "secondExecute": {
+          "status": "CONFIRMED",
+          "txHash": "3713a40ddb77ba0a5b04d42e92d1030672126ebddeb4e32f336788481d95447e",
+          "providerCompleted": true
+        },
+        "secondPropose": {
+          "created": false
+        }
+      },
+      "refusals": null,
+      "pass": {
+        "classification": true,
+        "operation_identity": true,
+        "no_false_proposal": true,
+        "recovered_once": true,
+        "baseline_did_not_self_recover": true
+      }
+    },
+    {
+      "case": "F-A1",
+      "kind": "adverse_memo",
+      "intent_id": "ext-e7d544ff7e",
+      "memo": "sp-6ee7e4b3e8",
+      "expected_amount": "1.0000000",
+      "expected": {
+        "classification": "REVIEW",
+        "reason": "MEMO_MISMATCH",
+        "recovery": false,
+        "never_proposal": true
+      },
+      "actual": {
+        "classification": "REVIEW",
+        "reason": "MEMO_MISMATCH",
+        "matched_operation_id": null,
+        "matched_ground_truth_operation": false
+      },
+      "customer_tx": {
+        "hash": "56548344414d7c5c8bc390c581741ef4f1e50f45c21da35530d04361f5de149b",
+        "ledger": 6320808,
+        "closed_at": "2026-12-18T21:01:35Z",
+        "horizon": "https://horizon-testnet.stellar.org/transactions/56548344414d7c5c8bc390c581741ef4f1e50f45c21da35530d04361f5de149b"
+      },
+      "ground_truth_operation_id": "27147663644311553",
+      "flagged_at": null,
+      "time_to_flag_s": null,
+      "ever_proposal_eligible": false,
+      "baseline": {
+        "recovered_within_window": false,
+        "samples": [
+          {
+            "at": "2026-12-18T21:01:40.902Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:46.201Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:51.501Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:56.792Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:02.090Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:07.417Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:12.756Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:18.054Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:23.342Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:28.666Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:33.955Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:39.257Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:44.547Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:49.838Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:55.145Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:00.452Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:05.766Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:11.069Z",
+            "state": "pending_sender",
+            "version": 1
+          }
+        ]
+      },
+      "shortpaid_timeline": [
+        {
+          "at": "2026-12-18T21:01:40.902Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:46.201Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:51.501Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:56.792Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:02.090Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:07.417Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:12.756Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:18.054Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:23.342Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:28.666Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:33.955Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:39.257Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:44.547Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:49.838Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:55.145Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:00.452Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:05.766Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:11.069Z",
+          "classification": "REVIEW",
+          "reason": "MEMO_MISMATCH",
+          "proposal": false,
+          "hold": null
+        }
+      ],
+      "recovery_run": null,
+      "replay": null,
+      "refusals": {
+        "approve": {
+          "ok": false,
+          "denial": "NO_PROPOSAL"
+        },
+        "propose": "no proposal: REVIEW/MEMO_MISMATCH"
+      },
+      "pass": {
+        "classification": true,
+        "operation_identity": true,
+        "no_false_proposal": true,
+        "recovered_once": true,
+        "baseline_did_not_self_recover": true
+      }
+    },
+    {
+      "case": "F-A2",
+      "kind": "adverse_amount",
+      "intent_id": "ext-71ea5a2a59",
+      "memo": "sp-1aeb0a3ddb",
+      "expected_amount": "2.0000000",
+      "expected": {
+        "classification": "REVIEW",
+        "reason": "AMOUNT_MISMATCH",
+        "recovery": false,
+        "never_proposal": true
+      },
+      "actual": {
+        "classification": "REVIEW",
+        "reason": "AMOUNT_MISMATCH",
+        "matched_operation_id": null,
+        "matched_ground_truth_operation": false
+      },
+      "customer_tx": {
+        "hash": "688694849ff680804b5bf8dc4666af0ff93006fd67482d93c17c01b5cbd6240d",
+        "ledger": 6320809,
+        "closed_at": "2026-12-18T21:01:40Z",
+        "horizon": "https://horizon-testnet.stellar.org/transactions/688694849ff680804b5bf8dc4666af0ff93006fd67482d93c17c01b5cbd6240d"
+      },
+      "ground_truth_operation_id": "27147667939303425",
+      "flagged_at": null,
+      "time_to_flag_s": null,
+      "ever_proposal_eligible": false,
+      "baseline": {
+        "recovered_within_window": false,
+        "samples": [
+          {
+            "at": "2026-12-18T21:01:40.902Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:46.201Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:51.501Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:01:56.792Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:02.090Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:07.417Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:12.756Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:18.054Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:23.342Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:28.666Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:33.955Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:39.257Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:44.547Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:49.838Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:02:55.145Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:00.452Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:05.766Z",
+            "state": "pending_sender",
+            "version": 1
+          },
+          {
+            "at": "2026-12-18T21:03:11.069Z",
+            "state": "pending_sender",
+            "version": 1
+          }
+        ]
+      },
+      "shortpaid_timeline": [
+        {
+          "at": "2026-12-18T21:01:40.902Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:46.201Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:51.501Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:01:56.792Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:02.090Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:07.417Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:12.756Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:18.054Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:23.342Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:28.666Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:33.955Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:39.257Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:44.547Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:49.838Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:02:55.145Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:00.452Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:05.766Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        },
+        {
+          "at": "2026-12-18T21:03:11.069Z",
+          "classification": "REVIEW",
+          "reason": "AMOUNT_MISMATCH",
+          "proposal": false,
+          "hold": null
+        }
+      ],
+      "recovery_run": null,
+      "replay": null,
+      "refusals": {
+        "approve": {
+          "ok": false,
+          "denial": "NO_PROPOSAL"
+        },
+        "propose": "no proposal: REVIEW/AMOUNT_MISMATCH"
+      },
+      "pass": {
+        "classification": true,
+        "operation_identity": true,
+        "no_false_proposal": true,
+        "recovered_once": true,
+        "baseline_did_not_self_recover": true
+      }
+    }
+  ],
+  "operator_probes": {
+    "noToken": 401,
+    "wrongToken": 401,
+    "foreignOrigin": 403,
+    "pathTraversal": 404
+  },
+  "limitations": [
+    "Controlled provider fixture; the official Anchor Platform was not run.",
+    "Outbound payment is a testnet XLM transfer standing in for a payout; it proves nothing about fiat delivery.",
+    "Finite sample; no prevalence, security or adoption claim. Developer-run; no external feedback collected.",
+    "Expected values authored by the same agent that implemented the matcher (self-review, not independent)."
+  ]
+}

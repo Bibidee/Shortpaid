@@ -1,0 +1,30 @@
+{
+  "id": "ext-e7d544ff7e",
+  "external_id": "ext-e7d544ff7e",
+  "state": "pending_sender",
+  "version": 1,
+  "network": "testnet",
+  "destination": "GCMGAK3RUI4KDL2UZYPI4U33V6NPUWP7LP4YY6QZZ5Q2YY77SJ2BBJT7",
+  "memo": {
+    "type": "text",
+    "value": "sp-6ee7e4b3e8"
+  },
+  "asset": {
+    "type": "native"
+  },
+  "amount": "1.0000000",
+  "recipient_test_account": "GDDS6Q67NT6CEWN2IDNRNHMDPNA3BOZIVP3VAUZCYBNC5HSFTIDHJKIG",
+  "created_at": "2026-12-18T21:00:52.756Z",
+  "expiry_at": "2026-12-18T22:00:52.756Z",
+  "claim_key": null,
+  "payout_tx_hash": null,
+  "callbacks": [],
+  "history": [
+    {
+      "version": 1,
+      "state": "pending_sender",
+      "at": "2026-12-18T21:00:52.756Z",
+      "note": "intent created"
+    }
+  ]
+}
