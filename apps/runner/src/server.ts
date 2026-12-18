@@ -1,0 +1,157 @@
+import { timingSafeEqual } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { formatStroops } from '@shortpaid/core';
+import type { Reconciler } from './reconciler.ts';
+
+/**
+ * Private operator API: loopback only, bearer token, no CORS, origin-restricted, bounded bodies and safe error
+ * codes. Mutating routes need the operator token; nothing here ever returns a secret.
+ */
+export interface OperatorServer {
+  url: string;
+  close(): Promise<void>;
+}
+
+const ID = /^[\w-]{1,64}$/;
+
+function safeEqual(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+export function caseView(r: Reconciler, id: string) {
+  const intent = r.store.getIntent(id);
+  if (!intent) return null;
+  const match = r.store.getMatch(id) ?? null;
+  const recovery = r.store.getRecovery(id) ?? null;
+  const op = match?.operationId
+    ? r.store.getOperation(match.network as string, match.operationId)
+    : undefined;
+  return {
+    intent: {
+      ...intent,
+      amount: formatStroops(intent.amountStroops),
+      amountStroops: intent.amountStroops.toString(),
+    },
+    match,
+    incoming: op
+      ? { ...op, amount: formatStroops(op.amountStroops), amountStroops: op.amountStroops.toString() }
+      : null,
+    recovery: recovery && {
+      ...recovery,
+      // the signed envelope is public chain data once submitted, but the API only exposes its hash
+      signedEnvelopeXdr: undefined,
+    },
+    audit: r.store.listAudit(id),
+  };
+}
+
+export async function startOperatorServer(
+  r: Reconciler,
+  opts: { token: string; port?: number },
+): Promise<OperatorServer> {
+  const send = (res: ServerResponse, status: number, body: unknown) => {
+    res.writeHead(status, {
+      'content-type': 'application/json',
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+    });
+    res.end(JSON.stringify(body, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)));
+  };
+  let selfOrigin = '';
+  const readBody = async (req: IncomingMessage): Promise<void> => {
+    let n = 0;
+    for await (const c of req) {
+      n += (c as Buffer).length;
+      if (n > 4096) throw Object.assign(new Error('too large'), { code: 'BODY_TOO_LARGE' });
+    }
+  };
+
+  const server: Server = createServer((req, res) => {
+    void (async () => {
+      try {
+        const origin = req.headers.origin;
+        if (origin !== undefined && origin !== selfOrigin)
+          return send(res, 403, { code: 'ORIGIN_NOT_ALLOWED' });
+        const h = req.headers.authorization ?? '';
+        const token = h.startsWith('Bearer ') ? h.slice(7) : '';
+        if (!safeEqual(token, opts.token)) return send(res, 401, { code: 'UNAUTHORIZED' });
+        await readBody(req);
+        const url = new URL(req.url ?? '/', 'http://localhost');
+        const path = url.pathname;
+        const actor = 'operator';
+
+        if (req.method === 'GET' && path === '/api/health')
+          return send(res, 200, { ok: true, network: r.config.network });
+        if (req.method === 'GET' && path === '/api/cases')
+          return send(res, 200, {
+            cases: r.store.listIntents().map((i) => ({
+              id: i.id,
+              amount: formatStroops(i.amountStroops),
+              providerState: i.providerState,
+              match: r.store.getMatch(i.id)?.classification ?? null,
+              recovery: r.store.getRecovery(i.id)?.state ?? null,
+            })),
+          });
+        if (req.method === 'POST' && path === '/api/scan') {
+          const s = await r.scan();
+          return send(res, 200, {
+            ledger: s.ledger,
+            providerOk: s.providerOk,
+            pages: s.pages,
+            inserted: s.inserted,
+            verdicts: s.verdicts.map((v) => ({
+              intentId: v.intentId,
+              classification: v.classification,
+              reason: v.reason,
+              proposal: v.proposal,
+              hold: v.hold,
+            })),
+          });
+        }
+        let m = /^\/api\/cases\/([\w-]{1,64})$/.exec(path);
+        if (req.method === 'GET' && m) {
+          const v = caseView(r, m[1] as string);
+          return v ? send(res, 200, v) : send(res, 404, { code: 'NOT_FOUND' });
+        }
+        m = /^\/api\/cases\/([\w-]{1,64})\/(propose|approve|resume)$/.exec(path);
+        if (req.method === 'POST' && m && ID.test(m[1] as string)) {
+          const id = m[1] as string;
+          if (!r.store.getIntent(id)) return send(res, 404, { code: 'NOT_FOUND' });
+          if (m[2] === 'propose') {
+            try {
+              const out = await r.propose(id);
+              return send(res, out.created ? 201 : 200, { created: out.created, state: out.recovery.state });
+            } catch (e) {
+              return send(res, 409, { code: 'NO_PROPOSAL', detail: (e as Error).message.slice(0, 200) });
+            }
+          }
+          if (m[2] === 'approve') {
+            const a = await r.approve(id, actor);
+            return a.ok
+              ? send(res, 200, { approved: true, state: a.recovery.state })
+              : send(res, 409, { approved: false, denial: a.denial });
+          }
+          return send(res, 200, await r.execute(id));
+        }
+        return send(res, 404, { code: 'NOT_FOUND' });
+      } catch (e) {
+        const code = (e as { code?: string }).code;
+        if (code === 'BODY_TOO_LARGE') return send(res, 413, { code });
+        return send(res, 500, { code: 'INTERNAL' });
+      }
+    })();
+  });
+  await new Promise<void>((ok) => server.listen(opts.port ?? 0, '127.0.0.1', ok));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  selfOrigin = url;
+  return {
+    url,
+    close: async () => {
+      server.closeAllConnections();
+      await new Promise<void>((ok) => server.close(() => ok()));
+    },
+  };
+}

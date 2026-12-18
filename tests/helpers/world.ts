@@ -1,4 +1,4 @@
-import { HorizonClient, generateWallet, type Wallet } from '@shortpaid/stellar';
+import { HorizonClient, generateWallet } from '@shortpaid/stellar';
 import { FixtureProviderClient, startProvider, type ProviderHandle } from '@shortpaid/provider';
 import { Reconciler, type CrashPoint, type RunnerConfig } from '@shortpaid/runner';
 import { migrate, openDb, Store, type ProviderIntentSnapshot } from '@shortpaid/store';
@@ -12,6 +12,8 @@ export interface WorldOptions {
   pageSize?: number;
   payoutCap?: bigint;
   retries?: number;
+  /** start the fake clock at wall-clock now + this offset (needed when a child process uses the real clock) */
+  wallClockOffsetMs?: number;
 }
 
 /** A complete offline Shortpaid world: fake Horizon + controlled provider + runner state on real SQLite files. */
@@ -36,6 +38,7 @@ export class World {
 
   static async create(opts: WorldOptions = {}): Promise<World> {
     const w = new World(opts);
+    if (opts.wallClockOffsetMs !== undefined) w.t = Date.now() + opts.wallClockOffsetMs;
     w.fh = await new FakeHorizon().start();
     w.fh.clock = () => w.t;
     for (const x of [w.receiving, w.customer, w.payout, w.recipient]) w.fh.fund(x.publicKey);

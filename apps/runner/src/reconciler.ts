@@ -7,8 +7,8 @@ import {
   type Verdict,
 } from '@shortpaid/core';
 import type { ProviderPort } from '@shortpaid/provider';
+import type { HorizonClient } from '@shortpaid/stellar';
 import {
-  HorizonClient,
   HorizonError,
   buildPayout,
   fetchLedgerHealth,

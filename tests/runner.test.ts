@@ -506,7 +506,7 @@ describe('ledger faults and restart during scan (R04, R12)', () => {
       w.customerPays(s);
       ids.push(s.intent.id);
     }
-    let dying = w.newReconciler();
+    const dying = w.newReconciler();
     dying.crashAfterPage = (page) => {
       if (page === 1) throw new Error('CRASH mid-scan');
     };
