@@ -1,0 +1,77 @@
+{
+  "schema": "shortpaid-mutation-1",
+  "commit": "bb014d829c",
+  "ran_utc": "2026-12-18T21:07:45.741Z",
+  "baseline_tests": 132,
+  "mutants": [
+    {
+      "id": "M1",
+      "guard": "one recovery per ledger operation (UNIQUE network+operation_id)",
+      "file": "packages/store/src/schema.ts",
+      "caught": false,
+      "failing_tests": []
+    },
+    {
+      "id": "M2",
+      "guard": "one accepted intent per operation (partial unique index)",
+      "file": "packages/store/src/schema.ts",
+      "caught": true,
+      "failing_tests": [
+        "schema constraints refuses a second accepted intent for one operation (partial unique index)",
+        "schema constraints downgrades to REVIEW when the database refuses a second accepted intent"
+      ]
+    },
+    {
+      "id": "M3",
+      "guard": "one live recovery per sender account",
+      "file": "packages/store/src/schema.ts",
+      "caught": true,
+      "failing_tests": [
+        "recovery lifecycle serialises per sender account: the second approval is SENDER_BUSY until the first is final",
+        "proposal, approval and holds serialises execution per sender account: a second concurrent approval is SENDER_BUSY"
+      ]
+    },
+    {
+      "id": "M4",
+      "guard": "asset issuer guard",
+      "file": "packages/core/src/match.ts",
+      "caught": true,
+      "failing_tests": [
+        "frozen matcher cases (SP-VAL-1 §4) L11 [adverse] Issued asset with wrong issuer",
+        "frozen matcher cases (SP-VAL-1 §4) L27 [canonical] Meaningful change: expected issuer changed -> refusal"
+      ]
+    },
+    {
+      "id": "M5",
+      "guard": "exact amount guard",
+      "file": "packages/core/src/match.ts",
+      "caught": true,
+      "failing_tests": [
+        "frozen matcher cases (SP-VAL-1 §4) L10 [adverse] Overpayment by 1 stroop",
+        "frozen matcher cases (SP-VAL-1 §4) L23 [ambiguity] Two operations in one transaction map to two intents without double consumption"
+      ]
+    },
+    {
+      "id": "M6",
+      "guard": "compare-and-set approval (state must still be PROPOSED)",
+      "file": "packages/store/src/store.ts",
+      "caught": false,
+      "failing_tests": []
+    },
+    {
+      "id": "M7",
+      "guard": "grace period before proposing",
+      "file": "packages/core/src/match.ts",
+      "caught": true,
+      "failing_tests": [
+        "frozen matcher cases (SP-VAL-1 §4) L03 [delayed] Callback not yet seen, inside grace (10 s) -> hold, no proposal",
+        "frozen matcher cases (SP-VAL-1 §4) L03b [delayed] One second before the grace boundary (29 s) -> still held",
+        "detection (R01-R03, R05) on the offline world omitted callback: held inside grace, proposed after it, with the exact operation (R02)",
+        "detection (R01-R03, R05) on the offline world delayed callback stays pending inside the window and then reads ALREADY_PROCESSED (R03)",
+        "recovery lifecycle refuses approval when nothing was proposed or the evidence is only held (no payout)"
+      ]
+    }
+  ],
+  "survived": 2,
+  "reverted_clean": true
+}

@@ -77,6 +77,30 @@ describe('schema constraints', () => {
     ).toThrow(/UNIQUE/i);
   });
 
+  it('refuses a second recovery row for the same ledger operation, even for a different intent', () => {
+    const { store, db } = openStore();
+    seedMatched(store, 1);
+    propose(store, 'ext-1');
+    store.upsertIntentSnapshot({
+      providerScope: 'fixture',
+      intent: makeIntent(2),
+      providerState: 'pending_sender',
+      providerVersion: 1,
+      claimKey: null,
+    });
+    const row = db.get(`SELECT * FROM recoveries WHERE intent_id='ext-1'`) as Record<string, string>;
+    expect(() =>
+      db.run(
+        `INSERT INTO recoveries (intent_id, network, operation_id, decision_version, idempotency_key, state, proposal_payload,
+           sender_account, created_at, updated_at)
+         VALUES ('ext-2', ?, ?, 1, 'other-key', 'PROPOSED', '{}', ?, 'now', 'now')`,
+        row.network!,
+        row.operation_id!,
+        row.sender_account!,
+      ),
+    ).toThrow(/UNIQUE/i);
+  });
+
   it('downgrades to REVIEW when the database refuses a second accepted intent', () => {
     const { store } = openStore();
     seedMatched(store, 1);

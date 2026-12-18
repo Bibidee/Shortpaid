@@ -9,57 +9,76 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-type Mutant = { id: string; guard: string; file: string; from: string; to: string };
+type Mutant = { id: string; guard: string; file: string; edits: [from: string, to: string][] };
 
 const MUTANTS: Mutant[] = [
   {
     id: 'M1',
     guard: 'one recovery per ledger operation (UNIQUE network+operation_id)',
     file: 'packages/store/src/schema.ts',
-    from: '  UNIQUE (network, operation_id),\n  FOREIGN KEY (network, operation_id) REFERENCES ledger_operations (network, operation_id),\n  CHECK (state IN',
-    to: '  FOREIGN KEY (network, operation_id) REFERENCES ledger_operations (network, operation_id),\n  CHECK (state IN',
+    edits: [
+      [
+        '  UNIQUE (network, operation_id),\n  FOREIGN KEY (network, operation_id) REFERENCES ledger_operations (network, operation_id),\n  CHECK (state IN',
+        '  FOREIGN KEY (network, operation_id) REFERENCES ledger_operations (network, operation_id),\n  CHECK (state IN',
+      ],
+    ],
   },
   {
     id: 'M2',
     guard: 'one accepted intent per operation (partial unique index)',
     file: 'packages/store/src/schema.ts',
-    from: 'CREATE UNIQUE INDEX matches_one_intent_per_operation',
-    to: 'CREATE INDEX matches_one_intent_per_operation',
+    edits: [
+      [
+        'CREATE UNIQUE INDEX matches_one_intent_per_operation',
+        'CREATE INDEX matches_one_intent_per_operation',
+      ],
+    ],
   },
   {
     id: 'M3',
     guard: 'one live recovery per sender account',
     file: 'packages/store/src/schema.ts',
-    from: 'CREATE UNIQUE INDEX recoveries_one_live_per_sender',
-    to: 'CREATE INDEX recoveries_one_live_per_sender',
+    edits: [
+      ['CREATE UNIQUE INDEX recoveries_one_live_per_sender', 'CREATE INDEX recoveries_one_live_per_sender'],
+    ],
   },
   {
     id: 'M4',
     guard: 'asset issuer guard',
     file: 'packages/core/src/match.ts',
-    from: 'a.code === b.code && a.issuer === b.issuer',
-    to: 'a.code === b.code',
+    edits: [['a.code === b.code && a.issuer === b.issuer', 'a.code === b.code']],
   },
   {
     id: 'M5',
     guard: 'exact amount guard',
     file: 'packages/core/src/match.ts',
-    from: "if (op.amountStroops !== i.amountStroops) return 'AMOUNT_MISMATCH';",
-    to: "if (op.amountStroops < i.amountStroops) return 'AMOUNT_MISMATCH';",
+    edits: [
+      [
+        "if (op.amountStroops !== i.amountStroops) return 'AMOUNT_MISMATCH';",
+        "if (op.amountStroops < i.amountStroops) return 'AMOUNT_MISMATCH';",
+      ],
+    ],
   },
   {
     id: 'M6',
-    guard: 'compare-and-set approval (state must still be PROPOSED)',
+    guard: 'compare-and-set approval: state pre-check AND state-conditional UPDATE both removed',
     file: 'packages/store/src/store.ts',
-    from: "WHERE intent_id=? AND state='PROPOSED' AND decision_version=?",
-    to: 'WHERE intent_id=? AND decision_version=?',
+    edits: [
+      [
+        "if (rec.state !== 'PROPOSED')\n          return deny(",
+        'if (false as boolean)\n          return deny(',
+      ],
+      [
+        "WHERE intent_id=? AND state='PROPOSED' AND decision_version=?",
+        'WHERE intent_id=? AND decision_version=?',
+      ],
+    ],
   },
   {
     id: 'M7',
     guard: 'grace period before proposing',
     file: 'packages/core/src/match.ts',
-    from: 'nowMs - ms(op.closedAt) >= policy.graceMs',
-    to: 'nowMs - ms(op.closedAt) >= 0',
+    edits: [['nowMs - ms(op.closedAt) >= policy.graceMs', 'nowMs - ms(op.closedAt) >= 0']],
   },
 ];
 
@@ -114,13 +133,16 @@ const results: Record<string, unknown>[] = [];
 let survived = 0;
 try {
   for (const m of MUTANTS) {
-    const src = readFileSync(m.file, 'utf8');
-    if (src.split(m.from).length !== 2) {
-      console.error(`${m.id}: pattern not found exactly once in ${m.file}`);
-      process.exit(2);
+    let src = readFileSync(m.file, 'utf8');
+    for (const [from, to] of m.edits) {
+      if (src.split(from).length !== 2) {
+        console.error(`${m.id}: pattern not found exactly once in ${m.file}: ${from.slice(0, 60)}`);
+        process.exit(2);
+      }
+      src = src.replace(from, to);
     }
     current = m.file;
-    writeFileSync(m.file, src.replace(m.from, m.to));
+    writeFileSync(m.file, src);
     const r = runSuite();
     restore(m.file);
     current = null;
