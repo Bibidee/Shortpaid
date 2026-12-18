@@ -1,0 +1,21 @@
+{
+  "schema": "shortpaid.checksums/1",
+  "run_id": "crash-20261218T212441Z",
+  "files": [
+    {
+      "path": "audit.json",
+      "sha256": "ba87c7ffba20c1a0afaeb22be419a8fd10a4ca680f91fd4e444ed70671f31823",
+      "bytes": 6102
+    },
+    {
+      "path": "crash.json",
+      "sha256": "2b187a9a9d63005e3c4515daca6648b3add4071e1227a26e01a5ad5535da608e",
+      "bytes": 17786
+    },
+    {
+      "path": "raw/payout-account-payments.json",
+      "sha256": "64719e229b68265504a0b7508e646fb85e41f5de587fede6e39b9fdec523dc37",
+      "bytes": 13355
+    }
+  ]
+}
