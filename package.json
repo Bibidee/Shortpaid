@@ -36,6 +36,7 @@
     "@shortpaid/runner": "workspace:*",
     "@shortpaid/stellar": "workspace:*",
     "@shortpaid/store": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0",
     "@types/node": "^22.0.0",
     "eslint": "^9.0.0",
     "playwright": "1.63.0",
