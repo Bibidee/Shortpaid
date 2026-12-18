@@ -142,6 +142,16 @@ export class Store {
     }));
   }
 
+  hasEvent(intentId: string, event: string): boolean {
+    return (
+      this.db.get(
+        'SELECT 1 AS x FROM audit_events WHERE intent_id = ? AND event = ? LIMIT 1',
+        intentId,
+        event,
+      ) !== undefined
+    );
+  }
+
   // ---------- intents ----------
   private toIntent(r: Row): StoredIntent {
     const asset: Asset =
@@ -279,7 +289,11 @@ export class Store {
           providerVersion: s.providerVersion,
           boundChanged,
         });
-      } else if (recovery && !explainedByOwnClaim) {
+      } else if (
+        recovery &&
+        !explainedByOwnClaim &&
+        ['SUBMISSION_PENDING', 'UNKNOWN_OUTCOME', 'RECONCILE', 'FINAL_CONFIRMED'].includes(recovery.state)
+      ) {
         this.audit('system', 'PROVIDER_CHANGED_AFTER_SUBMISSION', i.id, {
           recoveryState: recovery.state,
           providerState: s.providerState,
@@ -451,6 +465,11 @@ export class Store {
           });
           continue;
         }
+        if (v.proposal && !prev?.proposal && !this.hasEvent(v.intentId, 'FLAGGED'))
+          this.audit('system', 'FLAGGED', v.intentId, {
+            operationIds: v.operationIds,
+            evidenceDigest: v.evidenceDigest,
+          });
         const accepted = v.classification === 'MATCHED' || v.classification === 'ALREADY_PROCESSED';
         const opId = accepted ? (v.operationIds[0] ?? null) : null;
         const write = (x: Verdict, op: string | null) =>

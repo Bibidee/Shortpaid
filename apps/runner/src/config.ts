@@ -1,0 +1,82 @@
+import { existsSync } from 'node:fs';
+import { z } from 'zod';
+import { TESTNET_HORIZON, TESTNET_PASSPHRASE } from '@shortpaid/stellar';
+
+/** Hosts a runner may talk to for ledger reads. Everything else fails closed. */
+const ALLOWED_HORIZON = new Set([TESTNET_HORIZON]);
+
+const schema = z.object({
+  STELLAR_NETWORK: z.literal('testnet', {
+    error: 'only STELLAR_NETWORK=testnet is supported: Shortpaid never writes to mainnet',
+  }),
+  STELLAR_HORIZON_URL: z.string().url().default(TESTNET_HORIZON),
+  DB_PATH: z.string().min(1).default('var/shortpaid.sqlite'),
+  TEST_DESTINATION: z
+    .string()
+    .regex(/^G[A-Z2-7]{55}$/, 'TEST_DESTINATION must be the receiving account public key'),
+  TEST_PAYOUT_SECRET: z
+    .string()
+    .regex(/^S[A-Z2-7]{55}$/)
+    .optional(),
+  DEMO_PROVIDER_URL: z.string().url(),
+  DEMO_PROVIDER_TOKEN: z.string().min(16),
+  DEMO_OPERATOR_TOKEN: z.string().min(16),
+  GRACE_MS: z.coerce.number().int().min(1000).max(3_600_000).default(30_000),
+  /** testnet-only per-payout cap in stroops (default 10 XLM) */
+  PAYOUT_CAP_STROOPS: z.coerce.bigint().min(1n).max(1_000_000_000n).default(100_000_000n),
+  VALID_WINDOW_SECONDS: z.coerce.number().int().min(30).max(3600).default(600),
+  /** tests only: allow a loopback Horizon (the fake) */
+  SHORTPAID_ALLOW_LOOPBACK: z.enum(['0', '1']).default('0'),
+});
+
+export type RunnerConfig = {
+  network: 'testnet';
+  passphrase: string;
+  horizonUrl: string;
+  dbPath: string;
+  receivingAccount: string;
+  payoutSecret: string | undefined;
+  providerUrl: string;
+  providerToken: string;
+  operatorToken: string;
+  graceMs: number;
+  payoutCapStroops: bigint;
+  validWindowSeconds: number;
+};
+
+export function loadEnvFile(path = '.env.local'): void {
+  if (existsSync(path)) process.loadEnvFile(path);
+}
+
+export function parseConfig(env: Record<string, string | undefined>): RunnerConfig {
+  const r = schema.safeParse(env);
+  if (!r.success)
+    throw new Error(
+      'invalid configuration: ' + r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+    );
+  const c = r.data;
+  const loopback = /^http:\/\/127\.0\.0\.1:\d+\/?$/.test(c.STELLAR_HORIZON_URL);
+  if (!(
+    ALLOWED_HORIZON.has(c.STELLAR_HORIZON_URL.replace(/\/$/, '')) ||
+    (loopback && c.SHORTPAID_ALLOW_LOOPBACK === '1')
+  ))
+    throw new Error('invalid configuration: STELLAR_HORIZON_URL is not on the allowlist');
+  if (!/^http:\/\/127\.0\.0\.1:\d+\/?$/.test(c.DEMO_PROVIDER_URL))
+    throw new Error(
+      'invalid configuration: DEMO_PROVIDER_URL must be a loopback URL (the controlled fixture never leaves the session)',
+    );
+  return {
+    network: 'testnet',
+    passphrase: TESTNET_PASSPHRASE,
+    horizonUrl: c.STELLAR_HORIZON_URL.replace(/\/$/, ''),
+    dbPath: c.DB_PATH,
+    receivingAccount: c.TEST_DESTINATION,
+    payoutSecret: c.TEST_PAYOUT_SECRET,
+    providerUrl: c.DEMO_PROVIDER_URL.replace(/\/$/, ''),
+    providerToken: c.DEMO_PROVIDER_TOKEN,
+    operatorToken: c.DEMO_OPERATOR_TOKEN,
+    graceMs: c.GRACE_MS,
+    payoutCapStroops: c.PAYOUT_CAP_STROOPS,
+    validWindowSeconds: c.VALID_WINDOW_SECONDS,
+  };
+}

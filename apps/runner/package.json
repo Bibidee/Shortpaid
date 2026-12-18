@@ -9,5 +9,8 @@
     "@shortpaid/stellar": "workspace:*",
     "@shortpaid/provider": "workspace:*",
     "zod": "^4.0.0"
+  },
+  "exports": {
+    ".": "./src/index.ts"
   }
 }

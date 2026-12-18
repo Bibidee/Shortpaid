@@ -46,6 +46,7 @@ export class FakeHorizon {
   /** knobs */
   faults = {
     timeoutNext: 0, // hang the next N requests (client times out)
+    timeoutSubmitNext: 0, // hang the next N POST /transactions only
     http503Next: 0,
     loseSubmitResponseNext: 0, // apply the tx but answer 504 / drop
     rejectSubmitNext: null as null | string, // result code for next submit (tx not applied)
@@ -131,6 +132,10 @@ export class FakeHorizon {
     if (this.faults.timeoutNext > 0) {
       this.faults.timeoutNext--;
       return; // never answer
+    }
+    if (req.method === 'POST' && this.faults.timeoutSubmitNext > 0) {
+      this.faults.timeoutSubmitNext--;
+      return;
     }
     if (this.faults.http503Next > 0) {
       this.faults.http503Next--;
@@ -228,7 +233,7 @@ export class FakeHorizon {
       amount: formatStroops(stroops),
       txHash: hash,
       memoType: memo.type === 'none' ? 'none' : memo.type,
-      memo: memo.type === 'text' ? String(memo.value) : '',
+      memo: memo.type === 'text' ? Buffer.from(memo.value as Uint8Array | string).toString('utf8') : '',
     });
     this.applied.set(hash, { ledger: rec.ledger, successful: true });
     if (this.faults.loseSubmitResponseNext > 0) {

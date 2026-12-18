@@ -1,0 +1,730 @@
+import {
+  canonicalJson,
+  evaluate,
+  formatStroops,
+  type IntentRecord,
+  type LedgerStatus,
+  type Verdict,
+} from '@shortpaid/core';
+import type { ProviderPort } from '@shortpaid/provider';
+import {
+  HorizonClient,
+  HorizonError,
+  buildPayout,
+  fetchLedgerHealth,
+  fetchPaymentsPage,
+  loadSequence,
+  lookupTransaction,
+  publicKeyOf,
+  submitEnvelope,
+  type TxLookup,
+} from '@shortpaid/stellar';
+import {
+  StaleWorkerError,
+  type Denial,
+  type MatchRow,
+  type RecoveryRow,
+  type Store,
+  type StoredIntent,
+} from '@shortpaid/store';
+import type { RunnerConfig } from './config.ts';
+
+export type CrashPoint =
+  | 'afterProviderClaim'
+  | 'afterEnvelopeStored'
+  | 'beforeSubmit'
+  | 'afterSubmitBeforeRecord'
+  | 'afterConfirmedBeforeProviderComplete';
+
+export interface ReconcilerDeps {
+  store: Store;
+  horizon: HorizonClient;
+  provider: ProviderPort;
+  config: RunnerConfig;
+  /** test hook: called at named points; throwing simulates process death */
+  crash?: (point: CrashPoint) => void;
+  worker?: string;
+  /** bounded: maximum pages read per scan */
+  maxPagesPerScan?: number;
+  pageSize?: number;
+  /** a ledger whose last close is older than this is treated as unavailable */
+  staleLedgerMs?: number;
+  /** maximum resubmissions of the SAME envelope */
+  maxSubmitAttempts?: number;
+}
+
+export interface ScanSummary {
+  ledger: LedgerStatus;
+  ledgerDetail: string;
+  providerOk: boolean;
+  pages: number;
+  inserted: number;
+  verdicts: Verdict[];
+}
+
+export type ApproveResult =
+  | { ok: true; recovery: RecoveryRow }
+  | {
+      ok: false;
+      denial: Denial | 'EVIDENCE_NOT_FRESH' | 'NOT_PROPOSABLE' | 'POLICY_REFUSED' | 'EVIDENCE_CHANGED';
+      detail?: string;
+    };
+
+export type ExecuteOutcome =
+  | { status: 'CONFIRMED'; txHash: string; providerCompleted: boolean }
+  | { status: 'RETRY_LATER'; detail: string }
+  | { status: 'BUSY' }
+  | { status: 'STALE_WORKER' }
+  | { status: 'REFUSED'; detail: string }
+  | { status: 'REVIEW'; detail: string }
+  | { status: 'NOT_AUTHORIZED'; state: string };
+
+export const checkpointName = (account: string): string => `payments:${account}`;
+
+export class Reconciler {
+  readonly store: Store;
+  readonly horizon: HorizonClient;
+  readonly provider: ProviderPort;
+  readonly config: RunnerConfig;
+  private crash: (p: CrashPoint) => void;
+  private worker: string;
+  private maxPages: number;
+  private pageSize: number;
+  private staleLedgerMs: number;
+  private maxSubmitAttempts: number;
+
+  constructor(d: ReconcilerDeps) {
+    this.store = d.store;
+    this.horizon = d.horizon;
+    this.provider = d.provider;
+    this.config = d.config;
+    this.crash = d.crash ?? (() => undefined);
+    this.worker = d.worker ?? `runner-${process.pid}`;
+    this.maxPages = d.maxPagesPerScan ?? 50;
+    this.pageSize = d.pageSize ?? 50;
+    this.staleLedgerMs = d.staleLedgerMs ?? 180_000;
+    this.maxSubmitAttempts = d.maxSubmitAttempts ?? 5;
+  }
+
+  // ------------------------------------------------------------------ scan
+
+  /** Refresh provider records; returns false if the provider could not be read (never inferred as healthy). */
+  async refreshProvider(): Promise<boolean> {
+    try {
+      const snaps = await this.provider.listIntents();
+      for (const s of snaps) this.store.upsertIntentSnapshot(s);
+      return true;
+    } catch (e) {
+      this.store.audit('system', 'PROVIDER_UNAVAILABLE', null, { error: (e as Error).message });
+      return false;
+    }
+  }
+
+  /** Read the receiving account's payment feed from the stored cursor, committing page by page. */
+  async scanLedger(): Promise<{ status: LedgerStatus; detail: string; pages: number; inserted: number }> {
+    const { store, horizon, config } = this;
+    const name = checkpointName(config.receivingAccount);
+    let pages = 0;
+    let inserted = 0;
+    try {
+      const health = await fetchLedgerHealth(horizon);
+      if (health.networkPassphrase !== config.passphrase) {
+        store.audit('system', 'NETWORK_PASSPHRASE_MISMATCH', null, { got: health.networkPassphrase });
+        throw new Error('Horizon reports a different network passphrase: refusing to read evidence');
+      }
+      const prev = store.getCheckpoint(`latest-ledger:${config.network}`);
+      if (prev !== null && health.latestLedger < Number(prev)) {
+        store.audit('system', 'LEDGER_REGRESSION', null, { previous: prev, now: health.latestLedger });
+        return {
+          status: 'cursor_reset',
+          detail: `latest ledger ${health.latestLedger} < checkpoint ${prev}`,
+          pages,
+          inserted,
+        };
+      }
+      const closed = Date.parse(health.closedAt);
+      if (
+        this.staleLedgerMs > 0 &&
+        !Number.isNaN(closed) &&
+        Date.parse(store.now()) - closed > this.staleLedgerMs
+      )
+        return {
+          status: 'timeout',
+          detail: `latest ledger closed ${health.closedAt}: stale`,
+          pages,
+          inserted,
+        };
+
+      let cursor = store.getCheckpoint(name);
+      for (; pages < this.maxPages;) {
+        const page = await fetchPaymentsPage(
+          horizon,
+          config.receivingAccount,
+          config.network,
+          cursor,
+          this.pageSize,
+        );
+        pages++;
+        const r = store.commitScanPage(
+          name,
+          page.nextCursor || cursor || '0',
+          page.items.map((i) => ({ op: i.op, ledger: i.ledger, rawEvidenceHash: i.rawEvidenceHash })),
+        );
+        inserted += r.inserted;
+        cursor = page.nextCursor || cursor;
+        this.crashAfterPage?.(pages);
+        if (page.rawCount < this.pageSize) break;
+      }
+      store.setCheckpoint(`latest-ledger:${config.network}`, String(health.latestLedger));
+      return { status: 'ok', detail: `latest ledger ${health.latestLedger}`, pages, inserted };
+    } catch (e) {
+      if (e instanceof HorizonError) {
+        const badCursor = e.kind === 'http' && e.status === 400;
+        store.audit('system', badCursor ? 'LEDGER_CURSOR_REJECTED' : 'LEDGER_UNAVAILABLE', null, {
+          kind: e.kind,
+          status: e.status ?? null,
+        });
+        return { status: badCursor ? 'cursor_reset' : 'timeout', detail: e.message, pages, inserted };
+      }
+      throw e;
+    }
+  }
+
+  /** test hook: invoked after each committed page (e.g. to kill the process mid-scan) */
+  crashAfterPage?: (page: number) => void;
+
+  /** Evaluate every stored intent against stored operations and the freshly read provider state. */
+  evaluateAll(ledger: LedgerStatus, providerOk: boolean): Verdict[] {
+    const intents = this.store.listIntents();
+    const provider: Record<string, { state: string; version: number }> = {};
+    if (providerOk)
+      for (const i of intents) provider[i.id] = { state: i.providerState, version: i.providerVersion };
+    const verdicts = evaluate({
+      intents,
+      ops: this.store.listOperations(),
+      provider,
+      now: this.store.now(),
+      ledger,
+      policy: { version: 'policy-1', graceMs: this.config.graceMs },
+    });
+    this.store.saveVerdicts(verdicts, this.config.network);
+    return verdicts;
+  }
+
+  async scan(): Promise<ScanSummary> {
+    const providerOk = await this.refreshProvider();
+    const l = await this.scanLedger();
+    const verdicts = this.evaluateAll(l.status, providerOk);
+    return {
+      ledger: l.status,
+      ledgerDetail: l.detail,
+      providerOk,
+      pages: l.pages,
+      inserted: l.inserted,
+      verdicts,
+    };
+  }
+
+  // -------------------------------------------------------------- propose
+
+  private proposalPayload(intent: StoredIntent, match: MatchRow) {
+    const op = this.store.getOperation(match.network as string, match.operationId as string);
+    return {
+      kind: 'recovery-proposal',
+      version: 1,
+      intentId: intent.id,
+      externalId: intent.externalId,
+      network: intent.network,
+      incoming: op
+        ? {
+            operationId: op.operationId,
+            txHash: op.txHash,
+            ledger: op.ledger,
+            closedAt: op.closedAt,
+            source: op.source,
+          }
+        : null,
+      expected: {
+        asset: intent.asset,
+        amountStroops: intent.amountStroops,
+        destination: intent.destination,
+        memo: intent.memo,
+        recipient: intent.recipient,
+      },
+      provider: { state: intent.providerState, version: intent.providerVersion },
+      evidenceDigest: match.evidenceDigest,
+      policyVersion: match.policyVersion,
+      graceMs: this.config.graceMs,
+    };
+  }
+
+  /** Re-scan, then record the single reviewable proposal for an intent that is MATCHED and past the grace window. */
+  async propose(intentId: string): Promise<{ created: boolean; recovery: RecoveryRow }> {
+    const summary = await this.scan();
+    if (summary.ledger !== 'ok' || !summary.providerOk)
+      throw new Error(
+        `evidence not fresh (ledger ${summary.ledger}, provider ${summary.providerOk ? 'ok' : 'unavailable'})`,
+      );
+    const intent = this.store.getIntent(intentId);
+    const match = this.store.getMatch(intentId);
+    if (!intent || !match) throw new Error('unknown intent');
+    const payout = this.payoutAccount();
+    return this.store.propose(intentId, payout, this.proposalPayload(intent, match));
+  }
+
+  private payoutAccount(): string {
+    if (!this.config.payoutSecret)
+      throw new Error('TEST_PAYOUT_SECRET is not configured: this process cannot propose or execute payouts');
+    return publicKeyOf(this.config.payoutSecret);
+  }
+
+  // -------------------------------------------------------------- approve
+
+  /**
+   * One-time approval by an authenticated operator. Fresh ledger and provider evidence is required, the evidence
+   * digest must equal the proposal's, and the immutable payout is checked against policy before the CAS.
+   */
+  async approve(intentId: string, actor: string): Promise<ApproveResult> {
+    const { store, config } = this;
+    const rec0 = store.getRecovery(intentId);
+    if (!rec0) return { ok: false, denial: 'NO_PROPOSAL' };
+    if (rec0.state !== 'PROPOSED') {
+      // let the store audit the denial for this actor
+      return store.authorize({
+        intentId,
+        actor,
+        expectedDecisionVersion: rec0.decisionVersion,
+        immutablePayload: {},
+      });
+    }
+    const summary = await this.scan();
+    if (summary.ledger !== 'ok' || !summary.providerOk) {
+      store.audit(actor, 'APPROVAL_DENIED', intentId, {
+        denial: 'EVIDENCE_NOT_FRESH',
+        ledger: summary.ledger,
+        providerOk: summary.providerOk,
+      });
+      return { ok: false, denial: 'EVIDENCE_NOT_FRESH' };
+    }
+    const rec = store.getRecovery(intentId);
+    const intent = store.getIntent(intentId);
+    const match = store.getMatch(intentId);
+    if (!rec || !intent || !match) return { ok: false, denial: 'NO_PROPOSAL' };
+    if (rec.state !== 'PROPOSED') {
+      store.audit(actor, 'APPROVAL_DENIED', intentId, { denial: 'STALE_APPROVAL', state: rec.state });
+      return { ok: false, denial: 'STALE_APPROVAL', detail: `recovery is now ${rec.state}` };
+    }
+    const proposal = JSON.parse(rec.proposalPayload) as {
+      evidenceDigest: string | null;
+      provider: { version: number };
+    };
+    if (
+      match.classification !== 'MATCHED' ||
+      !match.proposal ||
+      match.evidenceDigest !== proposal.evidenceDigest
+    ) {
+      store.revoke(
+        intentId,
+        'system',
+        `evidence changed before approval: ${match.classification}${match.reason ? '/' + match.reason : ''}`,
+      );
+      store.audit(actor, 'APPROVAL_DENIED', intentId, {
+        denial: 'EVIDENCE_CHANGED',
+        classification: match.classification,
+        reason: match.reason,
+      });
+      return {
+        ok: false,
+        denial: 'EVIDENCE_CHANGED',
+        detail: `${match.classification}${match.reason ? '/' + match.reason : ''}`,
+      };
+    }
+    const policy = this.checkPolicy(intent);
+    if (policy) {
+      store.audit(actor, 'APPROVAL_DENIED', intentId, { denial: 'POLICY_REFUSED', policy });
+      return { ok: false, denial: 'POLICY_REFUSED', detail: policy };
+    }
+    const from = this.payoutAccount();
+    const payload = {
+      kind: 'testnet-payout-proxy',
+      version: 1,
+      network: config.network,
+      from,
+      to: intent.recipient,
+      asset: { type: 'native' },
+      amountStroops: intent.amountStroops,
+      memoText: `sp:${rec.idempotencyKey.slice(0, 16)}`,
+      intentId,
+      operationId: rec.operationId,
+      incomingTxHash: store.getOperation(rec.network, rec.operationId)?.txHash ?? null,
+      idempotencyKey: rec.idempotencyKey,
+      providerVersion: intent.providerVersion,
+      evidenceDigest: proposal.evidenceDigest,
+      approvedBy: actor,
+    };
+    const res = store.authorize({
+      intentId,
+      actor,
+      expectedDecisionVersion: rec.decisionVersion,
+      immutablePayload: payload,
+    });
+    return res.ok ? { ok: true, recovery: res.recovery } : { ok: false, denial: res.denial };
+  }
+
+  /** Fail-closed testnet policy: recipient/asset/amount/network are what the provider intent says, and bounded. */
+  private checkPolicy(intent: StoredIntent): string | null {
+    if (this.config.network !== 'testnet' || intent.network !== 'testnet') return 'writes are testnet-only';
+    if (intent.asset.type !== 'native') return 'only native XLM payouts are supported';
+    if (intent.amountStroops > this.config.payoutCapStroops)
+      return `amount ${formatStroops(intent.amountStroops)} exceeds the testnet cap ${formatStroops(this.config.payoutCapStroops)}`;
+    if (!/^G[A-Z2-7]{55}$/.test(intent.recipient)) return 'recipient is not a plain public key';
+    return null;
+  }
+
+  // -------------------------------------------------------------- execute
+
+  /**
+   * Drive an approved recovery as far as it can safely go. Idempotent and resumable: every step re-reads persisted
+   * state, the envelope is built once and only ever re-submitted unchanged, and an unknown outcome is settled by
+   * looking up the stored transaction hash.
+   */
+  async execute(intentId: string): Promise<ExecuteOutcome> {
+    const { store } = this;
+    let rec = store.getRecovery(intentId);
+    if (!rec) return { status: 'NOT_AUTHORIZED', state: 'NONE' };
+    if (rec.state === 'FINAL_CONFIRMED') return this.completeAtProvider(rec, null);
+    if (!['AUTHORIZED', 'SUBMISSION_PENDING', 'UNKNOWN_OUTCOME', 'RECONCILE'].includes(rec.state))
+      return { status: 'NOT_AUTHORIZED', state: rec.state };
+
+    const fence = store.claimExecution(intentId, this.worker, 60_000);
+    if (fence === null) return { status: 'BUSY' };
+    try {
+      rec = store.getRecovery(intentId) as RecoveryRow;
+      const payload = JSON.parse(rec.immutablePayload as string) as PayoutPayload;
+
+      if (rec.state === 'AUTHORIZED') {
+        const refused = await this.stepClaimAndBuild(rec, payload, fence);
+        if (refused) return refused;
+        rec = store.getRecovery(intentId) as RecoveryRow;
+      }
+      if (rec.state === 'UNKNOWN_OUTCOME') {
+        rec = store.transition(intentId, fence, 'UNKNOWN_OUTCOME', 'RECONCILE');
+      }
+      if (rec.state === 'SUBMISSION_PENDING' || rec.state === 'RECONCILE') {
+        const out = await this.stepSubmitAndSettle(rec, fence);
+        if (out) return out;
+        rec = store.getRecovery(intentId) as RecoveryRow;
+      }
+      if (rec.state === 'FINAL_CONFIRMED') return this.completeAtProvider(rec, fence);
+      return { status: 'REVIEW', detail: `recovery is ${rec.state}` };
+    } catch (e) {
+      if (e instanceof StaleWorkerError) return { status: 'STALE_WORKER' };
+      throw e;
+    } finally {
+      store.releaseExecution(intentId, fence);
+    }
+  }
+
+  /** AUTHORIZED -> (provider claim) -> envelope stored -> SUBMISSION_PENDING. Returns an outcome to stop early. */
+  private async stepClaimAndBuild(
+    rec: RecoveryRow,
+    payload: PayoutPayload,
+    fence: number,
+  ): Promise<ExecuteOutcome | null> {
+    const { store, config } = this;
+    const intent = store.getIntent(rec.intentId) as StoredIntent;
+
+    // the approved payout must still be exactly what the provider's intent says (no different recipient/asset/amount/network)
+    const drift = this.payloadDrift(payload, intent, rec);
+    if (drift) {
+      store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVOKED', { lastError: `DRIFT: ${drift}` });
+      store.audit('system', 'EXECUTION_REFUSED', rec.intentId, { drift });
+      return { status: 'REFUSED', detail: drift };
+    }
+
+    // atomic exclusion with the provider: claim the exact version the approval was based on
+    if (!rec.providerClaimedAt) {
+      const claim = await this.provider.claimRecovery(
+        rec.intentId,
+        payload.providerVersion,
+        rec.idempotencyKey,
+      );
+      if (!claim.ok && claim.code === 'PROVIDER_UNAVAILABLE') {
+        store.note(rec.intentId, fence, { lastError: 'provider unavailable at claim' }, true);
+        return { status: 'RETRY_LATER', detail: 'provider unavailable; nothing was sent' };
+      }
+      if (!claim.ok) {
+        // revoke first (we own the fence), then record what the provider now says
+        store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVOKED', {
+          lastError: 'PROVIDER_PROCESSED_FIRST: recovery claim refused',
+        });
+        if (claim.snapshot) store.upsertIntentSnapshot(claim.snapshot);
+        store.audit('system', 'EXECUTION_REFUSED', rec.intentId, {
+          reason: 'PROVIDER_PROCESSED_FIRST',
+          providerState: claim.snapshot?.providerState ?? null,
+        });
+        return { status: 'REFUSED', detail: 'the provider processed this intent first; no payout was made' };
+      }
+      store.upsertIntentSnapshot(claim.snapshot);
+      store.note(rec.intentId, fence, { providerClaimedAt: store.now() });
+      store.audit('system', 'PROVIDER_CLAIMED', rec.intentId, { idempotent: claim.idempotent });
+    }
+    this.crash('afterProviderClaim');
+
+    // build + persist the immutable signed envelope exactly once (CAS on 'AUTHORIZED' + trigger)
+    const secret = config.payoutSecret;
+    if (!secret || publicKeyOf(secret) !== payload.from) {
+      store.note(rec.intentId, fence, { lastError: 'payout key missing or not the approved sender' });
+      return {
+        status: 'RETRY_LATER',
+        detail: 'payout key unavailable or does not match the approved sender',
+      };
+    }
+    let built;
+    try {
+      const seq = await loadSequence(this.horizon, payload.from);
+      built = buildPayout({
+        secret,
+        destination: payload.to,
+        amountStroops: BigInt(payload.amountStroops),
+        memoText: payload.memoText,
+        currentSequence: seq,
+        validForSeconds: config.validWindowSeconds,
+        nowSeconds: Math.floor(Date.parse(store.now()) / 1000),
+        passphrase: config.passphrase,
+      });
+    } catch (e) {
+      store.note(rec.intentId, fence, { lastError: `cannot build envelope: ${(e as Error).message}` }, true);
+      return { status: 'RETRY_LATER', detail: 'could not read the sender sequence; nothing was sent' };
+    }
+    store.transition(rec.intentId, fence, 'AUTHORIZED', 'SUBMISSION_PENDING', {
+      signedEnvelopeXdr: built.xdr,
+      signedEnvelopeHash: built.envelopeHash,
+      outboundTxHash: built.txHash,
+      validUntil: new Date(built.maxTime * 1000).toISOString(),
+    });
+    store.audit('system', 'ENVELOPE_STORED', rec.intentId, {
+      txHash: built.txHash,
+      validUntil: new Date(built.maxTime * 1000).toISOString(),
+    });
+    this.crash('afterEnvelopeStored');
+    return null;
+  }
+
+  private payloadDrift(p: PayoutPayload, i: StoredIntent, rec: RecoveryRow): string | null {
+    if (p.network !== this.config.network || i.network !== this.config.network) return 'network changed';
+    if (p.to !== i.recipient) return 'recipient changed';
+    if (BigInt(p.amountStroops) !== i.amountStroops) return 'amount changed';
+    if (i.asset.type !== 'native' || p.asset.type !== 'native') return 'asset changed';
+    if (p.operationId !== rec.operationId) return 'operation changed';
+    if (p.idempotencyKey !== rec.idempotencyKey) return 'idempotency key changed';
+    return null;
+  }
+
+  /** SUBMISSION_PENDING / RECONCILE: settle by hash, then (re)submit the same envelope only while it is valid. */
+  private async stepSubmitAndSettle(start: RecoveryRow, fence: number): Promise<ExecuteOutcome | null> {
+    const { store } = this;
+    let rec = start;
+    for (let guard = 0; guard < this.maxSubmitAttempts + 2; guard++) {
+      rec = store.getRecovery(start.intentId) as RecoveryRow;
+      const hash = rec.outboundTxHash as string;
+
+      // 1. is it already on the ledger? (covers crash after submit, lost response, duplicate resume)
+      let found: TxLookup;
+      try {
+        found = await lookupTransaction(this.horizon, hash);
+      } catch (e) {
+        store.note(rec.intentId, fence, { lastError: `lookup failed: ${(e as Error).message}` });
+        return { status: 'RETRY_LATER', detail: 'ledger lookup unavailable; outcome stays unresolved' };
+      }
+      if (found.found) return this.settleFound(rec, fence, found);
+
+      // 2. not on the ledger: only re-submit while the envelope is still valid and attempts remain
+      if (rec.attempts >= this.maxSubmitAttempts) {
+        store.transition(rec.intentId, fence, ['SUBMISSION_PENDING', 'RECONCILE'], 'REVIEW', {
+          lastError: 'submission attempts exhausted; outcome unresolved',
+        });
+        return { status: 'REVIEW', detail: 'submission attempts exhausted' };
+      }
+      const dead = await this.envelopeExpired(rec);
+      if (dead === 'unknown')
+        return { status: 'RETRY_LATER', detail: 'cannot read ledger time; outcome stays unresolved' };
+      if (dead === 'expired') {
+        store.transition(rec.intentId, fence, ['SUBMISSION_PENDING', 'RECONCILE'], 'REVIEW', {
+          lastError: 'envelope validity window ended and the hash is not on the ledger',
+        });
+        store.audit('system', 'RECOVERY_NEEDS_OPERATOR', rec.intentId, {
+          txHash: hash,
+          reason: 'validity window ended unresolved; no new envelope is ever built automatically',
+        });
+        return {
+          status: 'REVIEW',
+          detail:
+            'validity window ended with no ledger record; operator resolution required (no second payout is built)',
+        };
+      }
+
+      this.crash('beforeSubmit');
+      store.note(rec.intentId, fence, { lastError: null }, true);
+      const result = await submitEnvelope(this.horizon, rec.signedEnvelopeXdr as string);
+      this.crash('afterSubmitBeforeRecord');
+      if (result.status === 'success') {
+        const again = await lookupTransaction(this.horizon, hash).catch(() => ({ found: false }) as TxLookup);
+        if (again.found) return this.settleFound(rec, fence, again);
+        // success answer but not yet readable: stay pending and retry the lookup
+        store.note(rec.intentId, fence, { lastError: 'submit accepted; ledger record not yet readable' });
+        return { status: 'RETRY_LATER', detail: 'accepted; awaiting ledger visibility' };
+      }
+      if (result.status === 'rejected') {
+        // a definitive rejection can still follow an earlier success (bad_seq): look again before judging
+        const again = await lookupTransaction(this.horizon, hash).catch(() => null);
+        if (again?.found) return this.settleFound(rec, fence, again);
+        if (again === null) return { status: 'RETRY_LATER', detail: 'rejected; ledger lookup unavailable' };
+        store.transition(rec.intentId, fence, ['SUBMISSION_PENDING', 'RECONCILE'], 'REVIEW', {
+          lastError: `rejected: ${result.codes.join(',')}`,
+        });
+        store.audit('system', 'RECOVERY_REJECTED', rec.intentId, { codes: result.codes, txHash: hash });
+        return {
+          status: 'REVIEW',
+          detail: `the ledger rejected the stored envelope (${result.codes.join(', ')}); not applied; operator resolution required`,
+        };
+      }
+      // unknown outcome: persist that fact, then reconcile by hash on the next loop turn
+      if (rec.state === 'SUBMISSION_PENDING') {
+        rec = store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'UNKNOWN_OUTCOME', {
+          lastError: `unknown submit outcome: ${result.reason}`,
+        });
+        store.audit('system', 'UNKNOWN_OUTCOME', rec.intentId, { reason: result.reason, txHash: hash });
+        rec = store.transition(rec.intentId, fence, 'UNKNOWN_OUTCOME', 'RECONCILE');
+      } else {
+        rec = store.getRecovery(rec.intentId) as RecoveryRow;
+      }
+      // brief pause so a just-applied transaction becomes readable before the lookup
+      await new Promise((r) => setTimeout(r, 400));
+      // after RECONCILE, a not-found-and-still-valid envelope returns to SUBMISSION_PENDING for the same envelope only
+      const reLookup = await lookupTransaction(this.horizon, hash).catch(() => null);
+      if (reLookup?.found) return this.settleFound(rec, fence, reLookup);
+      if (reLookup === null)
+        return { status: 'RETRY_LATER', detail: 'unknown submit outcome; ledger lookup unavailable' };
+      if (rec.state === 'RECONCILE')
+        rec = store.transition(rec.intentId, fence, 'RECONCILE', 'SUBMISSION_PENDING');
+    }
+    return { status: 'RETRY_LATER', detail: 'unresolved after bounded attempts' };
+  }
+
+  private async envelopeExpired(rec: RecoveryRow): Promise<'valid' | 'expired' | 'unknown'> {
+    try {
+      const health = await fetchLedgerHealth(this.horizon);
+      // expired only when the ledger itself has closed past maxTime (+10 s margin): then the envelope can never apply
+      return Date.parse(health.closedAt) > Date.parse(rec.validUntil as string) + 10_000
+        ? 'expired'
+        : 'valid';
+    } catch {
+      return 'unknown';
+    }
+  }
+
+  private async settleFound(rec: RecoveryRow, fence: number, found: TxLookup): Promise<ExecuteOutcome> {
+    const { store } = this;
+    if (found.successful) {
+      const done = store.transition(
+        rec.intentId,
+        fence,
+        ['SUBMISSION_PENDING', 'RECONCILE'],
+        'FINAL_CONFIRMED',
+        { lastError: null },
+      );
+      store.audit('system', 'FINAL_CONFIRMED', rec.intentId, {
+        txHash: done.outboundTxHash,
+        ledger: found.ledger ?? null,
+      });
+      this.crash('afterConfirmedBeforeProviderComplete');
+      return this.completeAtProvider(done, fence);
+    }
+    store.transition(rec.intentId, fence, ['SUBMISSION_PENDING', 'RECONCILE'], 'REVIEW', {
+      lastError: 'transaction is on the ledger but FAILED',
+    });
+    store.audit('system', 'RECOVERY_TX_FAILED_ON_LEDGER', rec.intentId, { txHash: rec.outboundTxHash });
+    return {
+      status: 'REVIEW',
+      detail:
+        'the stored transaction is on the ledger but failed; no payout happened; operator resolution required',
+    };
+  }
+
+  /** After the ledger confirms the payout, tell the provider (idempotent, retried on every resume until acknowledged). */
+  private async completeAtProvider(rec: RecoveryRow, fence: number | null): Promise<ExecuteOutcome> {
+    const txHash = rec.outboundTxHash as string;
+    if (rec.providerCompletedAt) return { status: 'CONFIRMED', txHash, providerCompleted: true };
+    const res = await this.provider.completeRecovery(rec.intentId, rec.idempotencyKey, txHash);
+    if (!res.ok) {
+      if (fence !== null)
+        this.store.note(rec.intentId, fence, { lastError: `provider completion pending: ${res.code}` });
+      return { status: 'CONFIRMED', txHash, providerCompleted: false };
+    }
+    this.store.upsertIntentSnapshot(res.snapshot);
+    if (fence !== null)
+      this.store.note(rec.intentId, fence, { providerCompletedAt: this.store.now(), lastError: null });
+    else {
+      const f = this.store.claimExecution(rec.intentId, this.worker, 30_000);
+      if (f !== null) {
+        try {
+          this.store.note(rec.intentId, f, { providerCompletedAt: this.store.now(), lastError: null });
+        } finally {
+          this.store.releaseExecution(rec.intentId, f);
+        }
+      }
+    }
+    this.store.audit('system', 'PROVIDER_COMPLETED', rec.intentId, { txHash });
+    return { status: 'CONFIRMED', txHash, providerCompleted: true };
+  }
+
+  /** `resume`: execute every recovery that is not terminal. */
+  async resumeAll(): Promise<Record<string, ExecuteOutcome>> {
+    const out: Record<string, ExecuteOutcome> = {};
+    for (const r of this.store.listRecoveries()) {
+      const terminal =
+        r.state === 'REVOKED' ||
+        r.state === 'REVIEW' ||
+        r.state === 'PROPOSED' ||
+        (r.state === 'FINAL_CONFIRMED' && r.providerCompletedAt !== null);
+      if (!terminal) out[r.intentId] = await this.execute(r.intentId);
+    }
+    return out;
+  }
+
+  /** Operator closes a REVIEW recovery without any payout (the obligation is resolved outside Shortpaid). */
+  resolveReview(intentId: string, actor: string, note: string): boolean {
+    const rec = this.store.getRecovery(intentId);
+    if (!rec || rec.state !== 'REVIEW') return false;
+    const r = this.store.db.run(
+      "UPDATE recoveries SET state='REVOKED', last_error=?, updated_at=? WHERE intent_id=? AND state='REVIEW'",
+      `resolved by ${actor}: ${note}`,
+      this.store.now(),
+      intentId,
+    );
+    if (r.changes === 1) this.store.audit(actor, 'REVIEW_RESOLVED_NO_PAYOUT', intentId, { note });
+    return r.changes === 1;
+  }
+}
+
+export interface PayoutPayload {
+  kind: 'testnet-payout-proxy';
+  version: 1;
+  network: 'testnet';
+  from: string;
+  to: string;
+  asset: { type: 'native' };
+  amountStroops: string | number | bigint;
+  memoText: string;
+  intentId: string;
+  operationId: string;
+  incomingTxHash: string | null;
+  idempotencyKey: string;
+  providerVersion: number;
+  evidenceDigest: string | null;
+  approvedBy: string;
+}
+
+export type { IntentRecord };
+export const payloadHash = (p: unknown): string => canonicalJson(p);
