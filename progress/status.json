@@ -3,64 +3,113 @@
   "project": "Shortpaid",
   "status": "IN_PROGRESS",
   "revision": "41752c5",
-  "updated_at_utc": "2026-12-18T21:05:00Z",
+  "updated_at_utc": "2026-12-18T21:55:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
-  "next_action": "Run frozen Batch F from a clean tree, then mutation tests, code freeze, Batch H, web proof UI, CI, docs.",
-  "blockers": [],
+  "next_action": "Final clean-checkout verification, push to the dev branch, observe hosted CI. Owner actions pending: confirm rules, deployment, video, feedback, submission.",
+  "blockers": [
+    {
+      "id": "owner-actions",
+      "detail": "Official rules page unreachable (405): cutoff/rubric provisional. Deployment, release tag, video, external feedback and submission need the owner."
+    }
+  ],
   "checks": [
     {
       "id": "rules-and-cloud-preflight",
       "status": "passed",
-      "evidence": ["docs/progress.md#rules-preflight-rules-and-cloud-preflight"],
+      "evidence": [
+        "docs/progress.md#rules-preflight-rules-and-cloud-preflight"
+      ],
       "note": "Network, toolchain and Horizon/Friendbot verified. Official DoraHacks rules page not retrievable (HTTP 405): cutoff and rubric remain provisional; human must confirm."
     },
     {
       "id": "frozen-baseline",
-      "status": "in_progress",
-      "evidence": ["docs/validation.md", "tests/fixtures/cases.ts", "docs/validation.lock"],
-      "note": "Protocol and 40 matcher cases frozen; offline suites pass (131 tests). Live Batch F/H not yet run."
+      "status": "passed",
+      "evidence": [
+        "docs/validation.md",
+        "docs/validation.lock",
+        "tests/frozen.test.ts",
+        "evidence/runs/frozen-20261218T210034Z/run.json",
+        "evidence/runs/holdout-20261218T210933Z/run.json",
+        "docs/results.md"
+      ],
+      "note": "Protocol frozen before runs. Batch F 10/10 and holdout H 6/6 expected outcomes on real testnet; baseline self-recovered 0 of 8 missed. Small, self-authored, fixture-based sample."
     },
     {
       "id": "real-testnet-receipt-and-controlled-failure",
-      "status": "in_progress",
-      "evidence": ["docs/gate.md", "evidence/runs/spike-20261218T205524Z/run.json"],
-      "note": "Exploratory spike on real testnet: GO. Not counted toward frozen results."
+      "status": "passed",
+      "evidence": [
+        "docs/gate.md",
+        "evidence/manifest.json",
+        "evidence/runs/"
+      ],
+      "note": "Real testnet payments, controlled callback omission, flagged after grace; hashes independently re-read."
     },
     {
       "id": "independent-verifier-and-matching",
-      "status": "in_progress",
-      "evidence": ["scripts/evidence-verify.ts"],
-      "note": "Verifier written (no matcher import); passes on spike evidence, detects tampering, offline mode refuses live claim. Needs a manifest/export and re-run on frozen batches."
+      "status": "passed",
+      "evidence": [
+        "scripts/evidence-verify.ts",
+        "docs/results.md"
+      ],
+      "note": "Verifier imports no product code; 99 checks pass live, tampering detected, offline mode refuses a live claim."
     },
     {
       "id": "authorized-single-recovery",
-      "status": "pending",
-      "evidence": []
+      "status": "passed",
+      "evidence": [
+        "evidence/runs/",
+        "evidence/crash/crash-20261218T213449Z/crash.json"
+      ],
+      "note": "Exactly one confirmed payout per approved obligation across 7 counted live recoveries + 3 live crash recoveries; 0 duplicates."
     },
     {
       "id": "adverse-and-restart-controls",
-      "status": "pending",
-      "evidence": []
+      "status": "passed",
+      "evidence": [
+        "tests/runner.test.ts",
+        "packages/store/src/store.test.ts",
+        "evidence/mutation/results.json",
+        "evidence/crash/crash-20261218T213449Z/crash.json",
+        "evidence/attempts/README.md"
+      ],
+      "note": "133 offline tests, 7/7 guard mutants caught, live kill/resume at 3 points. Lost-submit-response and timeout are offline-only (fake Horizon)."
     },
     {
       "id": "clean-check-and-ci",
-      "status": "pending",
-      "evidence": []
+      "status": "in_progress",
+      "evidence": [
+        ".github/workflows/ci.yml",
+        "var/last-check.json"
+      ],
+      "note": "pnpm check passes locally; hosted CI not yet observed (not pushed at time of writing)."
     },
     {
       "id": "judge-walkthrough",
-      "status": "pending",
-      "evidence": []
+      "status": "passed",
+      "evidence": [
+        "scripts/verify-judge.ts",
+        "docs/judge.md"
+      ],
+      "note": "pnpm verify:judge: 30 checks in Chromium incl. live Horizon verify, 360px, keyboard, axe, CSP, read-only. Not deployed: local preview only."
     },
     {
       "id": "submission-proof-package",
-      "status": "pending",
-      "evidence": []
+      "status": "in_progress",
+      "evidence": [
+        "docs/submission.md",
+        "README.md",
+        "docs/limitations.md"
+      ],
+      "note": "Draft complete; video not recorded; owner must confirm rules, record video, collect feedback, submit."
     },
     {
       "id": "optional-authorized-deployment",
-      "status": "pending",
-      "evidence": []
+      "status": "blocked",
+      "evidence": [
+        "docs/hosting.md",
+        "apps/web/wrangler.jsonc"
+      ],
+      "note": "Prepared, not deployed: no deployment authorization given."
     }
   ]
 }
