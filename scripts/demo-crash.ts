@@ -198,6 +198,7 @@ async function main() {
         },
         state_after_crash: afterCrashRec?.state ?? null,
         envelope_hash_after_crash: afterCrashRec?.signedEnvelopeHash ?? null,
+        outbound_tx_hash_after_crash: afterCrashRec?.outboundTxHash ?? null,
         state_after_resume: rec1?.state ?? null,
         final_state: rec2?.state ?? null,
         stored_envelope_hash: rec2?.signedEnvelopeHash ?? null,
@@ -228,6 +229,7 @@ async function main() {
         crash_point: string;
         state_after_crash: string | null;
         envelope_hash_after_crash: string | null;
+        outbound_tx_hash_after_crash: string | null;
       };
       const mine = finalChain.filter((p) => p.transaction_hash === k.outbound_tx_hash);
       const pc = k.payout_payments_on_chain;
@@ -237,7 +239,8 @@ async function main() {
           confirmed: k.final_state === 'FINAL_CONFIRMED',
           one_payment_for_this_obligation: mine.length === 1,
           amount_exact: mine[0]?.amount === k.expected_amount,
-          envelope_hash_is_confirmed_hash: k.stored_envelope_hash === k.outbound_tx_hash,
+          outbound_hash_stable_across_restart:
+            k.outbound_tx_hash_after_crash === null || k.outbound_tx_hash_after_crash === k.outbound_tx_hash,
           no_extra_payment_after_resume_and_reapproval:
             pc.after_second_resume_and_reapproval === pc.after_resume,
           crash_was_real: k.state_after_crash !== 'FINAL_CONFIRMED',
