@@ -1,0 +1,423 @@
+{
+  "schema": "shortpaid-evidence-manifest-1",
+  "network": "Test SDF Network ; September 2015",
+  "honesty": {
+    "provider": "CONTROLLED PROVIDER FIXTURE: not an official anchor. The official Anchor Platform was not run.",
+    "payout": "A testnet XLM transfer standing in for a payout. Not bank delivery. No fiat.",
+    "verification": "Run `pnpm evidence:verify` (independent of the matcher) to re-read the declared transactions from Horizon."
+  },
+  "runs": [
+    {
+      "run_id": "frozen-20261218T210034Z",
+      "batch": "frozen",
+      "counted": true,
+      "mode": "LIVE TESTNET",
+      "provider": "CONTROLLED PROVIDER FIXTURE (not an official anchor; outbound payment is a testnet proxy for payout, not bank delivery)",
+      "code_commit": "134fe08afff179c793cd35f1c6a514d85ad164ad",
+      "working_tree_dirty": false,
+      "started_utc": "2026-12-18T21:00:34Z",
+      "finished_utc": "2026-12-18T21:03:39.939Z",
+      "summary": {
+        "cases": 10,
+        "eligible_missed": 4,
+        "detection_tp": 4,
+        "healthy_controls": 4,
+        "healthy_false_proposals": 0,
+        "invalid_or_ambiguous": 2,
+        "invalid_refused": 2,
+        "recoveries_confirmed": 4,
+        "duplicate_payouts": 0,
+        "time_to_flag_s": {
+          "median": 31.5,
+          "worst": 32.4,
+          "all": [
+            31.2,
+            31.5,
+            31.8,
+            32.4
+          ]
+        },
+        "failed_cases": []
+      },
+      "files": [
+        {
+          "path": "audit.json",
+          "sha256": "02d2381627ca6763b9adb85c9ddce0b384d44e502d75f07860a871322554060f",
+          "bytes": 8855
+        },
+        {
+          "path": "checksums.json",
+          "sha256": "5a93de94568a75bd1618182aab439a3873687c9441918667ec2769f971212189",
+          "bytes": 5346
+        },
+        {
+          "path": "raw/payout-account-payments.json",
+          "sha256": "6887cf0a5248e8ea6e270fa7f29926e62a0274b17cb34ce19454573ba453c904",
+          "bytes": 22433
+        },
+        {
+          "path": "raw/provider-ext-3dddcc11f2.json",
+          "sha256": "c644f907fe0e11c3a331d6705fc1ffff85b2300157e5242f672e844461b00c1e",
+          "bytes": 1239
+        },
+        {
+          "path": "raw/provider-ext-71ea5a2a59.json",
+          "sha256": "738dd7f003ca9fd2ce165a980afba4e3515d438065c64f5076ea60fd5e19261b",
+          "bytes": 737
+        },
+        {
+          "path": "raw/provider-ext-790d7dcf45.json",
+          "sha256": "da1b37f8fc1d4595d8af8b0952dd434217fcf8e4fd30bf40151d727178665b84",
+          "bytes": 1574
+        },
+        {
+          "path": "raw/provider-ext-7bf448bffc.json",
+          "sha256": "fa566aa95cdf2c6c970fe4490b13274797a30ab2623a59b9fd6668e6805b0042",
+          "bytes": 1239
+        },
+        {
+          "path": "raw/provider-ext-a18f31747d.json",
+          "sha256": "3f21cacad3da5784f49bf8c1f2df0528a53ff83ea8261c4d29a505c22a3b8d9a",
+          "bytes": 1239
+        },
+        {
+          "path": "raw/provider-ext-a4785b1b24.json",
+          "sha256": "20dc86b8575664d5f79cfd8f49f10ed2a3d350a50484a78d5bba3f5e64e1c8cc",
+          "bytes": 1574
+        },
+        {
+          "path": "raw/provider-ext-ae68e9f1b3.json",
+          "sha256": "e887c244b417b867b2ea4155dfa02c416b38ef1ad843b8d5071372c552ee837f",
+          "bytes": 1574
+        },
+        {
+          "path": "raw/provider-ext-b6206a215b.json",
+          "sha256": "3594bd8d2a4fc14fa298e249be2342a61d8450170b5c60d92bf20806fede9d77",
+          "bytes": 1574
+        },
+        {
+          "path": "raw/provider-ext-beebfefb63.json",
+          "sha256": "03914fa57d9d36c7429087700a18a83e185fa5ac3294f7666b4f5731ebff5626",
+          "bytes": 1239
+        },
+        {
+          "path": "raw/provider-ext-e7d544ff7e.json",
+          "sha256": "eb40f5f264aa6798eff2681869e93b82639ecb33fc6d4654bfef9720e0314b54",
+          "bytes": 737
+        },
+        {
+          "path": "raw/receiving-account-payments.json",
+          "sha256": "9fa86808285f4b4423705587745f6969ba481c8966457e5abeafe156b423ec87",
+          "bytes": 53893
+        },
+        {
+          "path": "raw/tx-132022c07e7f7491c9e021985faad1edca98fd11a179aeb357886d2f835cf8f9.json",
+          "sha256": "c8c7e05f857c27b703619b1563c910cc4fe029a712febd48cbdca99904e37729",
+          "bytes": 2926
+        },
+        {
+          "path": "raw/tx-1aa3b8f53100d7b2c3ff3e90bafc133b5c66fe87cdb29f27e51a073f934323c8.json",
+          "sha256": "4102b711efcc8b5fb9d56866703ee8142307672d0aab2fa74df52cb75f95df9f",
+          "bytes": 2926
+        },
+        {
+          "path": "raw/tx-35c6742d8739883c3a18f127debe942f346a2bc7dee2afd808fd257ee0761530.json",
+          "sha256": "2b9997c2889cece573d9adcd159abda2990638f5b6c0c2bd747bfd3439f88d19",
+          "bytes": 2944
+        },
+        {
+          "path": "raw/tx-3713a40ddb77ba0a5b04d42e92d1030672126ebddeb4e32f336788481d95447e.json",
+          "sha256": "98aee04e804089b01dde132688330e01455c1bbf27db6af4a2eb13f750d670f7",
+          "bytes": 2944
+        },
+        {
+          "path": "raw/tx-43f0527f4bef84be2eb8c438e673303e7ae59989e9383730ccfa246de5803faf.json",
+          "sha256": "96acc596071890857dce9e0752ec04100475bcc66fc7a56a00a6b64867f0371a",
+          "bytes": 2926
+        },
+        {
+          "path": "raw/tx-48095b576a2fcc8269fc36285e1b1dd180da7c4dce5eda9604a0d7f3b3e881f5.json",
+          "sha256": "3398c4a4338fe97507aef2b3ebe85558e667587c860b27fab64f36a58aea852c",
+          "bytes": 2944
+        },
+        {
+          "path": "raw/tx-56548344414d7c5c8bc390c581741ef4f1e50f45c21da35530d04361f5de149b.json",
+          "sha256": "a757df7434810d95b57b33df59d235e3ab0eeece25d90ee4b2221bb025004a05",
+          "bytes": 2928
+        },
+        {
+          "path": "raw/tx-688694849ff680804b5bf8dc4666af0ff93006fd67482d93c17c01b5cbd6240d.json",
+          "sha256": "2b9b4b2c1488e638fe3dd9515a220b6ca7a01331a17055a37309ae5aad26da2b",
+          "bytes": 2926
+        },
+        {
+          "path": "raw/tx-7f5ef3472d83215b79d24aae0b83641dac7f3e056237381ec3b5594d0b7548e6.json",
+          "sha256": "1484b9ce8693514e6b4dcd2ff0224f936df54ff044cd000e03f372a4857798bf",
+          "bytes": 2926
+        },
+        {
+          "path": "raw/tx-8df6d9ae56449850358f757b5cef5fb386bc6c9d3a7f91e7e905581bd74eea53.json",
+          "sha256": "03d21cd3aa394ea05c7f2af9c2924debf394584e6e42c5093760863c86de4632",
+          "bytes": 2790
+        },
+        {
+          "path": "raw/tx-ac828080543d6d3c5a9ada7e44d12c91f89be387228f49f12a207ee52a35d327.json",
+          "sha256": "f409b892dc809e507f18a0fb7e75b2212c95245e1c00b42041b554198c6eb2a5",
+          "bytes": 2926
+        },
+        {
+          "path": "raw/tx-bfa7f7e7c9c7bbe28f05abf1b0affe2ed69a751b8fa11ef027b6d7ff9ea4e08c.json",
+          "sha256": "6ff884f58c9f92944282ff92e42ce534228538c2a7a583da5173a89b14262d62",
+          "bytes": 2808
+        },
+        {
+          "path": "raw/tx-e462e3b19305a0fca143152ddffd15d44b565038d3f65fc04b2da3e43fa1bdf4.json",
+          "sha256": "cfaa6ef8b4c6842821a0db4181ce34825209c9d1e211592a810811bbcdde6c00",
+          "bytes": 3018
+        },
+        {
+          "path": "raw/tx-fc7b692f79c95aed3370a2bd83e59240eba98498f6d3b27994140de680f20c4a.json",
+          "sha256": "0caf7bfa88d294d9486b17eaa8f72d87723a157f0c79653c6985e7f3301e881f",
+          "bytes": 2926
+        },
+        {
+          "path": "run.json",
+          "sha256": "2cd603d4c8bb6bd9fc0fd72a4555aec5892574a76a765347b8ab57142bc1708b",
+          "bytes": 91796
+        }
+      ]
+    },
+    {
+      "run_id": "holdout-20261218T210933Z",
+      "batch": "holdout",
+      "counted": true,
+      "mode": "LIVE TESTNET",
+      "provider": "CONTROLLED PROVIDER FIXTURE (not an official anchor; outbound payment is a testnet proxy for payout, not bank delivery)",
+      "code_commit": "9f1f6648b27ed1d38c1caf8af4fa1d4a1a6a93b7",
+      "working_tree_dirty": false,
+      "started_utc": "2026-12-18T21:09:33Z",
+      "finished_utc": "2026-12-18T21:12:14.864Z",
+      "summary": {
+        "cases": 6,
+        "eligible_missed": 3,
+        "detection_tp": 3,
+        "healthy_controls": 3,
+        "healthy_false_proposals": 0,
+        "invalid_or_ambiguous": 0,
+        "invalid_refused": 0,
+        "recoveries_confirmed": 3,
+        "duplicate_payouts": 0,
+        "time_to_flag_s": {
+          "median": 31.8,
+          "worst": 32.1,
+          "all": [
+            31.5,
+            31.8,
+            32.1
+          ]
+        },
+        "failed_cases": []
+      },
+      "files": [
+        {
+          "path": "audit.json",
+          "sha256": "a8af4e3d98ac765c0d510678cec258829cb705fc09d8796884e88b59dbd0d964",
+          "bytes": 6358
+        },
+        {
+          "path": "checksums.json",
+          "sha256": "8cecde4218800983af9e52d323fb8d9c97fcbc266da7a07f114e9e0b83f23de7",
+          "bytes": 3626
+        },
+        {
+          "path": "raw/payout-account-payments.json",
+          "sha256": "88b12059d5718256513a8af5b531f45d3d7880eef5ca888bf4f496e39ca87ce9",
+          "bytes": 17937
+        },
+        {
+          "path": "raw/provider-ext-05b395edd9.json",
+          "sha256": "6d3cdab9f62d192291043451f5109303fab3962f379af4f84a307cc23a14a29c",
+          "bytes": 1574
+        },
+        {
+          "path": "raw/provider-ext-0fbc0c7f70.json",
+          "sha256": "9d851f572639b29dee7debc8b041a1cd932b70e71ed46fd33f279e011b7d2aaa",
+          "bytes": 1239
+        },
+        {
+          "path": "raw/provider-ext-57667fea0e.json",
+          "sha256": "0895cf875713edf6e5ea840ae96e15c5e706eda7012193d908ad0441bf0aff8b",
+          "bytes": 1574
+        },
+        {
+          "path": "raw/provider-ext-9507f8f8bc.json",
+          "sha256": "f0a25cc87d852e971f0d73538ba14ebf47458d19b649e0f193eb1fd3c7bb7cbb",
+          "bytes": 1239
+        },
+        {
+          "path": "raw/provider-ext-c99c138054.json",
+          "sha256": "b04f89217ce7549ae9a97f5efd4561e4d25c0852932697a9564616c7f57a86e4",
+          "bytes": 1574
+        },
+        {
+          "path": "raw/provider-ext-ebf1f5fd72.json",
+          "sha256": "095aa476392f6e4a5b3aaf4197078cb96af8a4eaced6c5a1eba8782cfb8d642b",
+          "bytes": 1239
+        },
+        {
+          "path": "raw/receiving-account-payments.json",
+          "sha256": "d944b5c866a6cc8fd008cd8006f0a19d73ba8707d8ed0072a68ddeaf6ac7482e",
+          "bytes": 31317
+        },
+        {
+          "path": "raw/tx-0608689e01e7eaaa9c1b67f2b069aa1a648d5f5960765a183ff431a385ea3d4b.json",
+          "sha256": "3cc28f459a5320ee164e395b8223bbe1168feb4e107a816d20c01c53560541ff",
+          "bytes": 2926
+        },
+        {
+          "path": "raw/tx-09e3a05be624e72842a2df8c21e911094a66f6a701bdd42a6805b8f6e01f3f46.json",
+          "sha256": "87112bb340542fa521f2f3d05939fa1980b0c677b377923d1d5f1b2399a530b8",
+          "bytes": 2944
+        },
+        {
+          "path": "raw/tx-0b73d29093e20c2cff6b4053963ef355ac0d5e555373aad038c92f90ace876ca.json",
+          "sha256": "1a946b4df3187854cf3fc7afa34411a3d6e9c846a27805bd58d05ced81518943",
+          "bytes": 2808
+        },
+        {
+          "path": "raw/tx-2049dbf8fd1e9890d222eaf377cec996e075b6b92b88f6cf8b830541b44dbc8b.json",
+          "sha256": "1ddecfaa484f31804a2691cc0e3a7674aa8b2f020eb8dec3da46e9237f9fa255",
+          "bytes": 2926
+        },
+        {
+          "path": "raw/tx-29479902271fa44be7f675dc6f8b6cc8d980247e6ffe97c52b45396493e9066d.json",
+          "sha256": "680646a41c003ca34b541a98744dd03383721c93ec168409cc09b17064aebb24",
+          "bytes": 2926
+        },
+        {
+          "path": "raw/tx-4a26143f7b066360e4574590d7c200b37cda76f185c46e08ec06e63e17444fbe.json",
+          "sha256": "9bf06cf78ecb185afd885cdaf9f840ec21b6c268dbfb3234abbeb62d57ded348",
+          "bytes": 2790
+        },
+        {
+          "path": "raw/tx-82ef1f9def16c173ecce8911f7afd2bd45d2f36594e7f86da173b8ad3baa3408.json",
+          "sha256": "6d398defa78d8d736c84a0726a10abe26eb931f7a242af128494a49d4c5c2abc",
+          "bytes": 2944
+        },
+        {
+          "path": "raw/tx-f89fd832d917be15a7bf743505b3dd99ac1d422a0c92e920c1dabaf9fada0c06.json",
+          "sha256": "d11dff07a64fd8c47584218bee25f278a19867cdf44be3582bb0e3d666cd4e83",
+          "bytes": 2926
+        },
+        {
+          "path": "raw/tx-ff59e2ac663a0c24430dc059039d2e57635f7c45fc4185262d92c6a031086ff9.json",
+          "sha256": "f68219c255da3225870517d0ff9f225f3e1905d5c3d5745ed4f827299779a049",
+          "bytes": 2926
+        },
+        {
+          "path": "run.json",
+          "sha256": "c10d7e0d8469091c22401e675945e67ecef96f7c318f1633427a42d52c1e4ccf",
+          "bytes": 58535
+        }
+      ]
+    },
+    {
+      "run_id": "spike-20261218T205524Z",
+      "batch": "spike",
+      "counted": false,
+      "mode": "LIVE TESTNET",
+      "provider": "CONTROLLED PROVIDER FIXTURE (not an official anchor; outbound payment is a testnet proxy for payout, not bank delivery)",
+      "code_commit": "f14b2770415132afe10f9883b44b676662832ba0",
+      "working_tree_dirty": false,
+      "started_utc": "2026-12-18T20:55:24Z",
+      "finished_utc": "2026-12-18T20:57:42.727Z",
+      "summary": {
+        "cases": 3,
+        "eligible_missed": 1,
+        "detection_tp": 1,
+        "healthy_controls": 1,
+        "healthy_false_proposals": 0,
+        "invalid_or_ambiguous": 1,
+        "invalid_refused": 1,
+        "recoveries_confirmed": 1,
+        "duplicate_payouts": 0,
+        "time_to_flag_s": {
+          "median": 32.9,
+          "worst": 32.9,
+          "all": [
+            32.9
+          ]
+        },
+        "failed_cases": []
+      },
+      "files": [
+        {
+          "path": "audit.json",
+          "sha256": "52a65b6e402451fbf84dd2a587ddb2d151ad4686006994e3a29508cdb82ad2b9",
+          "bytes": 2275
+        },
+        {
+          "path": "checksums.json",
+          "sha256": "0f473df5298516029ba2fb3697ce31eb4721bb6d5378ece75753fce58f12ea73",
+          "bytes": 2066
+        },
+        {
+          "path": "raw/payout-account-payments.json",
+          "sha256": "a563fca205bcdbcb424792c42c885fb8c01dd87bfbc21bfb0cac8f6e86325dab",
+          "bytes": 8945
+        },
+        {
+          "path": "raw/provider-ext-4fc8cdcf8b.json",
+          "sha256": "a6049348faa37bf9a894cb4be79b8d9e880394993d46e64e66c0c795c9eb93d2",
+          "bytes": 1239
+        },
+        {
+          "path": "raw/provider-ext-60e297bf0e.json",
+          "sha256": "75f8335154eaadd464eaf0e1534cf8f9896666ccdbfcbe5292686b7d31cb8edb",
+          "bytes": 1574
+        },
+        {
+          "path": "raw/provider-ext-93e5f8693a.json",
+          "sha256": "af553816d23e4a94acbed0aea669fce198d6b2a725d46da6b0fe60256da1b2d3",
+          "bytes": 737
+        },
+        {
+          "path": "raw/receiving-account-payments.json",
+          "sha256": "cf1009a08f033ca08896d83a529bca03b1da4144f185364216095d3a7eb70efe",
+          "bytes": 17885
+        },
+        {
+          "path": "raw/tx-3f2c7059a89dd44564fe3ca41fcc4b602fbd5067579080b388d7e8da664b700e.json",
+          "sha256": "cdba9e00f502794525eca097df496c0faeb0c07f7c6eb2fda9af51bae71086af",
+          "bytes": 2928
+        },
+        {
+          "path": "raw/tx-5198c8a9b737888b8846a594c4be600e956c91ddc69e24f705ef45a807e34f45.json",
+          "sha256": "5ce01fa54c9e01822f5102c65d4d1cb3e7924dfb4c5d2aea1332aad1b3068c40",
+          "bytes": 2808
+        },
+        {
+          "path": "raw/tx-991d0713f68ef965a933ddfe3e363051c25d83824bafbaa8429c293e2f99a12e.json",
+          "sha256": "fa94a52807b0a88932d1316edc8cf6d574b4ed5ffc2dd04ce465ffb1de01f1e6",
+          "bytes": 2926
+        },
+        {
+          "path": "raw/tx-aec3a683ddc9c377926ee9bd509b0468b69ca2150eef38958bb8d7bcc292b673.json",
+          "sha256": "7d3c59f55e453b57286d3f8bcb41cd0c838187585c15d71a7f4d90bd7c8f381f",
+          "bytes": 2790
+        },
+        {
+          "path": "run.json",
+          "sha256": "54459558fdd5384a58b4af71ff26dd11a954d4c010cb8a6c43d93ca960b10518",
+          "bytes": 29016
+        }
+      ]
+    }
+  ],
+  "mutation": {
+    "commit": "a7ca08ff2c",
+    "mutants": 7,
+    "caught": 7,
+    "survived": 0
+  }
+}

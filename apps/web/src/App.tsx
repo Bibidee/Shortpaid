@@ -1,0 +1,60 @@
+import { NavLink, Route, Routes } from 'react-router-dom';
+import { Badge } from './components.tsx';
+import { Docs } from './pages/Docs.tsx';
+import { Demo } from './pages/Demo.tsx';
+import { Home } from './pages/Home.tsx';
+import { Record, RecordRun } from './pages/Record.tsx';
+import { Verify } from './pages/Verify.tsx';
+
+export function App() {
+  return (
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <header className="top">
+        <NavLink to="/" className="brand" end>
+          Shortpaid
+        </NavLink>
+        <nav aria-label="Main">
+          <NavLink to="/demo">Walkthrough</NavLink>
+          <NavLink to="/record">Record</NavLink>
+          <NavLink to="/verify">Verify</NavLink>
+          <NavLink to="/docs">Docs</NavLink>
+        </nav>
+      </header>
+      <div className="banner" role="note">
+        <Badge kind="fixture" /> Stellar <strong>testnet only</strong>. No wallet, no sign-in, no funds,
+        read-only. A testnet XLM transfer stands in for a payout; it is not bank delivery.
+      </div>
+      <main id="main" tabIndex={-1}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/demo" element={<Demo />} />
+          <Route path="/record" element={<Record />} />
+          <Route path="/record/:runId" element={<RecordRun />} />
+          <Route path="/verify" element={<Verify />} />
+          <Route path="/docs" element={<Docs />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+      <footer>
+        <p>
+          Hackathon project, developer-run, no external feedback collected, not a production system. Nothing
+          on this site can send a payment or approve a recovery.
+        </p>
+      </footer>
+    </>
+  );
+}
+
+function NotFound() {
+  return (
+    <section>
+      <h1>Not found</h1>
+      <p>
+        <NavLink to="/">Back to the start</NavLink>
+      </p>
+    </section>
+  );
+}

@@ -13,3 +13,4 @@ playwright-report/
 test-results/
 coverage/
 *.log
+apps/web/public/evidence/

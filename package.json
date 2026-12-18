@@ -16,7 +16,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "build": "pnpm --filter @shortpaid/web build",
+    "build": "pnpm run evidence:export && pnpm --filter @shortpaid/web build",
     "dev": "node --disable-warning=ExperimentalWarning apps/runner/src/cli.ts serve",
     "db:migrate": "node --disable-warning=ExperimentalWarning apps/runner/src/cli.ts migrate",
     "demo:seed": "node --disable-warning=ExperimentalWarning scripts/demo-seed.ts",

@@ -1,0 +1,261 @@
+:root {
+  --ink: #14181f;
+  --muted: #4a5360;
+  --line: #d5dae1;
+  --bg: #f7f8fa;
+  --card: #ffffff;
+  --accent: #0b4f9c;
+  --ok: #0a6b3a;
+  --bad: #a31621;
+  --warn: #7a4a00;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: var(--accent);
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #f0a000;
+  outline-offset: 2px;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 8px;
+  top: 8px;
+  background: #fff;
+  padding: 8px;
+  z-index: 10;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-decoration: none;
+  color: var(--ink);
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+nav a {
+  padding: 6px 2px;
+  text-decoration: none;
+  color: var(--ink);
+  border-bottom: 2px solid transparent;
+}
+nav a.active {
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.banner {
+  background: #fff7e0;
+  border-bottom: 1px solid #ecd9a0;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+}
+main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 16px;
+}
+footer {
+  max-width: 980px;
+  margin: 24px auto;
+  padding: 0 16px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+h1 {
+  font-size: 1.8rem;
+  line-height: 1.2;
+  margin: 8px 0 12px;
+}
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 8px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 14px 0;
+}
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  word-break: break-all;
+}
+.badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid;
+  vertical-align: middle;
+}
+.badge-replay {
+  color: #5a2b8a;
+  border-color: #5a2b8a;
+  background: #f4ecfb;
+}
+.badge-live {
+  color: var(--ok);
+  border-color: var(--ok);
+  background: #e8f6ee;
+}
+.badge-fixture {
+  color: var(--warn);
+  border-color: var(--warn);
+  background: #fff3de;
+}
+.status {
+  font-weight: 600;
+}
+.status.ok {
+  color: var(--ok);
+}
+.status.bad {
+  color: var(--bad);
+}
+.status.warn {
+  color: var(--warn);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+th,
+td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.scroll {
+  overflow-x: auto;
+}
+button,
+.btn {
+  font: inherit;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+button.secondary,
+.btn.secondary {
+  background: #fff;
+  color: var(--accent);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+input,
+select {
+  font: inherit;
+  padding: 8px;
+  border: 1px solid #8892a0;
+  border-radius: 6px;
+  max-width: 100%;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin: 8px 0 2px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+.grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.stat {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.stat small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.note {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+pre {
+  background: #0f141b;
+  color: #e6edf5;
+  padding: 10px;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 0.82rem;
+}
+input[type='range'] {
+  width: 100%;
+  padding: 0;
+}
+@media (max-width: 480px) {
+  h1 {
+    font-size: 1.45rem;
+  }
+  main {
+    padding: 10px;
+  }
+  .card {
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  * {
+    scroll-behavior: smooth;
+  }
+}

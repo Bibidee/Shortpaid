@@ -42,6 +42,7 @@ const GRACE_MS = 30_000; // frozen G
 const WINDOW_MS = 90_000; // frozen W
 const SAMPLE_MS = 5_000;
 const DELAY_FAULT_MS = 12_000; // frozen delayed-callback case
+const startedUtc = new Date().toISOString();
 const runId = `${plan.batch}-${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`;
 const runDir = `var/runs/${runId}`;
 const evDir = `evidence/runs/${runId}`;
@@ -445,7 +446,7 @@ async function main() {
         'CONTROLLED PROVIDER FIXTURE (not an official anchor; outbound payment is a testnet proxy for payout, not bank delivery)',
       commit,
       working_tree_dirty: dirty,
-      started_utc: runId,
+      started_utc: startedUtc,
       finished_utc: stamp(),
       network: {
         name: 'testnet',

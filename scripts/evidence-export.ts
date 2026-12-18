@@ -1,0 +1,121 @@
+// Build the public evidence bundle.
+//
+//   pnpm evidence:export
+//
+// 1. writes evidence/manifest.json (deterministic: file list + sha256 per run, run-level summaries)
+// 2. copies evidence/ into apps/web/public/evidence/ so the static site can replay and re-verify it
+//
+// Nothing here talks to the network. Secrets cannot reach this path: evidence is produced by a redaction-gated writer,
+// and this script re-scans every file it copies for secret-key shapes and refuses to publish on a hit.
+import { createHash } from 'node:crypto';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+
+const SRC = 'evidence';
+const DEST = 'apps/web/public/evidence';
+const SECRET_SEED = /\bS[A-Z2-7]{55}\b/; // Stellar secret-key shape
+const FORBIDDEN = [/operator[-_]?token\s*["':=]/i, /BEGIN [A-Z ]*PRIVATE KEY/];
+
+const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+const list = (dir: string, pre = ''): string[] =>
+  readdirSync(dir).flatMap((e) =>
+    statSync(join(dir, e)).isDirectory() ? list(join(dir, e), pre + e + '/') : [pre + e],
+  );
+
+const runs = existsSync(join(SRC, 'runs'))
+  ? readdirSync(join(SRC, 'runs'))
+      .filter((d) => statSync(join(SRC, 'runs', d)).isDirectory())
+      .sort()
+  : [];
+if (runs.length === 0) {
+  console.error('no evidence runs to export');
+  process.exit(1);
+}
+
+function startFromId(id: string): string {
+  const m = /-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(id);
+  if (!m) throw new Error(`cannot derive start time from run id ${id}`);
+  return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`;
+}
+
+const manifestRuns = runs.map((id) => {
+  const dir = join(SRC, 'runs', id);
+  const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+  const files = list(dir).map((p) => {
+    const buf = readFileSync(join(dir, p));
+    if (SECRET_SEED.test(buf.toString('utf8')) || FORBIDDEN.some((r) => r.test(buf.toString('utf8')))) {
+      console.error(`REFUSING to export: secret-shaped content in ${join(dir, p)}`);
+      process.exit(1);
+    }
+    return { path: p, sha256: sha(buf), bytes: buf.length };
+  });
+  const m = run.metrics;
+  return {
+    run_id: id,
+    batch: run.batch as string,
+    counted: run.counted as boolean,
+    mode: run.mode as string,
+    provider: run.provider as string,
+    code_commit: run.commit as string,
+    working_tree_dirty: run.working_tree_dirty as boolean,
+    // runs written before 2026-12-18T21:20Z stored the run id in started_utc: derive the start from the id instead
+    started_utc: startFromId(id),
+    finished_utc: run.finished_utc as string,
+    summary: {
+      cases: m.n_cases,
+      eligible_missed: m.eligible_missed,
+      detection_tp: m.detection_tp,
+      healthy_controls: m.healthy_controls,
+      healthy_false_proposals: m.healthy_false_proposals,
+      invalid_or_ambiguous: m.invalid_or_ambiguous,
+      invalid_refused: m.invalid_refused,
+      recoveries_confirmed: m.recoveries_confirmed,
+      duplicate_payouts: m.duplicate_payouts,
+      time_to_flag_s: m.time_to_flag_s,
+      failed_cases: (run.cases as { case: string; pass: Record<string, boolean> }[])
+        .filter((c) => !Object.values(c.pass).every(Boolean))
+        .map((c) => c.case),
+    },
+    files,
+  };
+});
+
+const mutationPath = join(SRC, 'mutation', 'results.json');
+const mutation = existsSync(mutationPath) ? JSON.parse(readFileSync(mutationPath, 'utf8')) : null;
+
+const manifest = {
+  schema: 'shortpaid-evidence-manifest-1',
+  network: 'Test SDF Network ; September 2015',
+  honesty: {
+    provider:
+      'CONTROLLED PROVIDER FIXTURE: not an official anchor. The official Anchor Platform was not run.',
+    payout: 'A testnet XLM transfer standing in for a payout. Not bank delivery. No fiat.',
+    verification:
+      'Run `pnpm evidence:verify` (independent of the matcher) to re-read the declared transactions from Horizon.',
+  },
+  runs: manifestRuns,
+  mutation: mutation && {
+    commit: mutation.commit,
+    mutants: mutation.mutants.length,
+    caught: mutation.mutants.filter((m: { caught: boolean }) => m.caught).length,
+    survived: mutation.survived,
+  },
+};
+writeFileSync(join(SRC, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+
+rmSync(DEST, { recursive: true, force: true });
+mkdirSync(DEST, { recursive: true });
+cpSync(join(SRC, 'runs'), join(DEST, 'runs'), { recursive: true });
+if (existsSync(join(SRC, 'mutation')))
+  cpSync(join(SRC, 'mutation'), join(DEST, 'mutation'), { recursive: true });
+cpSync(join(SRC, 'manifest.json'), join(DEST, 'manifest.json'));
+console.log(`exported ${runs.length} run(s) -> ${DEST} and evidence/manifest.json`);

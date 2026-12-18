@@ -1,0 +1,316 @@
+/// <reference lib="dom" />
+// Judge-path verification: drives the BUILT static site in a real browser (Playwright + axe).
+//
+//   pnpm build && pnpm verify:judge
+//
+// Checks: walkthrough replay reproduces every recorded evaluation; grace-period slider behaves; live Horizon verify
+// (success path AND a deliberately wrong claim); invalid/unknown hashes; 360 px layout; keyboard reach; axe
+// accessibility; the page makes only GET requests (read-only); the built bundle carries no secret-shaped strings or
+// mutation endpoints. Live checks need the public testnet: if it is unreachable they are reported SKIPPED (exit 3),
+// never passed.
+import { AxeBuilder } from '@axe-core/playwright';
+import { spawn } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium, type Page } from 'playwright';
+
+const PORT = 4179;
+const BASE = `http://127.0.0.1:${PORT}`;
+type R = { id: string; status: 'PASS' | 'FAIL' | 'SKIP'; detail: string };
+const results: R[] = [];
+const rec = (id: string, ok: boolean | 'skip', detail: string) =>
+  void results.push({ id, status: ok === 'skip' ? 'SKIP' : ok ? 'PASS' : 'FAIL', detail });
+
+if (!existsSync('apps/web/dist/index.html')) {
+  console.error('apps/web/dist missing: run `pnpm build` first');
+  process.exit(2);
+}
+const manifest = JSON.parse(readFileSync('evidence/manifest.json', 'utf8')) as {
+  runs: { run_id: string; counted: boolean }[];
+};
+const runId = manifest.runs.filter((r) => r.counted).at(-1)?.run_id as string;
+const run = JSON.parse(readFileSync(`evidence/runs/${runId}/run.json`, 'utf8')) as {
+  cases: {
+    case: string;
+    kind: string;
+    customer_tx: { hash: string };
+    recovery: null | { outbound_tx_hash: string };
+    expected_amount: string;
+  }[];
+};
+const missed = run.cases.find((c) => c.kind === 'missed' && c.recovery)!;
+
+// ---------- static bundle scan (R18) ----------
+function scanBundle() {
+  const files: string[] = [];
+  const walk = (d: string) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else files.push(p);
+    }
+  };
+  walk('apps/web/dist');
+  const bad: string[] = [];
+  for (const f of files) {
+    if (!/\.(js|html|css|json|map)$/.test(f)) continue;
+    const t = readFileSync(f, 'utf8');
+    if (/\bS[A-Z2-7]{55}\b/.test(t)) bad.push(`${f}: Stellar secret-key shape`);
+    if (/BEGIN [A-Z ]*PRIVATE KEY/.test(t)) bad.push(`${f}: private key block`);
+    if (/operator[-_]?token/i.test(t)) bad.push(`${f}: operator token reference`);
+    if (f.endsWith('.js') && /method\s*:\s*["'`](POST|PUT|PATCH|DELETE)["'`]/i.test(t))
+      bad.push(`${f}: non-GET fetch`);
+    if (f.endsWith('.js') && /\/api\/cases|\/recovery-claim|\/approve/.test(t))
+      bad.push(`${f}: operator/provider endpoint string`);
+  }
+  rec(
+    'R18 public bundle: no secrets, no mutation routes',
+    bad.length === 0,
+    bad.length ? bad.join('; ') : `${files.length} files scanned`,
+  );
+}
+scanBundle();
+
+// ---------- serve + browse ----------
+const server = spawn(
+  'pnpm',
+  [
+    '--filter',
+    '@shortpaid/web',
+    'exec',
+    'vite',
+    'preview',
+    '--port',
+    String(PORT),
+    '--strictPort',
+    '--host',
+    '127.0.0.1',
+  ],
+  { stdio: 'ignore' },
+);
+async function up() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      if ((await fetch(BASE)).ok) return true;
+    } catch {
+      /* not yet */
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  return false;
+}
+
+const browser = await chromium.launch();
+const nonGet: string[] = [];
+const consoleErrors: string[] = [];
+let liveReachable = false;
+try {
+  if (!(await up())) throw new Error('preview server did not start');
+  try {
+    liveReachable = (
+      await fetch('https://horizon-testnet.stellar.org/', { signal: AbortSignal.timeout(8000) })
+    ).ok;
+  } catch {
+    liveReachable = false;
+  }
+  const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+  const watch = (p: Page) => {
+    p.on('request', (r) => r.method() !== 'GET' && nonGet.push(`${r.method()} ${r.url()}`));
+    p.on('console', (m) => {
+      // Horizon legitimately answers 404 for an unknown transaction hash; Chrome logs that as a console error
+      if (m.type() === 'error' && !m.location().url.startsWith('https://horizon-testnet.stellar.org/'))
+        consoleErrors.push(`${m.text()} @ ${m.location().url}`);
+    });
+    p.on('pageerror', (e) => consoleErrors.push(String(e)));
+  };
+  const page = await ctx.newPage();
+  watch(page);
+
+  // home
+  await page.goto(BASE);
+  const h1 = await page.locator('h1').innerText();
+  rec(
+    'home: headline and fixture/testnet banner',
+    /never two/i.test(h1) && (await page.locator('.banner').innerText()).includes('testnet only'),
+    h1,
+  );
+  rec(
+    'home: recorded results are loaded from the manifest',
+    (await page.locator('.stat').count()) >= 3,
+    `${await page.locator('.stat').count()} stat tiles`,
+  );
+
+  // walkthrough: replay reproduces every recorded evaluation
+  await page.goto(`${BASE}/demo?run=${runId}&case=${missed.case}`);
+  await page.waitForSelector('summary:has-text("Recorded evaluations reproduced")');
+  const sum = await page.locator('summary').first().innerText();
+  const m = /(\d+) of (\d+)/.exec(sum);
+  rec(
+    'walkthrough: replay reproduces all recorded evaluations',
+    !!m && m[1] === m[2] && Number(m[2]) > 0 && /all match/.test(sum),
+    sum.replace(/\s+/g, ' '),
+  );
+  const setT = async (t: number) => {
+    await page.locator('#t').evaluate((el, v) => {
+      const input = el as HTMLInputElement;
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      set.call(input, String(v));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, t);
+  };
+  await setT(10);
+  const early = await page.locator('p[aria-live="polite"]').innerText();
+  await setT(31);
+  const late = await page.locator('p[aria-live="polite"]').innerText();
+  rec(
+    'walkthrough: inside grace = held, no proposal (10 s)',
+    /WAITING|hold|MATCHED/.test(early) && /proposal: no/.test(early) && /WITHIN_GRACE/.test(early),
+    early,
+  );
+  rec(
+    'walkthrough: after grace = MATCHED with proposal (31 s)',
+    /MATCHED/.test(late) && /proposal: yes/.test(late),
+    late,
+  );
+  rec(
+    'walkthrough: shows one recovery and a refused second approval',
+    /refused/.test(await page.locator('main').innerText()) &&
+      /FINAL_CONFIRMED/.test(await page.locator('main').innerText()),
+    'step 4 text',
+  );
+  // adverse case must never show a recovery
+  const adverse = run.cases.find((c) => c.kind === 'adverse_memo' || c.kind === 'adverse_amount');
+  if (adverse) {
+    await page.goto(`${BASE}/demo?run=${runId}&case=${adverse.case}`);
+    await page.waitForSelector('text=No recovery was made');
+    rec(`walkthrough: adverse case ${adverse.case} shows no recovery`, true, 'No recovery was made');
+  }
+
+  // record
+  await page.goto(`${BASE}/record/${runId}`);
+  await page.waitForSelector('table');
+  rec(
+    'record: run page lists every case and the audit log',
+    (await page.locator('table').first().locator('tbody tr').count()) === run.cases.length &&
+      (await page.locator('text=Audit log').count()) > 0,
+    `${run.cases.length} cases`,
+  );
+
+  // verify (live)
+  if (!liveReachable) {
+    rec('verify: live success path', 'skip', 'public testnet Horizon unreachable from this machine');
+    rec('verify: wrong claim is flagged', 'skip', 'public testnet Horizon unreachable from this machine');
+    rec(
+      'verify: unknown hash reported not found',
+      'skip',
+      'public testnet Horizon unreachable from this machine',
+    );
+  } else {
+    await page.goto(`${BASE}/verify?tx=${missed.recovery!.outbound_tx_hash}`);
+    await page.waitForSelector('text=/Found, successful|Found, FAILED|not found|Could not confirm/', {
+      timeout: 30000,
+    });
+    const txt = await page.locator('main').innerText();
+    rec(
+      'verify: live success path',
+      /Found, successful/.test(txt) && txt.includes(missed.expected_amount),
+      'payout transaction read from Horizon by the browser',
+    );
+    await page.fill('#amt', '999.0000000');
+    await page.click('button:has-text("Check on testnet")');
+    await page.waitForSelector('text=does NOT match', { timeout: 30000 });
+    rec('verify: wrong claim is flagged', true, 'claimed 999 XLM -> "does NOT match"');
+    await page.goto(`${BASE}/verify?tx=${'ab'.repeat(32)}`);
+    await page.waitForSelector('text=/not found|Could not confirm/', { timeout: 30000 });
+    rec(
+      'verify: unknown hash reported not found',
+      /not found/i.test(await page.locator('main').innerText()),
+      'random 64-hex hash',
+    );
+  }
+  await page.goto(`${BASE}/verify?tx=not-a-hash`);
+  await page.waitForSelector('text=/Could not confirm/');
+  rec('verify: malformed hash rejected without any request', true, 'format error shown');
+
+  // unknown route
+  await page.goto(`${BASE}/no-such-page`);
+  rec(
+    'unknown route shows a not-found page',
+    (await page.locator('h1').innerText()) === 'Not found',
+    'h1 Not found',
+  );
+
+  // keyboard: skip link is the first tab stop; nav reachable
+  await page.goto(BASE);
+  await page.keyboard.press('Tab');
+  rec(
+    'keyboard: first Tab lands on the skip link',
+    (await page.evaluate(() => document.activeElement?.textContent)) === 'Skip to content',
+    'skip link focused',
+  );
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  rec(
+    'keyboard: nav links reachable by Tab',
+    (await page.evaluate(() => document.activeElement?.closest('nav') !== null)) === true,
+    'focus inside nav',
+  );
+
+  // mobile 360 px + axe on every route
+  const mobile = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const mp = await mobile.newPage();
+  watch(mp);
+  const routes = [
+    '/',
+    `/demo?run=${runId}&case=${missed.case}`,
+    '/record',
+    `/record/${runId}`,
+    '/verify',
+    '/docs',
+  ];
+  for (const r of routes) {
+    await mp.goto(BASE + r);
+    await mp.waitForLoadState('networkidle');
+    await mp.waitForTimeout(300);
+    const over = await mp.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    rec(`mobile 360px: no horizontal page overflow ${r.split('?')[0]}`, over <= 1, `overflow ${over}px`);
+    const ax = await new AxeBuilder({ page: mp }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    const serious = ax.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    rec(
+      `axe wcag2a/aa ${r.split('?')[0]}`,
+      serious.length === 0,
+      serious.length
+        ? serious.map((v) => `${v.id}(${v.nodes.length})`).join(', ')
+        : `${ax.violations.length} minor/moderate, 0 serious/critical`,
+    );
+  }
+  rec(
+    'read-only: the browser made no non-GET request',
+    nonGet.length === 0,
+    nonGet.length ? nonGet.join('; ') : 'GET only',
+  );
+  rec(
+    'no browser console errors or uncaught exceptions',
+    consoleErrors.length === 0,
+    consoleErrors.join(' | ').slice(0, 300) || 'none',
+  );
+} catch (e) {
+  rec('harness', false, (e as Error).stack?.split('\n').slice(0, 3).join(' ') ?? String(e));
+} finally {
+  await browser.close();
+  server.kill();
+}
+
+const w = Math.max(...results.map((r) => r.id.length));
+for (const r of results) console.log(`${r.status.padEnd(5)} ${r.id.padEnd(w)}  ${r.detail}`);
+const fail = results.filter((r) => r.status === 'FAIL').length;
+const skip = results.filter((r) => r.status === 'SKIP').length;
+console.log(`\n${results.filter((r) => r.status === 'PASS').length} passed, ${fail} failed, ${skip} skipped`);
+if (fail) process.exit(1);
+if (skip) {
+  console.log('INCOMPLETE: live checks skipped (no public testnet reachability); not a full pass');
+  process.exit(3);
+}
+console.log('JUDGE PATH VERIFIED');
