@@ -1,0 +1,56 @@
+{
+  "id": "ext-57667fea0e",
+  "external_id": "ext-57667fea0e",
+  "state": "completed",
+  "version": 3,
+  "network": "testnet",
+  "destination": "GD6WVY4L23TWR5OCKTZAWZAXB5MTZGFZWUUACZ2BANJ7DLFSTOUWGQJQ",
+  "memo": {
+    "type": "text",
+    "value": "sp-eee2126888"
+  },
+  "asset": {
+    "type": "native"
+  },
+  "amount": "2.7182818",
+  "recipient_test_account": "GAJ5TTTOPHL4XNIZFD2LAJMONGV5525IYGBOOLOXCR4LFHPFJ43TREJ7",
+  "created_at": "2026-12-18T21:09:52.102Z",
+  "expiry_at": "2026-12-18T22:09:52.102Z",
+  "claim_key": "ec40184e27068751b6b84c447eaa1d61186853696f1104c002dca80a837cd9ba",
+  "payout_tx_hash": "09e3a05be624e72842a2df8c21e911094a66f6a701bdd42a6805b8f6e01f3f46",
+  "callbacks": [
+    {
+      "operation_id": "27148101731024897",
+      "status": "abandoned",
+      "attempts": 3,
+      "observed_at": "2026-12-18T21:10:06.198Z",
+      "last_attempt_at": "2026-12-18T21:10:11.206Z"
+    }
+  ],
+  "history": [
+    {
+      "version": 1,
+      "state": "pending_sender",
+      "at": "2026-12-18T21:09:52.102Z",
+      "note": "intent created"
+    },
+    {
+      "version": 1,
+      "state": "pending_sender",
+      "at": "2026-12-18T21:10:11.207Z",
+      "note": "callback abandoned after retries"
+    },
+    {
+      "version": 2,
+      "state": "pending_receiver",
+      "at": "2026-12-18T21:12:06.458Z",
+      "note": "recovery claimed"
+    },
+    {
+      "version": 3,
+      "state": "completed",
+      "at": "2026-12-18T21:12:11.130Z",
+      "note": "recovery completed with payout 09e3a05be624e72842a2df8c21e911094a66f6a701bdd42a6805b8f6e01f3f46"
+    }
+  ]
+}
