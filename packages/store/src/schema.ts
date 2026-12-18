@@ -1,0 +1,177 @@
+import { RECOVERY_STATES, RECOVERY_TRANSITIONS } from '@shortpaid/core';
+import type { Db } from './db.ts';
+
+const q = (xs: readonly string[]): string => xs.map((x) => `'${x}'`).join(',');
+
+/** The transition guard is generated from the same table the core state machine uses (one source of truth). */
+function transitionTrigger(): string {
+  const arms = RECOVERY_STATES.filter((s) => RECOVERY_TRANSITIONS[s].length > 0)
+    .map((s) => `(OLD.state = '${s}' AND NEW.state IN (${q(RECOVERY_TRANSITIONS[s])}))`)
+    .join(' OR ');
+  return `
+CREATE TRIGGER recoveries_state_guard BEFORE UPDATE OF state ON recoveries
+WHEN NEW.state <> OLD.state AND NOT (${arms})
+BEGIN SELECT RAISE(ABORT, 'illegal recovery transition'); END;`;
+}
+
+const MIGRATION_1 = `
+CREATE TABLE intents (
+  id TEXT PRIMARY KEY,
+  provider_scope TEXT NOT NULL,
+  external_id TEXT NOT NULL,
+  network TEXT NOT NULL CHECK (network IN ('testnet','public')),
+  expected_asset_type TEXT NOT NULL CHECK (expected_asset_type IN ('native','credit_alphanum4','credit_alphanum12')),
+  asset_code TEXT,
+  issuer TEXT,
+  destination TEXT NOT NULL,
+  memo_type TEXT NOT NULL CHECK (memo_type IN ('none','text','id','hash','return')),
+  memo_value TEXT NOT NULL,
+  expected_stroops INTEGER NOT NULL CHECK (expected_stroops > 0),
+  created_at TEXT NOT NULL,
+  expiry_at TEXT NOT NULL,
+  recipient_test_account TEXT NOT NULL,
+  provider_state TEXT NOT NULL,
+  provider_version INTEGER NOT NULL CHECK (provider_version >= 0),
+  updated_at TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+  UNIQUE (provider_scope, external_id),
+  CHECK (
+    (expected_asset_type = 'native' AND asset_code IS NULL AND issuer IS NULL) OR
+    (expected_asset_type <> 'native' AND asset_code IS NOT NULL AND issuer IS NOT NULL)
+  )
+) STRICT;
+
+CREATE TABLE ledger_operations (
+  network TEXT NOT NULL CHECK (network IN ('testnet','public')),
+  operation_id TEXT NOT NULL,
+  tx_hash TEXT NOT NULL,
+  ledger INTEGER NOT NULL,
+  op_type TEXT NOT NULL,
+  source TEXT NOT NULL,
+  destination TEXT NOT NULL,
+  asset_type TEXT NOT NULL,
+  asset_code TEXT,
+  issuer TEXT,
+  amount_stroops INTEGER NOT NULL CHECK (amount_stroops >= 0),
+  memo_type TEXT NOT NULL,
+  memo_value TEXT NOT NULL,
+  success INTEGER NOT NULL CHECK (success IN (0,1)),
+  closed_at TEXT NOT NULL,
+  observed_at TEXT NOT NULL,
+  raw_evidence_hash TEXT NOT NULL,
+  PRIMARY KEY (network, operation_id)
+) STRICT;
+CREATE INDEX ledger_operations_tx ON ledger_operations (network, tx_hash);
+
+CREATE TABLE matches (
+  intent_id TEXT PRIMARY KEY REFERENCES intents(id),
+  network TEXT,
+  operation_id TEXT,
+  classification TEXT NOT NULL CHECK (classification IN ('WAITING','MATCHED','REVIEW','INCONCLUSIVE','ALREADY_PROCESSED')),
+  reason TEXT,
+  hold TEXT,
+  proposal INTEGER NOT NULL CHECK (proposal IN (0,1)),
+  policy_version TEXT NOT NULL,
+  evidence_digest TEXT,
+  operation_ids TEXT NOT NULL,
+  intent_version INTEGER NOT NULL,
+  provider_version INTEGER,
+  evaluated_at TEXT NOT NULL,
+  FOREIGN KEY (network, operation_id) REFERENCES ledger_operations (network, operation_id)
+) STRICT;
+-- one incoming operation belongs to at most one accepted intent
+CREATE UNIQUE INDEX matches_one_intent_per_operation
+  ON matches (network, operation_id)
+  WHERE operation_id IS NOT NULL AND classification IN ('MATCHED','ALREADY_PROCESSED');
+
+CREATE TABLE recoveries (
+  intent_id TEXT PRIMARY KEY REFERENCES intents(id),
+  network TEXT NOT NULL,
+  operation_id TEXT NOT NULL,
+  decision_version INTEGER NOT NULL,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  state TEXT NOT NULL CHECK (state IN (${q(RECOVERY_STATES)})),
+  proposal_payload TEXT NOT NULL,
+  sender_account TEXT NOT NULL,
+  approval_actor TEXT,
+  approved_at TEXT,
+  immutable_payload TEXT,
+  signed_envelope_xdr TEXT,
+  signed_envelope_hash TEXT,
+  outbound_tx_hash TEXT UNIQUE,
+  valid_until TEXT,
+  claimed_by TEXT,
+  lease_expires_at TEXT,
+  fence INTEGER NOT NULL DEFAULT 0,
+  provider_claimed_at TEXT,
+  provider_completed_at TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (network, operation_id),
+  FOREIGN KEY (network, operation_id) REFERENCES ledger_operations (network, operation_id),
+  CHECK (state IN ('PROPOSED','REVOKED','REVIEW') OR (approval_actor IS NOT NULL AND immutable_payload IS NOT NULL)),
+  CHECK (state NOT IN ('SUBMISSION_PENDING','UNKNOWN_OUTCOME','RECONCILE','FINAL_CONFIRMED')
+         OR (signed_envelope_xdr IS NOT NULL AND outbound_tx_hash IS NOT NULL AND signed_envelope_hash IS NOT NULL))
+) STRICT;
+-- serialise execution per sender account: at most one live (unresolved) recovery per payout account
+CREATE UNIQUE INDEX recoveries_one_live_per_sender
+  ON recoveries (sender_account)
+  WHERE state IN ('AUTHORIZED','SUBMISSION_PENDING','UNKNOWN_OUTCOME','RECONCILE');
+
+${transitionTrigger()}
+
+CREATE TRIGGER recoveries_immutable BEFORE UPDATE ON recoveries
+WHEN NEW.intent_id <> OLD.intent_id
+  OR NEW.network <> OLD.network
+  OR NEW.operation_id <> OLD.operation_id
+  OR NEW.idempotency_key <> OLD.idempotency_key
+  OR NEW.sender_account <> OLD.sender_account
+  OR (OLD.immutable_payload IS NOT NULL AND NEW.immutable_payload IS NOT OLD.immutable_payload)
+  OR (OLD.approval_actor IS NOT NULL AND NEW.approval_actor IS NOT OLD.approval_actor)
+  OR (OLD.signed_envelope_xdr IS NOT NULL AND (
+        NEW.signed_envelope_xdr IS NOT OLD.signed_envelope_xdr
+     OR NEW.signed_envelope_hash IS NOT OLD.signed_envelope_hash
+     OR NEW.outbound_tx_hash IS NOT OLD.outbound_tx_hash
+     OR NEW.valid_until IS NOT OLD.valid_until))
+BEGIN SELECT RAISE(ABORT, 'immutable recovery field'); END;
+
+CREATE TRIGGER recoveries_no_delete BEFORE DELETE ON recoveries
+BEGIN SELECT RAISE(ABORT, 'recoveries are never deleted'); END;
+
+CREATE TABLE audit_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  event TEXT NOT NULL,
+  intent_id TEXT,
+  details TEXT NOT NULL
+) STRICT;
+CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END;
+CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END;
+
+CREATE TABLE checkpoints (
+  name TEXT PRIMARY KEY,
+  cursor TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+) STRICT;
+`;
+
+export const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [{ version: 1, sql: MIGRATION_1 }];
+
+export function migrate(db: Db, now: () => string = () => new Date().toISOString()): number[] {
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL) STRICT',
+  );
+  const applied: number[] = [];
+  for (const m of MIGRATIONS) {
+    db.transaction(() => {
+      if (db.get('SELECT 1 AS x FROM schema_migrations WHERE version = ?', m.version)) return;
+      db.exec(m.sql);
+      db.run('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)', m.version, now());
+      applied.push(m.version);
+    });
+  }
+  return applied;
+}

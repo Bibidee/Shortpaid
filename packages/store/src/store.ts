@@ -1,0 +1,776 @@
+import {
+  canonicalJson,
+  isStickyHold,
+  sha256Hex,
+  type Asset,
+  type IntentRecord,
+  type LedgerOperation,
+  type Memo,
+  type Network,
+  type RecoveryState,
+  type Verdict,
+} from '@shortpaid/core';
+import { num, str, strOrNull, type Db, type Row } from './db.ts';
+
+export interface ProviderIntentSnapshot {
+  providerScope: string;
+  intent: IntentRecord;
+  providerState: string;
+  providerVersion: number;
+  /** recovery claim key currently recorded by the provider, if any */
+  claimKey: string | null;
+}
+
+export interface StoredIntent extends IntentRecord {
+  providerScope: string;
+  providerState: string;
+  providerVersion: number;
+  updatedAt: string;
+  version: number;
+}
+
+export interface RecoveryRow {
+  intentId: string;
+  network: Network;
+  operationId: string;
+  decisionVersion: number;
+  idempotencyKey: string;
+  state: RecoveryState;
+  proposalPayload: string;
+  senderAccount: string;
+  approvalActor: string | null;
+  approvedAt: string | null;
+  immutablePayload: string | null;
+  signedEnvelopeXdr: string | null;
+  signedEnvelopeHash: string | null;
+  outboundTxHash: string | null;
+  validUntil: string | null;
+  claimedBy: string | null;
+  leaseExpiresAt: string | null;
+  fence: number;
+  providerClaimedAt: string | null;
+  providerCompletedAt: string | null;
+  attempts: number;
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MatchRow {
+  intentId: string;
+  network: Network | null;
+  operationId: string | null;
+  classification: Verdict['classification'];
+  reason: string | null;
+  hold: string | null;
+  proposal: boolean;
+  policyVersion: string;
+  evidenceDigest: string | null;
+  operationIds: string[];
+  intentVersion: number;
+  providerVersion: number | null;
+  evaluatedAt: string;
+}
+
+export interface StoredOperation extends LedgerOperation {
+  ledger: number;
+  observedAt: string;
+  rawEvidenceHash: string;
+}
+
+export interface ScanOp {
+  op: LedgerOperation;
+  ledger: number;
+  rawEvidenceHash: string;
+}
+
+export type Denial =
+  'NO_PROPOSAL' | 'NOT_PROPOSED' | 'STALE_APPROVAL' | 'SENDER_BUSY' | 'CONCURRENT_APPROVAL';
+
+export class StaleWorkerError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StaleWorkerError';
+  }
+}
+
+const isConstraint = (e: unknown): boolean => /constraint|UNIQUE/i.test(String((e as Error)?.message ?? e));
+
+export interface StoreOptions {
+  clock?: () => string;
+}
+
+/** All reads/writes go through here; every multi-row change is one BEGIN IMMEDIATE transaction. */
+export class Store {
+  readonly db: Db;
+  private clock: () => string;
+
+  constructor(db: Db, opts: StoreOptions = {}) {
+    this.db = db;
+    this.clock = opts.clock ?? (() => new Date().toISOString());
+  }
+
+  now(): string {
+    return this.clock();
+  }
+
+  // ---------- audit ----------
+  audit(actor: string, event: string, intentId: string | null, details: unknown = {}): void {
+    this.db.run(
+      'INSERT INTO audit_events (at, actor, event, intent_id, details) VALUES (?,?,?,?,?)',
+      this.now(),
+      actor,
+      event,
+      intentId,
+      canonicalJson(details),
+    );
+  }
+
+  listAudit(
+    intentId?: string,
+  ): { id: number; at: string; actor: string; event: string; intentId: string | null; details: unknown }[] {
+    const rows = intentId
+      ? this.db.all('SELECT * FROM audit_events WHERE intent_id = ? ORDER BY id', intentId)
+      : this.db.all('SELECT * FROM audit_events ORDER BY id');
+    return rows.map((r) => ({
+      id: num(r.id),
+      at: str(r.at),
+      actor: str(r.actor),
+      event: str(r.event),
+      intentId: strOrNull(r.intent_id),
+      details: JSON.parse(str(r.details)) as unknown,
+    }));
+  }
+
+  // ---------- intents ----------
+  private toIntent(r: Row): StoredIntent {
+    const asset: Asset =
+      r.expected_asset_type === 'native'
+        ? { type: 'native' }
+        : {
+            type: r.expected_asset_type as 'credit_alphanum4' | 'credit_alphanum12',
+            code: str(r.asset_code),
+            issuer: str(r.issuer),
+          };
+    return {
+      id: str(r.id),
+      externalId: str(r.external_id),
+      network: str(r.network) as Network,
+      asset,
+      destination: str(r.destination),
+      memo: { type: str(r.memo_type) as Memo['type'], value: str(r.memo_value) },
+      amountStroops: r.expected_stroops as bigint,
+      createdAt: str(r.created_at),
+      expiryAt: str(r.expiry_at),
+      recipient: str(r.recipient_test_account),
+      providerScope: str(r.provider_scope),
+      providerState: str(r.provider_state),
+      providerVersion: num(r.provider_version),
+      updatedAt: str(r.updated_at),
+      version: num(r.version),
+    };
+  }
+
+  getIntent(id: string): StoredIntent | undefined {
+    const r = this.db.get('SELECT * FROM intents WHERE id = ?', id);
+    return r ? this.toIntent(r) : undefined;
+  }
+
+  listIntents(): StoredIntent[] {
+    return this.db.all('SELECT * FROM intents ORDER BY created_at, id').map((r) => this.toIntent(r));
+  }
+
+  /**
+   * Record the provider's current view of an intent. Any change to the provider record or to a bound
+   * attribute bumps the row version and revokes a proposal / not-yet-submitted approval built on older evidence.
+   * A change explained by our own provider claim (matching idempotency key) is not stale.
+   */
+  upsertIntentSnapshot(s: ProviderIntentSnapshot): {
+    intent: StoredIntent;
+    changed: boolean;
+    revoked: string[];
+  } {
+    return this.db.transaction(() => {
+      const i = s.intent;
+      const existing = this.getIntent(i.id);
+      const now = this.now();
+      if (!existing) {
+        this.db.run(
+          `INSERT INTO intents (id, provider_scope, external_id, network, expected_asset_type, asset_code, issuer,
+             destination, memo_type, memo_value, expected_stroops, created_at, expiry_at, recipient_test_account,
+             provider_state, provider_version, updated_at, version)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
+          i.id,
+          s.providerScope,
+          i.externalId,
+          i.network,
+          i.asset.type,
+          i.asset.type === 'native' ? null : i.asset.code,
+          i.asset.type === 'native' ? null : i.asset.issuer,
+          i.destination,
+          i.memo.type,
+          i.memo.value,
+          i.amountStroops,
+          i.createdAt,
+          i.expiryAt,
+          i.recipient,
+          s.providerState,
+          s.providerVersion,
+          now,
+        );
+        return { intent: this.getIntent(i.id) as StoredIntent, changed: true, revoked: [] };
+      }
+      const boundChanged =
+        existing.network !== i.network ||
+        canonicalJson(existing.asset) !== canonicalJson(i.asset) ||
+        existing.destination !== i.destination ||
+        canonicalJson(existing.memo) !== canonicalJson(i.memo) ||
+        existing.amountStroops !== i.amountStroops ||
+        existing.createdAt !== i.createdAt ||
+        existing.expiryAt !== i.expiryAt ||
+        existing.recipient !== i.recipient;
+      const providerChanged =
+        existing.providerState !== s.providerState || existing.providerVersion !== s.providerVersion;
+      if (!boundChanged && !providerChanged) return { intent: existing, changed: false, revoked: [] };
+
+      const recovery = this.getRecovery(i.id);
+      const explainedByOwnClaim =
+        !boundChanged &&
+        recovery !== undefined &&
+        s.claimKey !== null &&
+        s.claimKey === recovery.idempotencyKey;
+
+      this.db.run(
+        `UPDATE intents SET network=?, expected_asset_type=?, asset_code=?, issuer=?, destination=?, memo_type=?,
+           memo_value=?, expected_stroops=?, created_at=?, expiry_at=?, recipient_test_account=?, provider_state=?,
+           provider_version=?, updated_at=?, version=version+1 WHERE id=?`,
+        i.network,
+        i.asset.type,
+        i.asset.type === 'native' ? null : i.asset.code,
+        i.asset.type === 'native' ? null : i.asset.issuer,
+        i.destination,
+        i.memo.type,
+        i.memo.value,
+        i.amountStroops,
+        i.createdAt,
+        i.expiryAt,
+        i.recipient,
+        s.providerState,
+        s.providerVersion,
+        now,
+        i.id,
+      );
+      const revoked: string[] = [];
+      if (
+        recovery &&
+        !explainedByOwnClaim &&
+        (recovery.state === 'PROPOSED' || recovery.state === 'AUTHORIZED')
+      ) {
+        this.db.run(
+          "UPDATE recoveries SET state='REVOKED', last_error=?, updated_at=? WHERE intent_id=? AND state IN ('PROPOSED','AUTHORIZED')",
+          boundChanged ? 'STALE: intent record changed at provider' : 'STALE: provider state changed',
+          now,
+          i.id,
+        );
+        revoked.push(i.id);
+        this.audit('system', 'RECOVERY_REVOKED_STALE', i.id, {
+          from: recovery.state,
+          providerState: s.providerState,
+          providerVersion: s.providerVersion,
+          boundChanged,
+        });
+      } else if (recovery && !explainedByOwnClaim) {
+        this.audit('system', 'PROVIDER_CHANGED_AFTER_SUBMISSION', i.id, {
+          recoveryState: recovery.state,
+          providerState: s.providerState,
+        });
+      }
+      return { intent: this.getIntent(i.id) as StoredIntent, changed: true, revoked };
+    });
+  }
+
+  // ---------- ledger operations & checkpoints ----------
+  getCheckpoint(name: string): string | null {
+    const r = this.db.get('SELECT cursor FROM checkpoints WHERE name = ?', name);
+    return r ? str(r.cursor) : null;
+  }
+
+  setCheckpoint(name: string, cursor: string): void {
+    this.db.run(
+      `INSERT INTO checkpoints (name, cursor, updated_at) VALUES (?,?,?)
+       ON CONFLICT(name) DO UPDATE SET cursor = excluded.cursor, updated_at = excluded.updated_at`,
+      name,
+      cursor,
+      this.now(),
+    );
+  }
+
+  /** Atomically persist a page of operations and advance the cursor: both or neither. */
+  commitScanPage(
+    checkpoint: string,
+    cursor: string,
+    page: ScanOp[],
+  ): { inserted: number; duplicates: number } {
+    return this.db.transaction(() => {
+      let inserted = 0;
+      let duplicates = 0;
+      for (const { op, ledger, rawEvidenceHash } of page) {
+        const existing = this.db.get(
+          'SELECT raw_evidence_hash FROM ledger_operations WHERE network = ? AND operation_id = ?',
+          op.network,
+          op.operationId,
+        );
+        if (existing) {
+          if (str(existing.raw_evidence_hash) !== rawEvidenceHash) {
+            this.audit('system', 'EVIDENCE_CONFLICT', null, { operationId: op.operationId });
+            throw new Error(`conflicting evidence for operation ${op.operationId}`);
+          }
+          duplicates++;
+          continue;
+        }
+        this.db.run(
+          `INSERT INTO ledger_operations (network, operation_id, tx_hash, ledger, op_type, source, destination,
+             asset_type, asset_code, issuer, amount_stroops, memo_type, memo_value, success, closed_at, observed_at,
+             raw_evidence_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          op.network,
+          op.operationId,
+          op.txHash,
+          BigInt(ledger),
+          op.type,
+          op.source,
+          op.destination,
+          op.asset.type,
+          op.asset.type === 'native' ? null : op.asset.code,
+          op.asset.type === 'native' ? null : op.asset.issuer,
+          op.amountStroops,
+          op.memo.type,
+          op.memo.value,
+          op.success ? 1 : 0,
+          op.closedAt,
+          this.now(),
+          rawEvidenceHash,
+        );
+        inserted++;
+      }
+      this.setCheckpoint(checkpoint, cursor);
+      return { inserted, duplicates };
+    });
+  }
+
+  private toOp(r: Row): StoredOperation {
+    const asset: Asset =
+      r.asset_type === 'native'
+        ? { type: 'native' }
+        : {
+            type: r.asset_type as 'credit_alphanum4' | 'credit_alphanum12',
+            code: str(r.asset_code),
+            issuer: str(r.issuer),
+          };
+    return {
+      operationId: str(r.operation_id),
+      txHash: str(r.tx_hash),
+      network: str(r.network) as Network,
+      type: str(r.op_type),
+      source: str(r.source),
+      destination: str(r.destination),
+      asset,
+      amountStroops: r.amount_stroops as bigint,
+      memo: { type: str(r.memo_type) as Memo['type'], value: str(r.memo_value) },
+      success: num(r.success) === 1,
+      closedAt: str(r.closed_at),
+      ledger: num(r.ledger),
+      observedAt: str(r.observed_at),
+      rawEvidenceHash: str(r.raw_evidence_hash),
+    };
+  }
+
+  listOperations(): StoredOperation[] {
+    return this.db
+      .all('SELECT * FROM ledger_operations ORDER BY closed_at, operation_id')
+      .map((r) => this.toOp(r));
+  }
+
+  getOperation(network: string, operationId: string): StoredOperation | undefined {
+    const r = this.db.get(
+      'SELECT * FROM ledger_operations WHERE network = ? AND operation_id = ?',
+      network,
+      operationId,
+    );
+    return r ? this.toOp(r) : undefined;
+  }
+
+  // ---------- matches ----------
+  private toMatch(r: Row): MatchRow {
+    return {
+      intentId: str(r.intent_id),
+      network: strOrNull(r.network) as Network | null,
+      operationId: strOrNull(r.operation_id),
+      classification: str(r.classification) as MatchRow['classification'],
+      reason: strOrNull(r.reason),
+      hold: strOrNull(r.hold),
+      proposal: num(r.proposal) === 1,
+      policyVersion: str(r.policy_version),
+      evidenceDigest: strOrNull(r.evidence_digest),
+      operationIds: JSON.parse(str(r.operation_ids)) as string[],
+      intentVersion: num(r.intent_version),
+      providerVersion: r.provider_version === null ? null : num(r.provider_version),
+      evaluatedAt: str(r.evaluated_at),
+    };
+  }
+
+  getMatch(intentId: string): MatchRow | undefined {
+    const r = this.db.get('SELECT * FROM matches WHERE intent_id = ?', intentId);
+    return r ? this.toMatch(r) : undefined;
+  }
+
+  listMatches(): MatchRow[] {
+    return this.db.all('SELECT * FROM matches ORDER BY intent_id').map((r) => this.toMatch(r));
+  }
+
+  /**
+   * Persist verdicts. A sticky ambiguity hold is never cleared by a later, weaker reading; and if the
+   * database refuses a second accepted intent for one operation, the verdict is downgraded to REVIEW.
+   */
+  saveVerdicts(verdicts: Verdict[], network: Network): void {
+    this.db.transaction(() => {
+      const now = this.now();
+      for (const v0 of verdicts) {
+        const intent = this.getIntent(v0.intentId);
+        if (!intent) continue;
+        let v = v0;
+        const prev = this.getMatch(v.intentId);
+        if (
+          prev &&
+          isStickyHold(prev.classification, prev.reason) &&
+          !(v.classification === 'REVIEW' && isStickyHold(v.classification, v.reason))
+        ) {
+          this.audit('system', 'HOLD_RETAINED', v.intentId, {
+            held: prev.reason,
+            newReading: v.classification,
+            newReason: v.reason,
+          });
+          continue;
+        }
+        const accepted = v.classification === 'MATCHED' || v.classification === 'ALREADY_PROCESSED';
+        const opId = accepted ? (v.operationIds[0] ?? null) : null;
+        const write = (x: Verdict, op: string | null) =>
+          this.db.run(
+            `INSERT INTO matches (intent_id, network, operation_id, classification, reason, hold, proposal, policy_version,
+               evidence_digest, operation_ids, intent_version, provider_version, evaluated_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+             ON CONFLICT(intent_id) DO UPDATE SET network=excluded.network, operation_id=excluded.operation_id,
+               classification=excluded.classification, reason=excluded.reason, hold=excluded.hold, proposal=excluded.proposal,
+               policy_version=excluded.policy_version, evidence_digest=excluded.evidence_digest,
+               operation_ids=excluded.operation_ids, intent_version=excluded.intent_version,
+               provider_version=excluded.provider_version, evaluated_at=excluded.evaluated_at`,
+            x.intentId,
+            op ? network : null,
+            op,
+            x.classification,
+            x.reason,
+            x.hold,
+            x.proposal ? 1 : 0,
+            x.policyVersion,
+            x.evidenceDigest,
+            JSON.stringify(x.operationIds),
+            intent.version,
+            intent.providerVersion,
+            now,
+          );
+        try {
+          this.db.raw.exec('SAVEPOINT m');
+          write(v, opId);
+          this.db.raw.exec('RELEASE m');
+        } catch (e) {
+          this.db.raw.exec('ROLLBACK TO m');
+          this.db.raw.exec('RELEASE m');
+          if (!isConstraint(e)) throw e;
+          v = {
+            ...v,
+            classification: 'REVIEW',
+            reason: 'AMBIGUOUS_MANY_TO_ONE',
+            proposal: false,
+            hold: null,
+          };
+          this.audit('system', 'DB_REFUSED_SECOND_ACCEPTED_INTENT', v.intentId, { operationId: opId });
+          write(v, null);
+        }
+      }
+    });
+  }
+
+  // ---------- recoveries ----------
+  private toRecovery(r: Row): RecoveryRow {
+    return {
+      intentId: str(r.intent_id),
+      network: str(r.network) as Network,
+      operationId: str(r.operation_id),
+      decisionVersion: num(r.decision_version),
+      idempotencyKey: str(r.idempotency_key),
+      state: str(r.state) as RecoveryState,
+      proposalPayload: str(r.proposal_payload),
+      senderAccount: str(r.sender_account),
+      approvalActor: strOrNull(r.approval_actor),
+      approvedAt: strOrNull(r.approved_at),
+      immutablePayload: strOrNull(r.immutable_payload),
+      signedEnvelopeXdr: strOrNull(r.signed_envelope_xdr),
+      signedEnvelopeHash: strOrNull(r.signed_envelope_hash),
+      outboundTxHash: strOrNull(r.outbound_tx_hash),
+      validUntil: strOrNull(r.valid_until),
+      claimedBy: strOrNull(r.claimed_by),
+      leaseExpiresAt: strOrNull(r.lease_expires_at),
+      fence: num(r.fence),
+      providerClaimedAt: strOrNull(r.provider_claimed_at),
+      providerCompletedAt: strOrNull(r.provider_completed_at),
+      attempts: num(r.attempts),
+      lastError: strOrNull(r.last_error),
+      createdAt: str(r.created_at),
+      updatedAt: str(r.updated_at),
+    };
+  }
+
+  getRecovery(intentId: string): RecoveryRow | undefined {
+    const r = this.db.get('SELECT * FROM recoveries WHERE intent_id = ?', intentId);
+    return r ? this.toRecovery(r) : undefined;
+  }
+
+  listRecoveries(): RecoveryRow[] {
+    return this.db
+      .all('SELECT * FROM recoveries ORDER BY created_at, intent_id')
+      .map((r) => this.toRecovery(r));
+  }
+
+  /** Deterministic idempotency key for one obligation: identical on every retry, unique per incoming operation. */
+  static idempotencyKey(network: string, operationId: string, intentId: string): string {
+    return sha256Hex(canonicalJson({ v: 'shortpaid-recovery-1', network, operationId, intentId }));
+  }
+
+  /** Create (or return) the single proposal for an intent. Needs a current MATCHED verdict with proposal=true. */
+  propose(
+    intentId: string,
+    senderAccount: string,
+    proposalPayload: unknown,
+  ): { created: boolean; recovery: RecoveryRow } {
+    return this.db.transaction(() => {
+      const intent = this.getIntent(intentId);
+      const match = this.getMatch(intentId);
+      if (!intent || !match) throw new Error('unknown intent or no evaluation');
+      const existing = this.getRecovery(intentId);
+      if (existing) return { created: false, recovery: existing };
+      if (
+        match.classification !== 'MATCHED' ||
+        !match.proposal ||
+        match.operationId === null ||
+        match.network === null
+      )
+        throw new Error(
+          `no proposal: ${match.classification}${match.reason ? '/' + match.reason : ''}${match.hold ? '/' + match.hold : ''}`,
+        );
+      if (match.intentVersion !== intent.version) throw new Error('evaluation is stale; rescan first');
+      const now = this.now();
+      this.db.run(
+        `INSERT INTO recoveries (intent_id, network, operation_id, decision_version, idempotency_key, state,
+           proposal_payload, sender_account, created_at, updated_at)
+         VALUES (?,?,?,?,?,'PROPOSED',?,?,?,?)`,
+        intentId,
+        match.network,
+        match.operationId,
+        BigInt(intent.version),
+        Store.idempotencyKey(match.network, match.operationId, intentId),
+        canonicalJson(proposalPayload),
+        senderAccount,
+        now,
+        now,
+      );
+      this.audit('system', 'PROPOSED', intentId, {
+        operationId: match.operationId,
+        decisionVersion: intent.version,
+      });
+      return { created: true, recovery: this.getRecovery(intentId) as RecoveryRow };
+    });
+  }
+
+  /**
+   * One-time approval. Compare-and-set PROPOSED -> AUTHORIZED; the loser of a race, a stale approval and a busy
+   * sender are denied and audited. The immutable payload is written exactly once (trigger-enforced).
+   */
+  authorize(args: {
+    intentId: string;
+    actor: string;
+    expectedDecisionVersion: number;
+    immutablePayload: unknown;
+  }): { ok: true; recovery: RecoveryRow } | { ok: false; denial: Denial } {
+    const deny = (denial: Denial, extra: Record<string, unknown> = {}) => {
+      this.audit(args.actor, 'APPROVAL_DENIED', args.intentId, { denial, ...extra });
+      return { ok: false as const, denial };
+    };
+    try {
+      return this.db.transaction(() => {
+        const intent = this.getIntent(args.intentId);
+        const rec = this.getRecovery(args.intentId);
+        if (!intent || !rec) return deny('NO_PROPOSAL');
+        if (rec.state !== 'PROPOSED')
+          return deny(
+            rec.state === 'AUTHORIZED' ||
+              rec.state === 'SUBMISSION_PENDING' ||
+              rec.state === 'FINAL_CONFIRMED'
+              ? 'CONCURRENT_APPROVAL'
+              : 'NOT_PROPOSED',
+            { state: rec.state },
+          );
+        if (rec.decisionVersion !== args.expectedDecisionVersion || intent.version !== rec.decisionVersion)
+          return deny('STALE_APPROVAL', {
+            decisionVersion: rec.decisionVersion,
+            intentVersion: intent.version,
+            expected: args.expectedDecisionVersion,
+          });
+        const now = this.now();
+        const r = this.db.run(
+          `UPDATE recoveries SET state='AUTHORIZED', approval_actor=?, approved_at=?, immutable_payload=?, updated_at=?
+           WHERE intent_id=? AND state='PROPOSED' AND decision_version=?`,
+          args.actor,
+          now,
+          canonicalJson(args.immutablePayload),
+          now,
+          args.intentId,
+          BigInt(args.expectedDecisionVersion),
+        );
+        if (r.changes !== 1) return deny('CONCURRENT_APPROVAL');
+        this.audit(args.actor, 'APPROVED', args.intentId, { decisionVersion: args.expectedDecisionVersion });
+        return { ok: true as const, recovery: this.getRecovery(args.intentId) as RecoveryRow };
+      });
+    } catch (e) {
+      if (isConstraint(e)) return deny('SENDER_BUSY');
+      throw e;
+    }
+  }
+
+  /** Revoke a proposal/approval that has no envelope yet (operator or stale evidence). */
+  revoke(intentId: string, actor: string, reason: string): boolean {
+    return this.db.transaction(() => {
+      const r = this.db.run(
+        "UPDATE recoveries SET state='REVOKED', last_error=?, updated_at=? WHERE intent_id=? AND state IN ('PROPOSED','AUTHORIZED')",
+        reason,
+        this.now(),
+        intentId,
+      );
+      if (r.changes === 1) this.audit(actor, 'REVOKED', intentId, { reason });
+      return r.changes === 1;
+    });
+  }
+
+  /** Lease-based execution claim with a fencing token. Returns the fence, or null if someone else holds a live lease. */
+  claimExecution(intentId: string, worker: string, leaseMs: number): number | null {
+    return this.db.transaction(() => {
+      const now = this.now();
+      const until = new Date(Date.parse(now) + leaseMs).toISOString();
+      const r = this.db.run(
+        `UPDATE recoveries SET claimed_by=?, lease_expires_at=?, fence=fence+1, updated_at=?
+         WHERE intent_id=? AND state IN ('AUTHORIZED','SUBMISSION_PENDING','UNKNOWN_OUTCOME','RECONCILE')
+           AND (claimed_by IS NULL OR lease_expires_at < ?)`,
+        worker,
+        until,
+        now,
+        intentId,
+        now,
+      );
+      if (r.changes !== 1) return null;
+      return (this.getRecovery(intentId) as RecoveryRow).fence;
+    });
+  }
+
+  releaseExecution(intentId: string, fence: number): void {
+    this.db.run(
+      'UPDATE recoveries SET claimed_by=NULL, lease_expires_at=NULL WHERE intent_id=? AND fence=?',
+      intentId,
+      BigInt(fence),
+    );
+  }
+
+  private fenced(intentId: string, fence: number): RecoveryRow {
+    const rec = this.getRecovery(intentId);
+    if (!rec || rec.fence !== fence)
+      throw new StaleWorkerError(`stale worker for ${intentId} (fence ${fence})`);
+    return rec;
+  }
+
+  /** Write a state change (and optional columns) only if the caller still owns the fence and the expected state. */
+  transition(
+    intentId: string,
+    fence: number,
+    from: RecoveryState | RecoveryState[],
+    to: RecoveryState,
+    patch: Partial<{
+      providerClaimedAt: string;
+      providerCompletedAt: string;
+      lastError: string | null;
+      signedEnvelopeXdr: string;
+      signedEnvelopeHash: string;
+      outboundTxHash: string;
+      validUntil: string;
+    }> = {},
+  ): RecoveryRow {
+    return this.db.transaction(() => {
+      this.fenced(intentId, fence);
+      const froms = Array.isArray(from) ? from : [from];
+      const sets: string[] = ['state=?', 'updated_at=?'];
+      const params: (string | bigint | null)[] = [to, this.now()];
+      const col: Record<string, string> = {
+        providerClaimedAt: 'provider_claimed_at',
+        providerCompletedAt: 'provider_completed_at',
+        lastError: 'last_error',
+        signedEnvelopeXdr: 'signed_envelope_xdr',
+        signedEnvelopeHash: 'signed_envelope_hash',
+        outboundTxHash: 'outbound_tx_hash',
+        validUntil: 'valid_until',
+      };
+      for (const [k, v] of Object.entries(patch)) {
+        sets.push(`${col[k] as string}=?`);
+        params.push(v as string | null);
+      }
+      const r = this.db.run(
+        `UPDATE recoveries SET ${sets.join(', ')} WHERE intent_id=? AND fence=? AND state IN (${froms.map(() => '?').join(',')})`,
+        ...params,
+        intentId,
+        BigInt(fence),
+        ...froms,
+      );
+      if (r.changes !== 1)
+        throw new StaleWorkerError(`transition ${froms.join('|')} -> ${to} lost for ${intentId}`);
+      return this.getRecovery(intentId) as RecoveryRow;
+    });
+  }
+
+  /** Update a non-state column set under the fence (provider claim/complete markers, errors, attempts). */
+  note(
+    intentId: string,
+    fence: number,
+    patch: Partial<{ providerClaimedAt: string; providerCompletedAt: string; lastError: string | null }>,
+    attempt = false,
+  ): void {
+    this.db.transaction(() => {
+      this.fenced(intentId, fence);
+      const sets: string[] = ['updated_at=?'];
+      const params: (string | null)[] = [this.now()];
+      if (patch.providerClaimedAt !== undefined) {
+        sets.push('provider_claimed_at=?');
+        params.push(patch.providerClaimedAt);
+      }
+      if (patch.providerCompletedAt !== undefined) {
+        sets.push('provider_completed_at=?');
+        params.push(patch.providerCompletedAt);
+      }
+      if (patch.lastError !== undefined) {
+        sets.push('last_error=?');
+        params.push(patch.lastError);
+      }
+      if (attempt) sets.push('attempts=attempts+1');
+      this.db.run(
+        `UPDATE recoveries SET ${sets.join(', ')} WHERE intent_id=? AND fence=?`,
+        ...params,
+        intentId,
+        BigInt(fence),
+      );
+    });
+  }
+}
