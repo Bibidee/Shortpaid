@@ -85,7 +85,12 @@ export interface ScanOp {
 }
 
 export type Denial =
-  'NO_PROPOSAL' | 'NOT_PROPOSED' | 'STALE_APPROVAL' | 'SENDER_BUSY' | 'CONCURRENT_APPROVAL';
+  | 'NO_PROPOSAL'
+  | 'NOT_PROPOSED'
+  | 'STALE_APPROVAL'
+  | 'SENDER_BUSY'
+  | 'CONCURRENT_APPROVAL'
+  | 'ALREADY_RECOVERED';
 
 export class StaleWorkerError extends Error {
   constructor(message: string) {
@@ -630,11 +635,11 @@ export class Store {
         if (!intent || !rec) return deny('NO_PROPOSAL');
         if (rec.state !== 'PROPOSED')
           return deny(
-            rec.state === 'AUTHORIZED' ||
-              rec.state === 'SUBMISSION_PENDING' ||
-              rec.state === 'FINAL_CONFIRMED'
-              ? 'CONCURRENT_APPROVAL'
-              : 'NOT_PROPOSED',
+            rec.state === 'FINAL_CONFIRMED'
+              ? 'ALREADY_RECOVERED'
+              : rec.state === 'AUTHORIZED' || rec.state === 'SUBMISSION_PENDING'
+                ? 'CONCURRENT_APPROVAL'
+                : 'NOT_PROPOSED',
             { state: rec.state },
           );
         if (rec.decisionVersion !== args.expectedDecisionVersion || intent.version !== rec.decisionVersion)

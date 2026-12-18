@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- raw Horizon/evidence JSON is read untyped on purpose: this verifier shares no types or code with the product */
 // Independent evidence verifier.
 //
 //   pnpm evidence:verify [--run <run-id>] [--offline]
@@ -21,8 +22,9 @@ const offline = argv.includes('--offline');
 
 type Check = { run: string; id: string; status: 'PASS' | 'FAIL' | 'UNAVAILABLE'; detail: string };
 const checks: Check[] = [];
-const add = (run: string, id: string, ok: boolean | 'unavailable', detail: string) =>
+const add = (run: string, id: string, ok: boolean | 'unavailable', detail: string): void => {
   checks.push({ run, id, status: ok === 'unavailable' ? 'UNAVAILABLE' : ok ? 'PASS' : 'FAIL', detail });
+};
 
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 
@@ -36,7 +38,10 @@ function stroops(s: string): bigint {
 async function horizon(path: string): Promise<{ status: number; json: any } | 'unavailable'> {
   if (offline) return 'unavailable';
   try {
-    const r = await fetch(HORIZON + path, { signal: AbortSignal.timeout(15_000), headers: { accept: 'application/json' } });
+    const r = await fetch(HORIZON + path, {
+      signal: AbortSignal.timeout(15_000),
+      headers: { accept: 'application/json' },
+    });
     return { status: r.status, json: r.status === 200 ? await r.json() : null };
   } catch {
     return 'unavailable';
@@ -47,7 +52,9 @@ async function verifyRun(dir: string, id: string): Promise<void> {
   // 1. checksums: bytes unchanged
   const sumPath = join(dir, 'checksums.json');
   if (!existsSync(sumPath)) return add(id, 'checksums', false, 'checksums.json missing');
-  const sums = JSON.parse(readFileSync(sumPath, 'utf8')) as { files: { path: string; sha256: string; bytes: number }[] };
+  const sums = JSON.parse(readFileSync(sumPath, 'utf8')) as {
+    files: { path: string; sha256: string; bytes: number }[];
+  };
   let bad = 0;
   for (const f of sums.files) {
     const p = join(dir, f.path);
@@ -55,12 +62,20 @@ async function verifyRun(dir: string, id: string): Promise<void> {
   }
   const listed = new Set(sums.files.map((f) => f.path).concat('checksums.json'));
   const present: string[] = [];
-  const walk = (d: string, pre = '') => {
-    for (const e of readdirSync(d)) (statSync(join(d, e)).isDirectory() ? walk(join(d, e), pre + e + '/') : present.push(pre + e));
+  const walk = (d: string, pre = ''): void => {
+    for (const e of readdirSync(d)) {
+      if (statSync(join(d, e)).isDirectory()) walk(join(d, e), pre + e + '/');
+      else present.push(pre + e);
+    }
   };
   walk(dir);
   const extra = present.filter((p) => !listed.has(p));
-  add(id, 'checksums', bad === 0 && extra.length === 0, `${sums.files.length} files; ${bad} changed/missing; ${extra.length} unlisted`);
+  add(
+    id,
+    'checksums',
+    bad === 0 && extra.length === 0,
+    `${sums.files.length} files; ${bad} changed/missing; ${extra.length} unlisted`,
+  );
 
   const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
   const cases = run.cases as any[];
@@ -73,7 +88,12 @@ async function verifyRun(dir: string, id: string): Promise<void> {
   if (root === 'unavailable') {
     add(id, 'network', 'unavailable', 'Horizon unreachable: saved snapshot only, not verified live');
   } else {
-    add(id, 'network', root.json?.network_passphrase === PASSPHRASE && run.network.passphrase === PASSPHRASE, `endpoint passphrase "${root.json?.network_passphrase}"`);
+    add(
+      id,
+      'network',
+      root.json?.network_passphrase === PASSPHRASE && run.network.passphrase === PASSPHRASE,
+      `endpoint passphrase "${root.json?.network_passphrase}"`,
+    );
   }
 
   // 3. every declared customer transaction and operation, read fresh
@@ -85,22 +105,51 @@ async function verifyRun(dir: string, id: string): Promise<void> {
       continue;
     }
     if (tx.status === 404) {
-      add(id, `${tag}:customer-tx`, 'unavailable', 'transaction not found (testnet reset?) - historical snapshot only');
+      add(
+        id,
+        `${tag}:customer-tx`,
+        'unavailable',
+        'transaction not found (testnet reset?) - historical snapshot only',
+      );
       continue;
     }
-    const ok = tx.json.successful === true && tx.json.ledger === c.customer_tx.ledger && tx.json.created_at === c.customer_tx.closed_at;
-    add(id, `${tag}:customer-tx`, ok, `ledger ${tx.json.ledger} closed ${tx.json.created_at} successful=${tx.json.successful}`);
+    const ok =
+      tx.json.successful === true &&
+      tx.json.ledger === c.customer_tx.ledger &&
+      tx.json.created_at === c.customer_tx.closed_at;
+    add(
+      id,
+      `${tag}:customer-tx`,
+      ok,
+      `ledger ${tx.json.ledger} closed ${tx.json.created_at} successful=${tx.json.successful}`,
+    );
     const ops = await horizon(`/transactions/${c.customer_tx.hash}/operations`);
     if (ops === 'unavailable' || ops.status !== 200) {
       add(id, `${tag}:operation`, 'unavailable', 'operations unreadable');
       continue;
     }
     const wantStroops = stroops(c.expected_amount) - (c.kind === 'adverse_amount' ? 1n : 0n);
-    const toReceiving = (ops.json._embedded.records as any[]).filter((o) => o.type === 'payment' && o.to === receiving && o.asset_type === 'native');
+    const toReceiving = (ops.json._embedded.records as any[]).filter(
+      (o) => o.type === 'payment' && o.to === receiving && o.asset_type === 'native',
+    );
     const hit = toReceiving.find((o) => stroops(o.amount) === wantStroops);
-    const memoOk = c.kind === 'adverse_memo' ? tx.json.memo_type === 'text' && tx.json.memo !== c.memo : tx.json.memo === c.memo;
-    add(id, `${tag}:operation`, !!hit && hit.id === c.ground_truth_operation_id && memoOk, `declared op ${c.ground_truth_operation_id}; ledger shows ${toReceiving.length} payment op(s) to the receiving account${hit ? `, amount ${hit.amount}` : ', none with the expected amount'}; memo ${memoOk ? 'as declared' : 'DIFFERS'}`);
-    if (c.actual.matched_operation_id !== null) add(id, `${tag}:match-identity`, c.actual.matched_operation_id === (hit?.id ?? null), `Shortpaid matched ${c.actual.matched_operation_id}; ledger-derived operation ${hit?.id ?? 'none'}`);
+    const memoOk =
+      c.kind === 'adverse_memo'
+        ? tx.json.memo_type === 'text' && tx.json.memo !== c.memo
+        : tx.json.memo === c.memo;
+    add(
+      id,
+      `${tag}:operation`,
+      !!hit && hit.id === c.ground_truth_operation_id && memoOk,
+      `declared op ${c.ground_truth_operation_id}; ledger shows ${toReceiving.length} payment op(s) to the receiving account${hit ? `, amount ${hit.amount}` : ', none with the expected amount'}; memo ${memoOk ? 'as declared' : 'DIFFERS'}`,
+    );
+    if (c.actual.matched_operation_id !== null)
+      add(
+        id,
+        `${tag}:match-identity`,
+        c.actual.matched_operation_id === (hit?.id ?? null),
+        `Shortpaid matched ${c.actual.matched_operation_id}; ledger-derived operation ${hit?.id ?? 'none'}`,
+      );
   }
 
   // 4. every declared payout, and the total number of payouts on the payout account
@@ -126,15 +175,29 @@ async function verifyRun(dir: string, id: string): Promise<void> {
       o[0].asset_type === 'native' &&
       stroops(o[0].amount) === stroops(c.expected_amount) &&
       String(tx.json.memo ?? '').startsWith(wantMemoPrefix);
-    add(id, `${tag}:payout-tx`, ok, `payout ${h.slice(0, 12)}… ledger ${tx.json.ledger}: ${o[0]?.amount} XLM to recipient, 1 operation, memo ${tx.json.memo}`);
+    add(
+      id,
+      `${tag}:payout-tx`,
+      ok,
+      `payout ${h.slice(0, 12)}… ledger ${tx.json.ledger}: ${o[0]?.amount} XLM to recipient, 1 operation, memo ${tx.json.memo}`,
+    );
   }
   const feed = await horizon(`/accounts/${payout}/payments?order=asc&limit=200&include_failed=true`);
   if (feed !== 'unavailable' && feed.status === 200) {
-    const outgoing = (feed.json._embedded.records as any[]).filter((r) => r.type === 'payment' && r.from === payout);
+    const outgoing = (feed.json._embedded.records as any[]).filter(
+      (r) => r.type === 'payment' && r.from === payout,
+    );
     const toRecipient = outgoing.filter((r) => r.to === recipient);
     const declared = new Set(recovered.map((c) => c.recovery.outbound_tx_hash));
     const unexpected = outgoing.filter((r) => !declared.has(r.transaction_hash));
-    add(id, 'payout-account:no-duplicates', outgoing.length === recovered.length && toRecipient.length === recovered.length && unexpected.length === 0, `payout account sent ${outgoing.length} payment(s); ${recovered.length} declared; ${unexpected.length} undeclared`);
+    add(
+      id,
+      'payout-account:no-duplicates',
+      outgoing.length === recovered.length &&
+        toRecipient.length === recovered.length &&
+        unexpected.length === 0,
+      `payout account sent ${outgoing.length} payment(s); ${recovered.length} declared; ${unexpected.length} undeclared`,
+    );
   } else add(id, 'payout-account:no-duplicates', 'unavailable', 'payout account feed unreadable');
 
   // 5. provider snapshots agree with the story told in run.json (snapshot, not chain truth)
@@ -142,15 +205,41 @@ async function verifyRun(dir: string, id: string): Promise<void> {
     const p = JSON.parse(readFileSync(join(dir, `raw/provider-${c.intent_id}.json`), 'utf8'));
     const cb = p.callbacks as { status: string; attempts: number }[];
     const pending = (c.baseline.samples as { state: string }[]).every((s) => s.state === 'pending_sender');
-    if (c.kind === 'missed' || c.kind === 'multiop') add(id, `${c.case}:provider-snapshot`, cb.length === 1 && cb[0]?.status === 'abandoned' && cb[0]?.attempts === 3 && pending, `callback ${cb[0]?.status}/${cb[0]?.attempts}; baseline pending_sender throughout=${pending}`);
-    else if (c.kind === 'healthy') add(id, `${c.case}:provider-snapshot`, cb.length === 1 && cb[0]?.status === 'delivered', `callback ${cb[0]?.status}`);
-    else if (c.kind === 'delayed') add(id, `${c.case}:provider-snapshot`, cb.length === 1 && cb[0]?.status === 'delivered' && cb[0]?.attempts === 1, `callback ${cb[0]?.status}`);
-    else add(id, `${c.case}:provider-snapshot`, cb.length === 0 && p.state === 'pending_sender', `no callback; state ${p.state}`);
+    if (c.kind === 'missed' || c.kind === 'multiop')
+      add(
+        id,
+        `${c.case}:provider-snapshot`,
+        cb.length === 1 && cb[0]?.status === 'abandoned' && cb[0]?.attempts === 3 && pending,
+        `callback ${cb[0]?.status}/${cb[0]?.attempts}; baseline pending_sender throughout=${pending}`,
+      );
+    else if (c.kind === 'healthy')
+      add(
+        id,
+        `${c.case}:provider-snapshot`,
+        cb.length === 1 && cb[0]?.status === 'delivered',
+        `callback ${cb[0]?.status}`,
+      );
+    else if (c.kind === 'delayed')
+      add(
+        id,
+        `${c.case}:provider-snapshot`,
+        cb.length === 1 && cb[0]?.status === 'delivered' && cb[0]?.attempts === 1,
+        `callback ${cb[0]?.status}`,
+      );
+    else
+      add(
+        id,
+        `${c.case}:provider-snapshot`,
+        cb.length === 0 && p.state === 'pending_sender',
+        `no callback; state ${p.state}`,
+      );
   }
 }
 
 const root = 'evidence/runs';
-const runs = existsSync(root) ? readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory() && (!only || d === only)) : [];
+const runs = existsSync(root)
+  ? readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory() && (!only || d === only))
+  : [];
 if (runs.length === 0) {
   console.error('no evidence runs found');
   process.exit(1);
@@ -158,7 +247,9 @@ if (runs.length === 0) {
 for (const r of runs) await verifyRun(join(root, r), r);
 
 const w = Math.max(...checks.map((c) => c.id.length));
-console.log(`\nShortpaid evidence verification ${offline ? '(OFFLINE: checksums and saved-data consistency only)' : '(fresh reads from ' + HORIZON + ')'}\n`);
+console.log(
+  `\nShortpaid evidence verification ${offline ? '(OFFLINE: checksums and saved-data consistency only)' : '(fresh reads from ' + HORIZON + ')'}\n`,
+);
 let last = '';
 for (const c of checks) {
   if (c.run !== last) console.log(`\nrun ${(last = c.run)}`);
@@ -167,13 +258,19 @@ for (const c of checks) {
 const fail = checks.filter((c) => c.status === 'FAIL');
 const unavail = checks.filter((c) => c.status === 'UNAVAILABLE');
 const pass = checks.filter((c) => c.status === 'PASS');
-console.log(`\n${pass.length} passed, ${fail.length} failed, ${unavail.length} unavailable at ${new Date().toISOString()}`);
+console.log(
+  `\n${pass.length} passed, ${fail.length} failed, ${unavail.length} unavailable at ${new Date().toISOString()}`,
+);
 if (fail.length) {
   console.log('RESULT: MISMATCH - evidence does not match the ledger or has been altered');
   process.exit(1);
 }
 if (unavail.length) {
-  console.log('RESULT: HISTORICAL SNAPSHOT - saved bytes intact, but the live chain could not confirm everything. NOT verified live.');
+  console.log(
+    'RESULT: HISTORICAL SNAPSHOT - saved bytes intact, but the live chain could not confirm everything. NOT verified live.',
+  );
   process.exit(3);
 }
-console.log('RESULT: LIVE VERIFIED - checksums intact and the public testnet ledger matches every declared transaction and operation');
+console.log(
+  'RESULT: LIVE VERIFIED - checksums intact and the public testnet ledger matches every declared transaction and operation',
+);

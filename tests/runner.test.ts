@@ -157,7 +157,10 @@ describe('recovery lifecycle', () => {
 
     // replay: approve again, execute again, scan again, propose again
     const submitsBefore = w.fh.submits;
-    expect(await w.recon.approve(id, 'operator')).toMatchObject({ ok: false });
+    expect(await w.recon.approve(id, 'operator')).toEqual({
+      ok: false,
+      denial: 'ALREADY_RECOVERED',
+    });
     expect(await w.recon.execute(id)).toMatchObject({ status: 'CONFIRMED' });
     await w.recon.scan();
     expect((await w.recon.propose(id).catch((e: Error) => e.message)) as unknown).toBeTruthy();
@@ -477,6 +480,22 @@ describe('ledger faults and restart during scan (R04, R12)', () => {
       proposal: false,
     });
     await expect(w.recon.propose(s.intent.id)).rejects.toThrow(/evidence not fresh/);
+  });
+
+  it('R12: a replica one or two ledgers behind is tolerated; three-plus behind is refused', async () => {
+    w = await World.create();
+    const s = await w.createIntent();
+    await w.drop(s);
+    w.customerPays(s);
+    await w.runPastGrace();
+    await w.recon.scan();
+    const latest = w.fh.ledger;
+    w.fh.faults.resetBelowLedger = latest - 1; // observed on real testnet in Batch F
+    expect((await w.recon.scan()).ledger).toBe('ok');
+    w.fh.faults.resetBelowLedger = latest - 3;
+    expect((await w.recon.scan()).ledger).toBe('ok');
+    w.fh.faults.resetBelowLedger = latest - 4;
+    expect((await w.recon.scan()).ledger).toBe('cursor_reset');
   });
 
   it('R12: provider unreadable -> INCONCLUSIVE/PROVIDER_UNAVAILABLE, never a proposal', async () => {

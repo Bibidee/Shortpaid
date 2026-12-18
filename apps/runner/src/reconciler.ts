@@ -62,6 +62,9 @@ export interface ScanSummary {
   verdicts: Verdict[];
 }
 
+/** ledgers a Horizon replica may lag behind the last ledger we saw before the read is refused */
+export const LEDGER_LAG_TOLERANCE = 3;
+
 export type ApproveResult =
   | { ok: true; recovery: RecoveryRow }
   | {
@@ -133,7 +136,10 @@ export class Reconciler {
         throw new Error('Horizon reports a different network passphrase: refusing to read evidence');
       }
       const prev = store.getCheckpoint(`latest-ledger:${config.network}`);
-      if (prev !== null && health.latestLedger < Number(prev)) {
+      // A load-balanced Horizon can answer from a replica a ledger or two behind (observed on real testnet in Batch F:
+      // 6320831 -> 6320830). A small lag only ever hides newer operations, so it is tolerated; a larger regression
+      // (reset, wrong network, rolled-back node) is refused as before.
+      if (prev !== null && health.latestLedger < Number(prev) - LEDGER_LAG_TOLERANCE) {
         store.audit('system', 'LEDGER_REGRESSION', null, { previous: prev, now: health.latestLedger });
         return {
           status: 'cursor_reset',
@@ -175,7 +181,11 @@ export class Reconciler {
         this.crashAfterPage?.(pages);
         if (page.rawCount < this.pageSize) break;
       }
-      store.setCheckpoint(`latest-ledger:${config.network}`, String(health.latestLedger));
+      // high-water mark: a lagging replica must never ratchet the reference downwards
+      store.setCheckpoint(
+        `latest-ledger:${config.network}`,
+        String(Math.max(health.latestLedger, prev === null ? 0 : Number(prev))),
+      );
       return { status: 'ok', detail: `latest ledger ${health.latestLedger}`, pages, inserted };
     } catch (e) {
       if (e instanceof HorizonError) {
@@ -312,9 +322,12 @@ export class Reconciler {
     if (!rec || !intent || !match) return { ok: false, denial: 'NO_PROPOSAL' };
     if (rec.state !== 'PROPOSED') {
       // someone else got there first (concurrent approval) or the evidence moved and the proposal was revoked
-      const denial = ['AUTHORIZED', 'SUBMISSION_PENDING', 'FINAL_CONFIRMED'].includes(rec.state)
-        ? 'CONCURRENT_APPROVAL'
-        : 'STALE_APPROVAL';
+      const denial =
+        rec.state === 'FINAL_CONFIRMED'
+          ? 'ALREADY_RECOVERED'
+          : ['AUTHORIZED', 'SUBMISSION_PENDING'].includes(rec.state)
+            ? 'CONCURRENT_APPROVAL'
+            : 'STALE_APPROVAL';
       store.audit(actor, 'APPROVAL_DENIED', intentId, { denial, state: rec.state });
       return { ok: false, denial, detail: `recovery is now ${rec.state}` };
     }
