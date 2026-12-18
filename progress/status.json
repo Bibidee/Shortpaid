@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "project": "Shortpaid",
-  "status": "IN_PROGRESS",
-  "revision": "41752c5",
-  "updated_at_utc": "2026-12-18T21:55:00Z",
+  "status": "COMPLETE_PENDING_OWNER",
+  "revision": "caf8702fa8",
+  "updated_at_utc": "2026-12-18T22:05:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
-  "next_action": "Final clean-checkout verification, push to the dev branch, observe hosted CI. Owner actions pending: confirm rules, deployment, video, feedback, submission.",
+  "next_action": "Owner actions only: confirm official rules/cutoff, authorize deployment if wanted, record video, collect feedback, submit. No further permitted engineering work.",
   "blockers": [
     {
       "id": "owner-actions",
@@ -64,9 +64,12 @@
     },
     {
       "id": "clean-check-and-ci",
-      "status": "in_progress",
-      "evidence": [".github/workflows/ci.yml", "var/last-check.json"],
-      "note": "pnpm check passes locally; hosted CI not yet observed (not pushed at time of writing)."
+      "status": "passed",
+      "evidence": [
+        ".github/workflows/ci.yml",
+        "https://github.com/Bibidee/Shortpaid/actions/runs/50394727328"
+      ],
+      "note": "pnpm check passes locally and in a fresh clone; hosted GitHub Actions run 50394727328 on caf8702fa8: success (install --frozen-lockfile, pnpm check)."
     },
     {
       "id": "judge-walkthrough",
