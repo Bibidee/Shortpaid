@@ -159,6 +159,10 @@ async function main() {
       );
       const afterCrashRec = db().getRecovery(st.intentId);
       const afterCrashChain = (await payoutPayments()).length;
+      // the dead process still holds its execution lease: an immediate resume must be refused as BUSY, not taken over
+      steps.resume_before_lease_expiry = cli(['resume']);
+      log(`${st.id}: waiting for the 60 s execution lease of the killed process to expire`);
+      await sleep(62_000);
       // a brand-new process resumes from the persisted state
       steps.resume_1 = cli(['resume']);
       const rec1 = db().getRecovery(st.intentId);
