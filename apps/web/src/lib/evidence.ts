@@ -29,6 +29,20 @@ export interface Manifest {
   network: string;
   honesty: { provider: string; payout: string; verification: string };
   runs: ManifestRun[];
+  crash_runs: {
+    run_id: string;
+    code_commit: string;
+    all_pass: boolean;
+    total_payout_payments_on_chain: number;
+    cases: {
+      case: string;
+      crash_point: string;
+      state_after_crash: string | null;
+      final_state: string | null;
+      outbound_tx_hash: string | null;
+      expected_amount: string;
+    }[];
+  }[];
   mutation: { commit: string; mutants: number; caught: number; survived: number } | null;
 }
 

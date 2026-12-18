@@ -236,15 +236,84 @@ async function verifyRun(dir: string, id: string): Promise<void> {
   }
 }
 
+async function verifyCrash(dir: string, id: string): Promise<void> {
+  const sums = JSON.parse(readFileSync(join(dir, 'checksums.json'), 'utf8')) as {
+    files: { path: string; sha256: string }[];
+  };
+  const bad = sums.files.filter(
+    (f) => !existsSync(join(dir, f.path)) || sha(readFileSync(join(dir, f.path))) !== f.sha256,
+  ).length;
+  add(id, 'checksums', bad === 0, `${sums.files.length} files; ${bad} changed/missing`);
+  const run = JSON.parse(readFileSync(join(dir, 'crash.json'), 'utf8'));
+  const { receiving, payout, recipient } = run.accounts as Record<string, string>;
+  const feed = await horizon(`/accounts/${payout}/payments?order=asc&limit=200&include_failed=true`);
+  const outgoing =
+    feed !== 'unavailable' && feed.status === 200
+      ? (feed.json._embedded.records as any[]).filter((r) => r.type === 'payment' && r.from === payout)
+      : null;
+  for (const c of run.cases as any[]) {
+    const tag = `${c.case}(${c.crash_point})`;
+    const tx = await horizon(`/transactions/${c.customer_tx.hash}`);
+    if (tx === 'unavailable' || tx.status !== 200)
+      add(id, `${tag}:customer-tx`, 'unavailable', 'chain unreadable / reset');
+    else {
+      const ops = await horizon(`/transactions/${c.customer_tx.hash}/operations`);
+      const rec = ops !== 'unavailable' && ops.status === 200 ? (ops.json._embedded.records as any[]) : [];
+      const hit = rec.some(
+        (o) => o.type === 'payment' && o.to === receiving && stroops(o.amount) === stroops(c.expected_amount),
+      );
+      add(
+        id,
+        `${tag}:customer-tx`,
+        tx.json.successful === true && hit,
+        `ledger ${tx.json.ledger}, declared amount to receiving account: ${hit}`,
+      );
+    }
+    if (outgoing === null) {
+      add(id, `${tag}:payout-once`, 'unavailable', 'payout account unreadable');
+      continue;
+    }
+    const mine = outgoing.filter((r) => r.transaction_hash === c.outbound_tx_hash);
+    const ok =
+      c.final_state === 'FINAL_CONFIRMED' &&
+      mine.length === 1 &&
+      mine[0].to === recipient &&
+      stroops(mine[0].amount) === stroops(c.expected_amount);
+    add(
+      id,
+      `${tag}:payout-once`,
+      ok,
+      `exactly ${mine.length} on-chain payment(s) carry the confirmed hash ${String(c.outbound_tx_hash).slice(0, 12)}…, ${mine[0]?.amount} XLM`,
+    );
+  }
+  if (outgoing !== null)
+    add(
+      id,
+      'payout-account:total',
+      outgoing.length === (run.cases as any[]).length,
+      `payout account sent ${outgoing.length} payment(s) for ${(run.cases as any[]).length} obligations despite kills, resumes and re-approvals`,
+    );
+  add(
+    id,
+    'harness-verdict',
+    run.all_pass === true,
+    `the run's own all_pass flag: ${run.all_pass} (informational; the checks above are independent)`,
+  );
+}
+
 const root = 'evidence/runs';
 const runs = existsSync(root)
   ? readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory() && (!only || d === only))
   : [];
-if (runs.length === 0) {
+if (runs.length === 0 && !existsSync('evidence/crash')) {
   console.error('no evidence runs found');
   process.exit(1);
 }
 for (const r of runs) await verifyRun(join(root, r), r);
+const crashRoot = 'evidence/crash';
+if (!only && existsSync(crashRoot))
+  for (const r of readdirSync(crashRoot).filter((d) => statSync(join(crashRoot, d)).isDirectory()))
+    await verifyCrash(join(crashRoot, r), r);
 
 const w = Math.max(...checks.map((c) => c.id.length));
 console.log(

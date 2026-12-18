@@ -1,0 +1,263 @@
+[
+  {
+    "id": 1,
+    "at": "2026-12-18T21:35:56.721Z",
+    "actor": "system",
+    "event": "FLAGGED",
+    "intentId": "ext-1cbcb9461e",
+    "details": {
+      "evidenceDigest": "26b3bb0fba493efde9b9614d0f66daeb0e1b8c476cf385908d4b7a542a67917e",
+      "operationIds": [
+        "27149398811115521"
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "at": "2026-12-18T21:35:56.722Z",
+    "actor": "system",
+    "event": "FLAGGED",
+    "intentId": "ext-87f1074b58",
+    "details": {
+      "evidenceDigest": "6d019cd8c8d8238b0aaada9e41d58d9cdb1bf63b161fd6b162795b7d8f84dee0",
+      "operationIds": [
+        "27149403106058241"
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "at": "2026-12-18T21:35:56.722Z",
+    "actor": "system",
+    "event": "FLAGGED",
+    "intentId": "ext-13fcfdb884",
+    "details": {
+      "evidenceDigest": "29be79444920098656f5adb20a35532553b0d983d20df0baf19aa3257a25df1b",
+      "operationIds": [
+        "27149407401033729"
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "at": "2026-12-18T21:35:57.449Z",
+    "actor": "system",
+    "event": "PROPOSED",
+    "intentId": "ext-1cbcb9461e",
+    "details": {
+      "decisionVersion": 1,
+      "operationId": "27149398811115521"
+    }
+  },
+  {
+    "id": 5,
+    "at": "2026-12-18T21:35:58.396Z",
+    "actor": "operator",
+    "event": "APPROVED",
+    "intentId": "ext-1cbcb9461e",
+    "details": {
+      "decisionVersion": 1
+    }
+  },
+  {
+    "id": 6,
+    "at": "2026-12-18T21:35:58.406Z",
+    "actor": "system",
+    "event": "PROVIDER_CLAIMED",
+    "intentId": "ext-1cbcb9461e",
+    "details": {
+      "idempotent": false
+    }
+  },
+  {
+    "id": 7,
+    "at": "2026-12-18T21:37:01.598Z",
+    "actor": "system",
+    "event": "ENVELOPE_STORED",
+    "intentId": "ext-1cbcb9461e",
+    "details": {
+      "txHash": "c08484067821b567bff7b801e9b43aefd082b78de9a7b1ddbe55fbe940c5b88a",
+      "validUntil": "2026-12-18T21:47:01.000Z"
+    }
+  },
+  {
+    "id": 8,
+    "at": "2026-12-18T21:37:06.120Z",
+    "actor": "system",
+    "event": "FINAL_CONFIRMED",
+    "intentId": "ext-1cbcb9461e",
+    "details": {
+      "ledger": 6321234,
+      "txHash": "c08484067821b567bff7b801e9b43aefd082b78de9a7b1ddbe55fbe940c5b88a"
+    }
+  },
+  {
+    "id": 9,
+    "at": "2026-12-18T21:37:06.130Z",
+    "actor": "system",
+    "event": "PROVIDER_COMPLETED",
+    "intentId": "ext-1cbcb9461e",
+    "details": {
+      "txHash": "c08484067821b567bff7b801e9b43aefd082b78de9a7b1ddbe55fbe940c5b88a"
+    }
+  },
+  {
+    "id": 10,
+    "at": "2026-12-18T21:37:07.002Z",
+    "actor": "operator",
+    "event": "APPROVAL_DENIED",
+    "intentId": "ext-1cbcb9461e",
+    "details": {
+      "denial": "ALREADY_RECOVERED",
+      "state": "FINAL_CONFIRMED"
+    }
+  },
+  {
+    "id": 11,
+    "at": "2026-12-18T21:37:08.622Z",
+    "actor": "system",
+    "event": "PROPOSED",
+    "intentId": "ext-87f1074b58",
+    "details": {
+      "decisionVersion": 1,
+      "operationId": "27149403106058241"
+    }
+  },
+  {
+    "id": 12,
+    "at": "2026-12-18T21:37:09.497Z",
+    "actor": "operator",
+    "event": "APPROVED",
+    "intentId": "ext-87f1074b58",
+    "details": {
+      "decisionVersion": 1
+    }
+  },
+  {
+    "id": 13,
+    "at": "2026-12-18T21:37:09.505Z",
+    "actor": "system",
+    "event": "PROVIDER_CLAIMED",
+    "intentId": "ext-87f1074b58",
+    "details": {
+      "idempotent": false
+    }
+  },
+  {
+    "id": 14,
+    "at": "2026-12-18T21:37:09.646Z",
+    "actor": "system",
+    "event": "ENVELOPE_STORED",
+    "intentId": "ext-87f1074b58",
+    "details": {
+      "txHash": "db99ef29ec0812c3a9092f3dc0df93521adb28ac5e5d3383cd00726fcabe9207",
+      "validUntil": "2026-12-18T21:47:09.000Z"
+    }
+  },
+  {
+    "id": 15,
+    "at": "2026-12-18T21:38:15.905Z",
+    "actor": "system",
+    "event": "FINAL_CONFIRMED",
+    "intentId": "ext-87f1074b58",
+    "details": {
+      "ledger": 6321248,
+      "txHash": "db99ef29ec0812c3a9092f3dc0df93521adb28ac5e5d3383cd00726fcabe9207"
+    }
+  },
+  {
+    "id": 16,
+    "at": "2026-12-18T21:38:15.913Z",
+    "actor": "system",
+    "event": "PROVIDER_COMPLETED",
+    "intentId": "ext-87f1074b58",
+    "details": {
+      "txHash": "db99ef29ec0812c3a9092f3dc0df93521adb28ac5e5d3383cd00726fcabe9207"
+    }
+  },
+  {
+    "id": 17,
+    "at": "2026-12-18T21:38:16.826Z",
+    "actor": "operator",
+    "event": "APPROVAL_DENIED",
+    "intentId": "ext-87f1074b58",
+    "details": {
+      "denial": "ALREADY_RECOVERED",
+      "state": "FINAL_CONFIRMED"
+    }
+  },
+  {
+    "id": 18,
+    "at": "2026-12-18T21:38:18.378Z",
+    "actor": "system",
+    "event": "PROPOSED",
+    "intentId": "ext-13fcfdb884",
+    "details": {
+      "decisionVersion": 1,
+      "operationId": "27149407401033729"
+    }
+  },
+  {
+    "id": 19,
+    "at": "2026-12-18T21:38:19.238Z",
+    "actor": "operator",
+    "event": "APPROVED",
+    "intentId": "ext-13fcfdb884",
+    "details": {
+      "decisionVersion": 1
+    }
+  },
+  {
+    "id": 20,
+    "at": "2026-12-18T21:38:19.246Z",
+    "actor": "system",
+    "event": "PROVIDER_CLAIMED",
+    "intentId": "ext-13fcfdb884",
+    "details": {
+      "idempotent": false
+    }
+  },
+  {
+    "id": 21,
+    "at": "2026-12-18T21:38:19.390Z",
+    "actor": "system",
+    "event": "ENVELOPE_STORED",
+    "intentId": "ext-13fcfdb884",
+    "details": {
+      "txHash": "4e939a3038b6799137e9c7208de588b8a49e7d2ab5a52490ce1a82904b93c977",
+      "validUntil": "2026-12-18T21:48:19.000Z"
+    }
+  },
+  {
+    "id": 22,
+    "at": "2026-12-18T21:39:24.120Z",
+    "actor": "system",
+    "event": "FINAL_CONFIRMED",
+    "intentId": "ext-13fcfdb884",
+    "details": {
+      "ledger": 6321249,
+      "txHash": "4e939a3038b6799137e9c7208de588b8a49e7d2ab5a52490ce1a82904b93c977"
+    }
+  },
+  {
+    "id": 23,
+    "at": "2026-12-18T21:39:24.129Z",
+    "actor": "system",
+    "event": "PROVIDER_COMPLETED",
+    "intentId": "ext-13fcfdb884",
+    "details": {
+      "txHash": "4e939a3038b6799137e9c7208de588b8a49e7d2ab5a52490ce1a82904b93c977"
+    }
+  },
+  {
+    "id": 24,
+    "at": "2026-12-18T21:39:25.024Z",
+    "actor": "operator",
+    "event": "APPROVAL_DENIED",
+    "intentId": "ext-13fcfdb884",
+    "details": {
+      "denial": "ALREADY_RECOVERED",
+      "state": "FINAL_CONFIRMED"
+    }
+  }
+]

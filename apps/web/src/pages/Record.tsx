@@ -55,6 +55,46 @@ export function Record() {
           </table>
         </Scroll>
       )}
+      {m.data && m.data.crash_runs.length > 0 && (
+        <Section title="Crash and restart on the real testnet" badge={<Badge kind="fixture" />}>
+          <p className="note">
+            The real command-line tool was killed at a chosen point inside a recovery; a new process resumed
+            it from the saved database. The public ledger must still show exactly one payout per obligation.
+            (A new process must wait for the dead one&apos;s 60 s execution lease to expire: an immediate
+            resume is refused as BUSY.)
+          </p>
+          {m.data.crash_runs.map((r) => (
+            <div key={r.run_id}>
+              <p>
+                Run <span className="mono">{r.run_id}</span>: {r.total_payout_payments_on_chain} payout
+                payment(s) on chain for {r.cases.length} obligations.
+              </p>
+              <Scroll label="Crash and restart cases">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Killed at</th>
+                      <th>State after the kill</th>
+                      <th>After resume</th>
+                      <th>The one payout</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {r.cases.map((c) => (
+                      <tr key={c.case}>
+                        <td className="mono">{c.crash_point}</td>
+                        <td>{c.state_after_crash}</td>
+                        <td>{c.final_state}</td>
+                        <td>{c.outbound_tx_hash ? <Hash h={c.outbound_tx_hash} /> : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Scroll>
+            </div>
+          ))}
+        </Section>
+      )}
     </>
   );
 }

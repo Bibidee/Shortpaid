@@ -89,6 +89,39 @@ const manifestRuns = runs.map((id) => {
   };
 });
 
+const crashRoot = join(SRC, 'crash');
+const crashRuns = existsSync(crashRoot)
+  ? readdirSync(crashRoot)
+      .filter((d) => statSync(join(crashRoot, d)).isDirectory())
+      .sort()
+      .map((id) => {
+        const dir = join(crashRoot, id);
+        for (const p of list(dir)) {
+          const t = readFileSync(join(dir, p), 'utf8');
+          if (SECRET_SEED.test(t) || FORBIDDEN.some((r) => r.test(t))) {
+            console.error(`REFUSING to export: secret-shaped content in ${join(dir, p)}`);
+            process.exit(1);
+          }
+        }
+        const c = JSON.parse(readFileSync(join(dir, 'crash.json'), 'utf8'));
+        return {
+          run_id: id,
+          code_commit: c.commit as string,
+          working_tree_dirty: c.working_tree_dirty as boolean,
+          all_pass: c.all_pass as boolean,
+          total_payout_payments_on_chain: c.total_payout_payments_on_chain as number,
+          cases: (c.cases as Record<string, string>[]).map((x) => ({
+            case: x.case,
+            crash_point: x.crash_point,
+            state_after_crash: x.state_after_crash,
+            final_state: x.final_state,
+            outbound_tx_hash: x.outbound_tx_hash,
+            expected_amount: x.expected_amount,
+          })),
+        };
+      })
+  : [];
+
 const mutationPath = join(SRC, 'mutation', 'results.json');
 const mutation = existsSync(mutationPath) ? JSON.parse(readFileSync(mutationPath, 'utf8')) : null;
 
@@ -103,6 +136,7 @@ const manifest = {
       'Run `pnpm evidence:verify` (independent of the matcher) to re-read the declared transactions from Horizon.',
   },
   runs: manifestRuns,
+  crash_runs: crashRuns,
   mutation: mutation && {
     commit: mutation.commit,
     mutants: mutation.mutants.length,
@@ -115,6 +149,7 @@ writeFileSync(join(SRC, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\
 rmSync(DEST, { recursive: true, force: true });
 mkdirSync(DEST, { recursive: true });
 cpSync(join(SRC, 'runs'), join(DEST, 'runs'), { recursive: true });
+if (existsSync(crashRoot)) cpSync(crashRoot, join(DEST, 'crash'), { recursive: true });
 if (existsSync(join(SRC, 'mutation')))
   cpSync(join(SRC, 'mutation'), join(DEST, 'mutation'), { recursive: true });
 cpSync(join(SRC, 'manifest.json'), join(DEST, 'manifest.json'));
