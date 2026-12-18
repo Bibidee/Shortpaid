@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Scroll, Badge, Hash, Section, Status, useAsync } from '../components.tsx';
 import { loadManifest, loadRun, type CaseRecord, type RunJson } from '../lib/evidence.ts';
+import { Sandbox } from './Sandbox.tsx';
 import { amountText, loadReplay, providerAt, replayAt, type Replay } from '../lib/replay.ts';
 
 const EXPLAIN: Record<string, string> = {
@@ -307,6 +308,7 @@ function RecoveryStep({ c, run }: { c: CaseRecord; run: RunJson }) {
               {String(c.replay.secondPropose.created ?? c.replay.secondPropose.error)}).
             </p>
           )}
+          <Sandbox txHash={rec.outbound_tx_hash} intentId={c.intent_id} />
           <p className="note">
             Why: one database row per ledger operation (unique), a compare-and-set approval, a fenced
             execution lease, a signed transaction stored before it is sent, and a provider-side claim. Source

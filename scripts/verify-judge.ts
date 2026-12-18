@@ -178,6 +178,18 @@ try {
       /FINAL_CONFIRMED/.test(await page.locator('main').innerText()),
     'step 4 text',
   );
+  // replay sandbox: exactly one approval can win, the others are refused
+  await page.click('button:has-text("Operator A approves")');
+  await page.click('button:has-text("Operator B approves")');
+  await page.click('button:has-text("Execute again")');
+  const slog = await page.locator('ol[aria-live="polite"]').innerText();
+  rec(
+    'sandbox: A approves once, B is denied ALREADY_RECOVERED, execute returns the same hash',
+    /Operator A: APPROVED/.test(slog) &&
+      /Operator B: DENIED, ALREADY_RECOVERED/.test(slog) &&
+      /SAME transaction/.test(slog),
+    slog.replace(/\s+/g, ' ').slice(0, 200),
+  );
   // adverse case must never show a recovery
   const adverse = run.cases.find((c) => c.kind === 'adverse_memo' || c.kind === 'adverse_amount');
   if (adverse) {
