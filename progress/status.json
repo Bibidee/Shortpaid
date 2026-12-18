@@ -16,9 +16,7 @@
     {
       "id": "rules-and-cloud-preflight",
       "status": "passed",
-      "evidence": [
-        "docs/progress.md#rules-preflight-rules-and-cloud-preflight"
-      ],
+      "evidence": ["docs/progress.md#rules-preflight-rules-and-cloud-preflight"],
       "note": "Network, toolchain and Horizon/Friendbot verified. Official DoraHacks rules page not retrievable (HTTP 405): cutoff and rubric remain provisional; human must confirm."
     },
     {
@@ -37,29 +35,19 @@
     {
       "id": "real-testnet-receipt-and-controlled-failure",
       "status": "passed",
-      "evidence": [
-        "docs/gate.md",
-        "evidence/manifest.json",
-        "evidence/runs/"
-      ],
+      "evidence": ["docs/gate.md", "evidence/manifest.json", "evidence/runs/"],
       "note": "Real testnet payments, controlled callback omission, flagged after grace; hashes independently re-read."
     },
     {
       "id": "independent-verifier-and-matching",
       "status": "passed",
-      "evidence": [
-        "scripts/evidence-verify.ts",
-        "docs/results.md"
-      ],
+      "evidence": ["scripts/evidence-verify.ts", "docs/results.md"],
       "note": "Verifier imports no product code; 99 checks pass live, tampering detected, offline mode refuses a live claim."
     },
     {
       "id": "authorized-single-recovery",
       "status": "passed",
-      "evidence": [
-        "evidence/runs/",
-        "evidence/crash/crash-20261218T213449Z/crash.json"
-      ],
+      "evidence": ["evidence/runs/", "evidence/crash/crash-20261218T213449Z/crash.json"],
       "note": "Exactly one confirmed payout per approved obligation across 7 counted live recoveries + 3 live crash recoveries; 0 duplicates."
     },
     {
@@ -77,38 +65,25 @@
     {
       "id": "clean-check-and-ci",
       "status": "in_progress",
-      "evidence": [
-        ".github/workflows/ci.yml",
-        "var/last-check.json"
-      ],
+      "evidence": [".github/workflows/ci.yml", "var/last-check.json"],
       "note": "pnpm check passes locally; hosted CI not yet observed (not pushed at time of writing)."
     },
     {
       "id": "judge-walkthrough",
       "status": "passed",
-      "evidence": [
-        "scripts/verify-judge.ts",
-        "docs/judge.md"
-      ],
+      "evidence": ["scripts/verify-judge.ts", "docs/judge.md"],
       "note": "pnpm verify:judge: 30 checks in Chromium incl. live Horizon verify, 360px, keyboard, axe, CSP, read-only. Not deployed: local preview only."
     },
     {
       "id": "submission-proof-package",
       "status": "in_progress",
-      "evidence": [
-        "docs/submission.md",
-        "README.md",
-        "docs/limitations.md"
-      ],
+      "evidence": ["docs/submission.md", "README.md", "docs/limitations.md"],
       "note": "Draft complete; video not recorded; owner must confirm rules, record video, collect feedback, submit."
     },
     {
       "id": "optional-authorized-deployment",
       "status": "blocked",
-      "evidence": [
-        "docs/hosting.md",
-        "apps/web/wrangler.jsonc"
-      ],
+      "evidence": ["docs/hosting.md", "apps/web/wrangler.jsonc"],
       "note": "Prepared, not deployed: no deployment authorization given."
     }
   ]
