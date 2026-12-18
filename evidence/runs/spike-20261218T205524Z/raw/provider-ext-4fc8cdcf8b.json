@@ -1,0 +1,50 @@
+{
+  "id": "ext-4fc8cdcf8b",
+  "external_id": "ext-4fc8cdcf8b",
+  "state": "completed",
+  "version": 3,
+  "network": "testnet",
+  "destination": "GBUVRHZRUC3RDOMWT2ZRYLKAE5TMB6JQDDCL74YCKB6XSWTK75VRZNQ6",
+  "memo": {
+    "type": "text",
+    "value": "sp-51daee7da2"
+  },
+  "asset": {
+    "type": "native"
+  },
+  "amount": "1.0000000",
+  "recipient_test_account": "GA5IPHOP3NW6RRX4W5OZS6PUQOSBCPENMRXKW2OVLGGW3IBXP5WESLOO",
+  "created_at": "2026-12-18T20:55:46.981Z",
+  "expiry_at": "2026-12-18T21:55:46.981Z",
+  "claim_key": null,
+  "payout_tx_hash": null,
+  "callbacks": [
+    {
+      "operation_id": "27147367291588609",
+      "status": "delivered",
+      "attempts": 1,
+      "observed_at": "2026-12-18T20:55:51.103Z",
+      "last_attempt_at": "2026-12-18T20:55:51.105Z"
+    }
+  ],
+  "history": [
+    {
+      "version": 1,
+      "state": "pending_sender",
+      "at": "2026-12-18T20:55:46.981Z",
+      "note": "intent created"
+    },
+    {
+      "version": 2,
+      "state": "pending_receiver",
+      "at": "2026-12-18T20:55:51.105Z",
+      "note": "callback delivered"
+    },
+    {
+      "version": 3,
+      "state": "completed",
+      "at": "2026-12-18T20:55:55.094Z",
+      "note": "provider payout simulated (off-chain)"
+    }
+  ]
+}

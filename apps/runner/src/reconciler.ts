@@ -311,8 +311,12 @@ export class Reconciler {
     const match = store.getMatch(intentId);
     if (!rec || !intent || !match) return { ok: false, denial: 'NO_PROPOSAL' };
     if (rec.state !== 'PROPOSED') {
-      store.audit(actor, 'APPROVAL_DENIED', intentId, { denial: 'STALE_APPROVAL', state: rec.state });
-      return { ok: false, denial: 'STALE_APPROVAL', detail: `recovery is now ${rec.state}` };
+      // someone else got there first (concurrent approval) or the evidence moved and the proposal was revoked
+      const denial = ['AUTHORIZED', 'SUBMISSION_PENDING', 'FINAL_CONFIRMED'].includes(rec.state)
+        ? 'CONCURRENT_APPROVAL'
+        : 'STALE_APPROVAL';
+      store.audit(actor, 'APPROVAL_DENIED', intentId, { denial, state: rec.state });
+      return { ok: false, denial, detail: `recovery is now ${rec.state}` };
     }
     const proposal = JSON.parse(rec.proposalPayload) as {
       evidenceDigest: string | null;

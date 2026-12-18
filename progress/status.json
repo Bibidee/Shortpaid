@@ -3,9 +3,9 @@
   "project": "Shortpaid",
   "status": "IN_PROGRESS",
   "revision": "41752c5",
-  "updated_at_utc": "2026-12-18T20:35:00Z",
+  "updated_at_utc": "2026-12-18T21:05:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
-  "next_action": "Slice 1: implement packages/core against frozen tests/fixtures/cases.ts.",
+  "next_action": "Run frozen Batch F from a clean tree, then mutation tests, code freeze, Batch H, web proof UI, CI, docs.",
   "blockers": [],
   "checks": [
     {
@@ -18,17 +18,19 @@
       "id": "frozen-baseline",
       "status": "in_progress",
       "evidence": ["docs/validation.md", "tests/fixtures/cases.ts", "docs/validation.lock"],
-      "note": "Protocol and 40 matcher cases frozen; baseline measurement not yet run."
+      "note": "Protocol and 40 matcher cases frozen; offline suites pass (131 tests). Live Batch F/H not yet run."
     },
     {
       "id": "real-testnet-receipt-and-controlled-failure",
-      "status": "pending",
-      "evidence": []
+      "status": "in_progress",
+      "evidence": ["docs/gate.md", "evidence/runs/spike-20261218T205524Z/run.json"],
+      "note": "Exploratory spike on real testnet: GO. Not counted toward frozen results."
     },
     {
       "id": "independent-verifier-and-matching",
-      "status": "pending",
-      "evidence": []
+      "status": "in_progress",
+      "evidence": ["scripts/evidence-verify.ts"],
+      "note": "Verifier written (no matcher import); passes on spike evidence, detects tampering, offline mode refuses live claim. Needs a manifest/export and re-run on frozen batches."
     },
     {
       "id": "authorized-single-recovery",

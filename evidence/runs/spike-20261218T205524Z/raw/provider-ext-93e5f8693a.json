@@ -1,0 +1,30 @@
+{
+  "id": "ext-93e5f8693a",
+  "external_id": "ext-93e5f8693a",
+  "state": "pending_sender",
+  "version": 1,
+  "network": "testnet",
+  "destination": "GBUVRHZRUC3RDOMWT2ZRYLKAE5TMB6JQDDCL74YCKB6XSWTK75VRZNQ6",
+  "memo": {
+    "type": "text",
+    "value": "sp-7b6c90cbe4"
+  },
+  "asset": {
+    "type": "native"
+  },
+  "amount": "0.5000000",
+  "recipient_test_account": "GA5IPHOP3NW6RRX4W5OZS6PUQOSBCPENMRXKW2OVLGGW3IBXP5WESLOO",
+  "created_at": "2026-12-18T20:55:46.991Z",
+  "expiry_at": "2026-12-18T21:55:46.991Z",
+  "claim_key": null,
+  "payout_tx_hash": null,
+  "callbacks": [],
+  "history": [
+    {
+      "version": 1,
+      "state": "pending_sender",
+      "at": "2026-12-18T20:55:46.992Z",
+      "note": "intent created"
+    }
+  ]
+}

@@ -15,18 +15,18 @@ Resume recipe: read `CLAUDE.md`, `kit/SHORTPAID_BUILD_SPEC.md`, `kit/EXECUTION_P
 
 ## Slices
 
-| #   | Slice                                                        | Status             |
-| --- | ------------------------------------------------------------ | ------------------ |
-| 0   | Bootstrap, frozen protocol `SP-VAL-1`                        | done (this commit) |
-| 1   | `core`: amounts, canonical memo, matcher, state machine      | pending            |
-| 2   | `store`: SQLite schema, constraints, CAS, outbox             | pending            |
-| 3   | `stellar` + `provider` + feasibility gate on real testnet    | pending            |
-| 4   | `runner`: scan / propose / approve / resume, fault injection | pending            |
-| 5   | Live batches F and H, baseline, evidence                     | pending            |
-| 6   | `evidence:export` / `evidence:verify`                        | pending            |
-| 7   | Web proof UI, `verify:judge`                                 | pending            |
-| 8   | Mutation tests, CI, docs, submission draft                   | pending            |
+| #   | Slice                                                        | Status                        |
+| --- | ------------------------------------------------------------ | ----------------------------- |
+| 0   | Bootstrap, frozen protocol `SP-VAL-1`                        | done                          |
+| 1   | `core`: amounts, canonical memo, matcher, state machine      | done                          |
+| 2   | `store`: SQLite schema, constraints, CAS, outbox             | done                          |
+| 3   | `stellar` + `provider` + feasibility gate on real testnet    | done (gate: GO, docs/gate.md) |
+| 4   | `runner`: scan / propose / approve / resume, fault injection | done                          |
+| 5   | Live batches F and H, baseline, evidence                     | pending                       |
+| 6   | `evidence:export` / `evidence:verify`                        | verifier done; export pending |
+| 7   | Web proof UI, `verify:judge`                                 | pending                       |
+| 8   | Mutation tests, CI, docs, submission draft                   | pending                       |
 
 ## Next action
 
-Implement slice 1 (`packages/core`) against `tests/fixtures/cases.ts` without editing the frozen cases.
+Run frozen Batch F from a clean tree; then mutation tests (R15), code freeze, Batch H, `evidence:export`, web proof UI, CI, docs. Last verified: 131 offline tests pass; spike evidence verifies live (15/15).

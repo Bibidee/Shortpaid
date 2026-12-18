@@ -1,0 +1,61 @@
+{
+  "schema": "shortpaid.checksums/1",
+  "run_id": "spike-20261218T205524Z",
+  "files": [
+    {
+      "path": "audit.json",
+      "sha256": "52a65b6e402451fbf84dd2a587ddb2d151ad4686006994e3a29508cdb82ad2b9",
+      "bytes": 2275
+    },
+    {
+      "path": "raw/payout-account-payments.json",
+      "sha256": "a563fca205bcdbcb424792c42c885fb8c01dd87bfbc21bfb0cac8f6e86325dab",
+      "bytes": 8945
+    },
+    {
+      "path": "raw/provider-ext-4fc8cdcf8b.json",
+      "sha256": "a6049348faa37bf9a894cb4be79b8d9e880394993d46e64e66c0c795c9eb93d2",
+      "bytes": 1239
+    },
+    {
+      "path": "raw/provider-ext-60e297bf0e.json",
+      "sha256": "75f8335154eaadd464eaf0e1534cf8f9896666ccdbfcbe5292686b7d31cb8edb",
+      "bytes": 1574
+    },
+    {
+      "path": "raw/provider-ext-93e5f8693a.json",
+      "sha256": "af553816d23e4a94acbed0aea669fce198d6b2a725d46da6b0fe60256da1b2d3",
+      "bytes": 737
+    },
+    {
+      "path": "raw/receiving-account-payments.json",
+      "sha256": "cf1009a08f033ca08896d83a529bca03b1da4144f185364216095d3a7eb70efe",
+      "bytes": 17885
+    },
+    {
+      "path": "raw/tx-3f2c7059a89dd44564fe3ca41fcc4b602fbd5067579080b388d7e8da664b700e.json",
+      "sha256": "cdba9e00f502794525eca097df496c0faeb0c07f7c6eb2fda9af51bae71086af",
+      "bytes": 2928
+    },
+    {
+      "path": "raw/tx-5198c8a9b737888b8846a594c4be600e956c91ddc69e24f705ef45a807e34f45.json",
+      "sha256": "5ce01fa54c9e01822f5102c65d4d1cb3e7924dfb4c5d2aea1332aad1b3068c40",
+      "bytes": 2808
+    },
+    {
+      "path": "raw/tx-991d0713f68ef965a933ddfe3e363051c25d83824bafbaa8429c293e2f99a12e.json",
+      "sha256": "fa94a52807b0a88932d1316edc8cf6d574b4ed5ffc2dd04ce465ffb1de01f1e6",
+      "bytes": 2926
+    },
+    {
+      "path": "raw/tx-aec3a683ddc9c377926ee9bd509b0468b69ca2150eef38958bb8d7bcc292b673.json",
+      "sha256": "7d3c59f55e453b57286d3f8bcb41cd0c838187585c15d71a7f4d90bd7c8f381f",
+      "bytes": 2790
+    },
+    {
+      "path": "run.json",
+      "sha256": "54459558fdd5384a58b4af71ff26dd11a954d4c010cb8a6c43d93ca960b10518",
+      "bytes": 29016
+    }
+  ]
+}

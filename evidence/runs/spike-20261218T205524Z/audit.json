@@ -1,0 +1,100 @@
+[
+  {
+    "id": 1,
+    "at": "2026-12-18T20:56:27.890Z",
+    "actor": "system",
+    "event": "FLAGGED",
+    "intentId": "ext-60e297bf0e",
+    "details": {
+      "evidenceDigest": "e43517ca45798c0c2e9c9b75650dea9e351be3c12b8acdb9c7eaaa85ad1802d9",
+      "operationIds": [
+        "27147371586523137"
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "at": "2026-12-18T20:57:37.198Z",
+    "actor": "system",
+    "event": "PROPOSED",
+    "intentId": "ext-60e297bf0e",
+    "details": {
+      "decisionVersion": 1,
+      "operationId": "27147371586523137"
+    }
+  },
+  {
+    "id": 3,
+    "at": "2026-12-18T20:57:37.447Z",
+    "actor": "operator-A",
+    "event": "APPROVED",
+    "intentId": "ext-60e297bf0e",
+    "details": {
+      "decisionVersion": 1
+    }
+  },
+  {
+    "id": 4,
+    "at": "2026-12-18T20:57:37.480Z",
+    "actor": "operator-B",
+    "event": "APPROVAL_DENIED",
+    "intentId": "ext-60e297bf0e",
+    "details": {
+      "denial": "STALE_APPROVAL",
+      "state": "AUTHORIZED"
+    }
+  },
+  {
+    "id": 5,
+    "at": "2026-12-18T20:57:37.487Z",
+    "actor": "system",
+    "event": "PROVIDER_CLAIMED",
+    "intentId": "ext-60e297bf0e",
+    "details": {
+      "idempotent": false
+    }
+  },
+  {
+    "id": 6,
+    "at": "2026-12-18T20:57:37.619Z",
+    "actor": "system",
+    "event": "ENVELOPE_STORED",
+    "intentId": "ext-60e297bf0e",
+    "details": {
+      "txHash": "5198c8a9b737888b8846a594c4be600e956c91ddc69e24f705ef45a807e34f45",
+      "validUntil": "2026-12-18T21:07:37.000Z"
+    }
+  },
+  {
+    "id": 7,
+    "at": "2026-12-18T20:57:40.909Z",
+    "actor": "system",
+    "event": "FINAL_CONFIRMED",
+    "intentId": "ext-60e297bf0e",
+    "details": {
+      "ledger": 6320761,
+      "txHash": "5198c8a9b737888b8846a594c4be600e956c91ddc69e24f705ef45a807e34f45"
+    }
+  },
+  {
+    "id": 8,
+    "at": "2026-12-18T20:57:40.916Z",
+    "actor": "system",
+    "event": "PROVIDER_COMPLETED",
+    "intentId": "ext-60e297bf0e",
+    "details": {
+      "txHash": "5198c8a9b737888b8846a594c4be600e956c91ddc69e24f705ef45a807e34f45"
+    }
+  },
+  {
+    "id": 9,
+    "at": "2026-12-18T20:57:40.917Z",
+    "actor": "operator-A",
+    "event": "APPROVAL_DENIED",
+    "intentId": "ext-60e297bf0e",
+    "details": {
+      "denial": "CONCURRENT_APPROVAL",
+      "state": "FINAL_CONFIRMED"
+    }
+  }
+]
