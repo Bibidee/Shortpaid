@@ -66,8 +66,7 @@ export function Verify() {
           <label htmlFor="tx">Transaction hash (64 hex characters)</label>
           <input
             id="tx"
-            className="mono"
-            style={{ width: '100%' }}
+            className="mono wide"
             value={hash}
             onChange={(e) => setHash(e.target.value)}
             spellCheck={false}

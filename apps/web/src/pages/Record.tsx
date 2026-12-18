@@ -118,6 +118,21 @@ export function RecordRun() {
             counted: {String(run.data.counted)}, grace {run.data.parameters.grace_s} s, observation window{' '}
             {run.data.parameters.window_s} s.
           </p>
+          <p>
+            Downloads (redacted, checksummed):{' '}
+            <a href={`${import.meta.env.BASE_URL}evidence/runs/${runId}/run.json`} download>
+              run.json
+            </a>
+            {', '}
+            <a href={`${import.meta.env.BASE_URL}evidence/runs/${runId}/audit.json`} download>
+              audit.json
+            </a>
+            {', '}
+            <a href={`${import.meta.env.BASE_URL}evidence/runs/${runId}/checksums.json`} download>
+              checksums.json
+            </a>
+            . Verify them with <span className="mono">pnpm evidence:verify --run {runId}</span>.
+          </p>
           <Section title="Cases">
             <Scroll label="Cases table">
               <table>

@@ -259,3 +259,6 @@ input[type='range'] {
     scroll-behavior: smooth;
   }
 }
+.wide {
+  width: 100%;
+}

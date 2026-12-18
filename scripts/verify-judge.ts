@@ -12,7 +12,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, type Page } from 'playwright';
+import { chromium, type BrowserContext, type Page } from 'playwright';
 
 const PORT = 4179;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -100,6 +100,17 @@ async function up() {
   return false;
 }
 
+const csp =
+  /Content-Security-Policy:\s*(.+)/.exec(readFileSync('apps/web/public/_headers', 'utf8'))?.[1]?.trim() ?? '';
+if (!csp) throw new Error('no Content-Security-Policy found in apps/web/public/_headers');
+// vite preview does not apply _headers, so apply the same CSP to every response from the site: any violation (inline
+// style, external script, a request to a host not allow-listed) shows up as a console error and fails the run.
+const applyCsp = async (c: BrowserContext) =>
+  c.route(`${BASE}/**`, async (route) => {
+    const resp = await route.fetch();
+    await route.fulfill({ response: resp, headers: { ...resp.headers(), 'content-security-policy': csp } });
+  });
+
 const browser = await chromium.launch();
 const nonGet: string[] = [];
 const consoleErrors: string[] = [];
@@ -123,6 +134,7 @@ try {
     });
     p.on('pageerror', (e) => consoleErrors.push(String(e)));
   };
+  await applyCsp(ctx);
   const page = await ctx.newPage();
   watch(page);
 
@@ -270,6 +282,7 @@ try {
 
   // mobile 360 px + axe on every route
   const mobile = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  await applyCsp(mobile);
   const mp = await mobile.newPage();
   watch(mp);
   const routes = [
