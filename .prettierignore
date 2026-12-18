@@ -1,0 +1,10 @@
+node_modules
+dist
+pnpm-lock.yaml
+evidence
+kit
+var
+docs/validation.lock
+tests/fixtures/cases.ts
+apps/web/public
+playwright-report

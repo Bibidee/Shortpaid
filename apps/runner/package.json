@@ -1,0 +1,13 @@
+{
+  "name": "@shortpaid/runner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@shortpaid/core": "workspace:*",
+    "@shortpaid/store": "workspace:*",
+    "@shortpaid/stellar": "workspace:*",
+    "@shortpaid/provider": "workspace:*",
+    "zod": "^4.0.0"
+  }
+}

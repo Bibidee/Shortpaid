@@ -1,0 +1,47 @@
+{
+  "name": "shortpaid",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Independent ledger-to-provider reconciliation and authorized single recovery for Stellar payment operators (testnet).",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "check": "node --disable-warning=ExperimentalWarning scripts/check.ts",
+    "typecheck": "tsc -p tsconfig.json && pnpm --filter @shortpaid/web typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "build": "pnpm --filter @shortpaid/web build",
+    "dev": "node --disable-warning=ExperimentalWarning apps/runner/src/cli.ts serve",
+    "db:migrate": "node --disable-warning=ExperimentalWarning apps/runner/src/cli.ts migrate",
+    "demo:seed": "node --disable-warning=ExperimentalWarning scripts/demo-seed.ts",
+    "demo:testnet": "node --disable-warning=ExperimentalWarning scripts/demo-testnet.ts",
+    "evidence:export": "node --disable-warning=ExperimentalWarning scripts/evidence-export.ts",
+    "evidence:verify": "node --disable-warning=ExperimentalWarning scripts/evidence-verify.ts",
+    "verify:judge": "node --disable-warning=ExperimentalWarning scripts/verify-judge.ts",
+    "verify:testnet": "node --disable-warning=ExperimentalWarning scripts/verify-testnet.ts",
+    "test:e2e": "node --disable-warning=ExperimentalWarning scripts/verify-judge.ts",
+    "shortpaid": "node --disable-warning=ExperimentalWarning apps/runner/src/cli.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^22.0.0",
+    "eslint": "^9.0.0",
+    "playwright": "1.63.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^3.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
