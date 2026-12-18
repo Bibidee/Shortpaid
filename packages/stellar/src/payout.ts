@@ -96,3 +96,40 @@ export async function submitEnvelope(h: HorizonClient, xdr: string): Promise<Sub
     return { status: 'unknown', reason: (e as Error).message };
   }
 }
+
+export interface MultiPaymentSpec {
+  secret: string;
+  payments: { destination: string; amountStroops: bigint }[];
+  memoText: string;
+  currentSequence: string;
+  validForSeconds: number;
+  nowSeconds: number;
+  passphrase?: string;
+  fee?: string;
+}
+
+/**
+ * Test-traffic helper (customer side, used by demo scripts only): one signed transaction carrying several native
+ * payment operations that share the transaction's single memo.
+ */
+export function buildMultiPayment(p: MultiPaymentSpec): BuiltPayout {
+  const kp = Keypair.fromSecret(p.secret);
+  const maxTime = p.nowSeconds + p.validForSeconds;
+  const b = new TransactionBuilder(new Account(kp.publicKey(), p.currentSequence), {
+    fee: p.fee ?? String(Number(BASE_FEE) * 10 * p.payments.length),
+    networkPassphrase: p.passphrase ?? TESTNET_PASSPHRASE,
+    timebounds: { minTime: 0, maxTime },
+  });
+  for (const pay of p.payments)
+    b.addOperation(
+      Operation.payment({
+        destination: pay.destination,
+        asset: Asset.native(),
+        amount: formatStroops(pay.amountStroops),
+      }),
+    );
+  const tx = b.addMemo(Memo.text(p.memoText)).build();
+  tx.sign(kp);
+  const xdr = tx.toXDR();
+  return { xdr, txHash: toHex(tx.hash()), envelopeHash: sha256Hex(xdr), maxTime, sequence: tx.sequence };
+}
