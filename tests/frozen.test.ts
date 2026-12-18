@@ -13,7 +13,10 @@ describe('frozen validation protocol', () => {
     const actual = createHash('sha256')
       .update(readFileSync(new URL('./fixtures/cases.ts', import.meta.url)))
       .digest('hex');
-    expect(actual, 'Frozen cases changed: add a dated Change-log row to docs/validation.md, then refresh docs/validation.lock').toBe(expected);
+    expect(
+      actual,
+      'Frozen cases changed: add a dated Change-log row to docs/validation.md, then refresh docs/validation.lock',
+    ).toBe(expected);
   });
 
   it('the change log exists and names the frozen protocol id', () => {

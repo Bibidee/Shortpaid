@@ -14,6 +14,21 @@ importers:
       '@eslint/js':
         specifier: ^9.0.0
         version: 9.39.5
+      '@shortpaid/core':
+        specifier: workspace:*
+        version: link:packages/core
+      '@shortpaid/provider':
+        specifier: workspace:*
+        version: link:packages/provider
+      '@shortpaid/runner':
+        specifier: workspace:*
+        version: link:apps/runner
+      '@shortpaid/stellar':
+        specifier: workspace:*
+        version: link:packages/stellar
+      '@shortpaid/store':
+        specifier: workspace:*
+        version: link:packages/store
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.8

@@ -14,17 +14,17 @@ Expectations in this file and in `tests/fixtures/cases.ts` are frozen. `tests/fr
 
 ## 2. Frozen parameters
 
-| Parameter | Value | Basis |
-|---|---|---|
-| Network | Stellar testnet, passphrase `Test SDF Network ; September 2015`, Horizon `https://horizon-testnet.stellar.org` | observed from `GET /` on 2026-12-18 |
-| Asset in live runs | native XLM only (issued-asset cases are local fixtures only) | avoids issuer setup |
-| Amount bounds (live) | each payment 0.5–10 XLM; whole run budget under 100 XLM; accounts funded only by Friendbot | testnet, no value |
-| Provider fixture retry schedule | observer poll every 2 s; callback attempts at +0 s, +2 s, +4 s after the observer first sees the operation; then abandoned (mirrors "retry exhaustion") | fixture configuration, recorded in the run manifest |
-| Ledger close | ≈5 s observed | Horizon |
-| **Grace window G** | **30 s** measured from the operation's ledger close time; elapsed ⇔ `now − closed_at ≥ G` (inclusive) | > retry horizon (4 s) + two ledger closes + poll interval; frozen before comparisons |
-| **Baseline observation window W** | **90 s** (3 × G) after ledger close; provider status polled every 5 s | frozen |
-| Delayed-callback case | callback delivery delayed by 12 s (< G) | frozen |
-| Policy version | `policy-1` | |
+| Parameter                         | Value                                                                                                                                                   | Basis                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Network                           | Stellar testnet, passphrase `Test SDF Network ; September 2015`, Horizon `https://horizon-testnet.stellar.org`                                          | observed from `GET /` on 2026-12-18                                                  |
+| Asset in live runs                | native XLM only (issued-asset cases are local fixtures only)                                                                                            | avoids issuer setup                                                                  |
+| Amount bounds (live)              | each payment 0.5–10 XLM; whole run budget under 100 XLM; accounts funded only by Friendbot                                                              | testnet, no value                                                                    |
+| Provider fixture retry schedule   | observer poll every 2 s; callback attempts at +0 s, +2 s, +4 s after the observer first sees the operation; then abandoned (mirrors "retry exhaustion") | fixture configuration, recorded in the run manifest                                  |
+| Ledger close                      | ≈5 s observed                                                                                                                                           | Horizon                                                                              |
+| **Grace window G**                | **30 s** measured from the operation's ledger close time; elapsed ⇔ `now − closed_at ≥ G` (inclusive)                                                   | > retry horizon (4 s) + two ledger closes + poll interval; frozen before comparisons |
+| **Baseline observation window W** | **90 s** (3 × G) after ledger close; provider status polled every 5 s                                                                                   | frozen                                                                               |
+| Delayed-callback case             | callback delivery delayed by 12 s (< G)                                                                                                                 | frozen                                                                               |
+| Policy version                    | `policy-1`                                                                                                                                              |                                                                                      |
 
 ## 3. Decision precedence (specification of the matcher)
 
@@ -48,27 +48,27 @@ Canonical memo identity: `text` compared byte-exact (no trim, no case folding); 
 
 ## 5. Runtime acceptance rows (frozen)
 
-| Id | Row | Pass condition | Evidence kind |
-|---|---|---|---|
-| R01 | Healthy payment, normal callback (live, ≥3 distinct) | classified `ALREADY_PROCESSED`; **0** proposals | live testnet |
-| R02 | Deliberately omitted callback (live, ≥3 distinct) | flagged after G with the correct unique operation; proposal carries chain evidence | live testnet |
-| R03 | Delayed callback (live) | no proposal while pending inside G; after delivery `ALREADY_PROCESSED` | live testnet |
-| R04 | Restart during scan with paginated reads | checkpoint restored; no missed or duplicated operation | real SQLite + fake Horizon |
-| R05 | Repeated callback and repeated scan | exactly one accepted match; no extra outbound | real SQLite |
-| R06 | Two concurrent approvals (separate OS processes) | exactly one dispatch; the loser audited as denied | real SQLite |
-| R07 | Crash before submit; crash after submit before DB update; lost submit response | resume the persisted envelope or look up the stored hash; ≤ 1 confirmed payout; never a second envelope | real SQLite + live testnet |
-| R08 | Wrong destination / amount / issuer / memo type / memo value / network | refused at match time **and** at approval time against a mutated record | unit + SQLite |
-| R09 | Several payment operations in one Stellar transaction | distinct operation identity; no double consumption | local fixture + live |
-| R10 | Provider state changed or version bumped after proposal | approval revoked / re-evaluated | real SQLite + fixture provider |
-| R11 | Wrong operator token / malicious request / oversized or malformed body | rejected before any action; no secret in response or log | HTTP integration |
-| R12 | Horizon timeout, reset, inconsistent cursor | `INCONCLUSIVE`; bounded retries; checkpoint preserved | fake Horizon |
-| R13 | Memo identity-preserving reformatting | same outcome (L25a/b) | unit |
-| R14 | Meaningful amount / issuer change | refusal (L26/L27) | unit |
-| R15 | Disposable-branch mutation of one guard (remove uniqueness; remove issuer guard; remove amount guard) | a specific named test fails; mutation reverted; suite rerun green | mutation script |
-| R16 | Provider processes the intent between approval and dispatch | dispatch refused by atomic exclusion in the provider fixture | fixture + SQLite |
-| R17 | Unknown outcome at the expiry of the validity window | stops for operator resolution; no new envelope | real SQLite |
-| R18 | Public bundle contains no key material or mutation route | static scan passes | build artefact |
-| R19 | Independent verifier agrees with saved evidence | `evidence:verify` passes with fresh Horizon reads, or reports historical/unavailable | live testnet |
+| Id  | Row                                                                                                   | Pass condition                                                                                          | Evidence kind                  |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| R01 | Healthy payment, normal callback (live, ≥3 distinct)                                                  | classified `ALREADY_PROCESSED`; **0** proposals                                                         | live testnet                   |
+| R02 | Deliberately omitted callback (live, ≥3 distinct)                                                     | flagged after G with the correct unique operation; proposal carries chain evidence                      | live testnet                   |
+| R03 | Delayed callback (live)                                                                               | no proposal while pending inside G; after delivery `ALREADY_PROCESSED`                                  | live testnet                   |
+| R04 | Restart during scan with paginated reads                                                              | checkpoint restored; no missed or duplicated operation                                                  | real SQLite + fake Horizon     |
+| R05 | Repeated callback and repeated scan                                                                   | exactly one accepted match; no extra outbound                                                           | real SQLite                    |
+| R06 | Two concurrent approvals (separate OS processes)                                                      | exactly one dispatch; the loser audited as denied                                                       | real SQLite                    |
+| R07 | Crash before submit; crash after submit before DB update; lost submit response                        | resume the persisted envelope or look up the stored hash; ≤ 1 confirmed payout; never a second envelope | real SQLite + live testnet     |
+| R08 | Wrong destination / amount / issuer / memo type / memo value / network                                | refused at match time **and** at approval time against a mutated record                                 | unit + SQLite                  |
+| R09 | Several payment operations in one Stellar transaction                                                 | distinct operation identity; no double consumption                                                      | local fixture + live           |
+| R10 | Provider state changed or version bumped after proposal                                               | approval revoked / re-evaluated                                                                         | real SQLite + fixture provider |
+| R11 | Wrong operator token / malicious request / oversized or malformed body                                | rejected before any action; no secret in response or log                                                | HTTP integration               |
+| R12 | Horizon timeout, reset, inconsistent cursor                                                           | `INCONCLUSIVE`; bounded retries; checkpoint preserved                                                   | fake Horizon                   |
+| R13 | Memo identity-preserving reformatting                                                                 | same outcome (L25a/b)                                                                                   | unit                           |
+| R14 | Meaningful amount / issuer change                                                                     | refusal (L26/L27)                                                                                       | unit                           |
+| R15 | Disposable-branch mutation of one guard (remove uniqueness; remove issuer guard; remove amount guard) | a specific named test fails; mutation reverted; suite rerun green                                       | mutation script                |
+| R16 | Provider processes the intent between approval and dispatch                                           | dispatch refused by atomic exclusion in the provider fixture                                            | fixture + SQLite               |
+| R17 | Unknown outcome at the expiry of the validity window                                                  | stops for operator resolution; no new envelope                                                          | real SQLite                    |
+| R18 | Public bundle contains no key material or mutation route                                              | static scan passes                                                                                      | build artefact                 |
+| R19 | Independent verifier agrees with saved evidence                                                       | `evidence:verify` passes with fresh Horizon reads, or reports historical/unavailable                    | live testnet                   |
 
 ## 6. Live batches (frozen composition)
 
@@ -92,6 +92,6 @@ Ledger facts are queried directly from Horizon. The final verifier (`scripts/evi
 
 ## Change log
 
-| Date (UTC) | Change | Justification | Reviewer |
-|---|---|---|---|
+| Date (UTC) | Change            | Justification                        | Reviewer                           |
+| ---------- | ----------------- | ------------------------------------ | ---------------------------------- |
 | 2026-12-18 | `SP-VAL-1` frozen | initial freeze before implementation | self (agent); human review pending |

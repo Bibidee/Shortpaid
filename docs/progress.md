@@ -15,17 +15,17 @@ Resume recipe: read `CLAUDE.md`, `kit/SHORTPAID_BUILD_SPEC.md`, `kit/EXECUTION_P
 
 ## Slices
 
-| # | Slice | Status |
-|---|---|---|
-| 0 | Bootstrap, frozen protocol `SP-VAL-1` | done (this commit) |
-| 1 | `core`: amounts, canonical memo, matcher, state machine | pending |
-| 2 | `store`: SQLite schema, constraints, CAS, outbox | pending |
-| 3 | `stellar` + `provider` + feasibility gate on real testnet | pending |
-| 4 | `runner`: scan / propose / approve / resume, fault injection | pending |
-| 5 | Live batches F and H, baseline, evidence | pending |
-| 6 | `evidence:export` / `evidence:verify` | pending |
-| 7 | Web proof UI, `verify:judge` | pending |
-| 8 | Mutation tests, CI, docs, submission draft | pending |
+| #   | Slice                                                        | Status             |
+| --- | ------------------------------------------------------------ | ------------------ |
+| 0   | Bootstrap, frozen protocol `SP-VAL-1`                        | done (this commit) |
+| 1   | `core`: amounts, canonical memo, matcher, state machine      | pending            |
+| 2   | `store`: SQLite schema, constraints, CAS, outbox             | pending            |
+| 3   | `stellar` + `provider` + feasibility gate on real testnet    | pending            |
+| 4   | `runner`: scan / propose / approve / resume, fault injection | pending            |
+| 5   | Live batches F and H, baseline, evidence                     | pending            |
+| 6   | `evidence:export` / `evidence:verify`                        | pending            |
+| 7   | Web proof UI, `verify:judge`                                 | pending            |
+| 8   | Mutation tests, CI, docs, submission draft                   | pending            |
 
 ## Next action
 

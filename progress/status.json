@@ -11,19 +11,13 @@
     {
       "id": "rules-and-cloud-preflight",
       "status": "passed",
-      "evidence": [
-        "docs/progress.md#rules-preflight-rules-and-cloud-preflight"
-      ],
+      "evidence": ["docs/progress.md#rules-preflight-rules-and-cloud-preflight"],
       "note": "Network, toolchain and Horizon/Friendbot verified. Official DoraHacks rules page not retrievable (HTTP 405): cutoff and rubric remain provisional; human must confirm."
     },
     {
       "id": "frozen-baseline",
       "status": "in_progress",
-      "evidence": [
-        "docs/validation.md",
-        "tests/fixtures/cases.ts",
-        "docs/validation.lock"
-      ],
+      "evidence": ["docs/validation.md", "tests/fixtures/cases.ts", "docs/validation.lock"],
       "note": "Protocol and 40 matcher cases frozen; baseline measurement not yet run."
     },
     {
