@@ -117,17 +117,6 @@ async function open(spec: CaseSpec): Promise<void> {
         .join('<interactive-url>')
         .replace(/eyJ[\w.-]+/g, '<token>'),
     );
-  let loaded = false;
-  for (let attempt = 1; attempt <= 3 && !loaded; attempt++) {
-    try {
-      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-      await page.waitForSelector('input[name="amount"]', { timeout: 45_000 });
-      loaded = true;
-    } catch (e) {
-      log(`${spec.id}: interactive page attempt ${attempt} failed: ${scrub(e).message.split('\n')[0]}`);
-    }
-  }
-  if (!loaded) throw new Error(`${spec.id}: anchor interactive page did not load`);
   const fields: Record<string, string> = {
     amount: AMOUNT,
     name: 'Test',
@@ -136,8 +125,22 @@ async function open(spec: CaseSpec): Promise<void> {
     bank: '110000000',
     account: '000123456',
   };
-  for (const [k, v] of Object.entries(fields)) await page.fill(`input[name="${k}"]`, v);
-  await page.click('button:has-text("Submit")');
+  // the form is server-rendered before its scripts attach: confirm the anchor's own result screen, else reload
+  let submitted = false;
+  for (let attempt = 1; attempt <= 3 && !submitted; attempt++) {
+    try {
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+      await page.waitForSelector('input[name="amount"]', { timeout: 45_000 });
+      await page.waitForTimeout(1500 * attempt);
+      for (const [k, v] of Object.entries(fields)) await page.fill(`input[name="${k}"]`, v);
+      await page.click('button:has-text("Submit")');
+      await page.waitForSelector('text=Transaction information', { timeout: 20_000 });
+      submitted = true;
+    } catch (e) {
+      log(`${spec.id}: interactive form attempt ${attempt} failed: ${scrub(e).message.split('\n')[0]}`);
+    }
+  }
+  if (!submitted) throw new Error(`${spec.id}: anchor interactive form was not accepted`);
   let record: Sep24Record | null = null;
   for (let i = 0; i < 20 && !record?.withdraw_anchor_account; i++) {
     await sleep(1500);
