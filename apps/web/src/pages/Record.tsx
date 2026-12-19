@@ -6,13 +6,15 @@ export function Record() {
   const m = useAsync(loadManifest, []);
   return (
     <>
-      <span className="eyebrow">Evidence</span>
-      <h1>Recorded runs</h1>
-      <p className="note">
-        Every run below happened on the real public Stellar testnet. Run kinds: <strong>spike</strong> is
-        exploratory (not counted), <strong>frozen</strong> is the development batch with expectations written
-        before the run, <strong>holdout</strong> ran once on frozen code without tuning.
-      </p>
+      <header className="page-head">
+        <span className="eyebrow">Evidence</span>
+        <h1>Recorded runs</h1>
+        <p className="lead">
+          Every run below happened on the real public Stellar testnet. Run kinds: <strong>spike</strong> is
+          exploratory (not counted), <strong>frozen</strong> is the development batch with expectations
+          written before the run, <strong>holdout</strong> ran once on frozen code without tuning.
+        </p>
+      </header>
       {m.loading && <p>Loading…</p>}
       {m.error && <p role="alert">Could not load evidence: {m.error}</p>}
       {m.data && (
@@ -106,10 +108,12 @@ export function RecordRun() {
   const audit = useAsync(() => loadAudit(runId), [runId]);
   return (
     <>
-      <p>
-        <Link to="/record">← all runs</Link>
-      </p>
-      <h1>{runId}</h1>
+      <header className="page-head">
+        <Link className="eyebrow" to="/record">
+          ← all runs
+        </Link>
+        <h1 className="run-h">{runId}</h1>
+      </header>
       {run.loading && <p>Loading…</p>}
       {run.error && <p role="alert">Could not load this run: {run.error}</p>}
       {run.data && (

@@ -1283,3 +1283,208 @@ ol[aria-live='polite'] > li {
   margin: 0.7rem 0 1.8rem;
   max-width: 14ch;
 }
+
+/* ================= inner pages: same language as home ================= */
+.page {
+  animation: page-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes page-in {
+  from {
+    transform: translateY(18px);
+    clip-path: inset(0 0 8% 0);
+  }
+}
+.page-head {
+  margin: clamp(0.4rem, 2vw, 1.2rem) 0 clamp(1.6rem, 4vw, 2.8rem);
+}
+.page-head .eyebrow {
+  text-decoration: none;
+}
+.page-head h1 {
+  font-size: clamp(2.6rem, 7vw, 5.6rem);
+  line-height: 0.92;
+  letter-spacing: -0.06em;
+  max-width: 16ch;
+  margin: 0.4em 0 0.35em;
+  animation: rise 0.8s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.page-head h1.run-h {
+  font-size: clamp(1.8rem, 5vw, 3.6rem);
+  max-width: none;
+  word-break: break-all;
+}
+.page-head .lead {
+  animation: up 0.8s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* ruled, numbered sections with outlined numbers that draw in */
+main {
+  counter-reset: sect;
+}
+.sect {
+  position: relative;
+  counter-increment: sect;
+  border-top: 2px solid var(--ink);
+  padding: 1.5rem 0 1.8rem 5rem;
+  margin: 0;
+}
+.sect:last-child,
+.sect:has(+ :not(.sect)) {
+  border-bottom: 2px solid var(--ink);
+}
+.sect + .sect {
+  border-top-width: 2px;
+}
+.sect::before {
+  content: counter(sect, decimal-leading-zero);
+  position: absolute;
+  left: 0.1rem;
+  top: 1.1rem;
+  font: 800 3.2rem/1 var(--display);
+  letter-spacing: -0.06em;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--blue);
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.9s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sect[data-step]::before {
+  content: '0' attr(data-step);
+}
+.sect.rv:not(.in)::before {
+  clip-path: inset(100% 0 0 0);
+}
+.sect.live-step::before {
+  -webkit-text-stroke-color: var(--sun);
+  animation: beat 2.4s ease-in-out infinite;
+}
+@keyframes beat {
+  50% {
+    transform: scale(1.08) rotate(-3deg);
+  }
+}
+.sect > h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: clamp(1.5rem, 3vw, 2.3rem);
+  letter-spacing: -0.045em;
+  line-height: 1;
+  margin-bottom: 0.8rem;
+}
+.sect > :last-child {
+  margin-bottom: 0;
+}
+.timeline {
+  padding-left: 0;
+  margin: 1.2rem 0 0;
+}
+
+/* one bordered panel for interactive things */
+.panel {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  padding: 1.1rem 1.3rem;
+  margin: 1rem 0;
+}
+.page-head + .panel {
+  margin-top: 0;
+  margin-bottom: 1.6rem;
+}
+.sect form,
+.sect .panel {
+  transition: box-shadow 0.25s;
+}
+.sect form:focus-within {
+  box-shadow: none;
+}
+
+/* lighter tables, rows cascade in when their section reveals */
+th {
+  background: transparent;
+}
+.sect tbody tr {
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sect.rv:not(.in) tbody tr {
+  transform: translateX(-14px);
+}
+.sect tbody tr:nth-child(2) {
+  transition-delay: 0.05s;
+}
+.sect tbody tr:nth-child(3) {
+  transition-delay: 0.1s;
+}
+.sect tbody tr:nth-child(4) {
+  transition-delay: 0.15s;
+}
+.sect tbody tr:nth-child(5) {
+  transition-delay: 0.2s;
+}
+.sect tbody tr:nth-child(n + 6) {
+  transition-delay: 0.25s;
+}
+
+/* results and live status stamp in */
+[role='status'],
+[role='alert'],
+.status {
+  display: inline-block;
+  animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+p[role='status'],
+p[role='alert'],
+div[role='status'] {
+  display: block;
+}
+@keyframes stamp {
+  from {
+    transform: scale(0.92) translateY(6px);
+  }
+}
+ol[aria-live='polite'] > li {
+  animation: slide-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(-18px);
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@media (max-width: 700px) {
+  .sect {
+    padding-left: 3.4rem;
+  }
+  .sect::before {
+    font-size: 2.2rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .page-head h1,
+  .page-head .lead,
+  .sect.live-step::before,
+  [role='status'],
+  [role='alert'],
+  .status,
+  ol[aria-live='polite'] > li {
+    animation: none;
+  }
+  .sect::before,
+  .sect tbody tr {
+    transition: none;
+  }
+  .sect.rv:not(.in)::before,
+  .sect.rv:not(.in) tbody tr {
+    clip-path: none;
+    transform: none;
+  }
+}
+h1 .badge,
+h2 .badge,
+h3 .badge {
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}

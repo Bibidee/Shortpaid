@@ -40,7 +40,7 @@ export function Sandbox({ txHash, intentId }: { txHash: string; intentId: string
     );
   }
   return (
-    <div className="card" role="group" aria-label="Replay sandbox">
+    <div className="panel" role="group" aria-label="Replay sandbox">
       <h3>
         Try to cause a double recovery <Badge kind="replay" />
       </h3>

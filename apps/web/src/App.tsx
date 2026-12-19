@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { Badge, Logo } from './components.tsx';
 import { Docs } from './pages/Docs.tsx';
 import { Demo } from './pages/Demo.tsx';
@@ -7,6 +7,7 @@ import { Record, RecordRun } from './pages/Record.tsx';
 import { Verify } from './pages/Verify.tsx';
 
 export function App() {
+  const { pathname } = useLocation();
   return (
     <>
       <a className="skip" href="#main">
@@ -39,15 +40,17 @@ export function App() {
         </div>
       </div>
       <main id="main" tabIndex={-1}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/demo" element={<Demo />} />
-          <Route path="/record" element={<Record />} />
-          <Route path="/record/:runId" element={<RecordRun />} />
-          <Route path="/verify" element={<Verify />} />
-          <Route path="/docs" element={<Docs />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <div className="page" key={pathname}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/demo" element={<Demo />} />
+            <Route path="/record" element={<Record />} />
+            <Route path="/record/:runId" element={<RecordRun />} />
+            <Route path="/verify" element={<Verify />} />
+            <Route path="/docs" element={<Docs />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </div>
       </main>
       <footer>
         <div className="foot-in">

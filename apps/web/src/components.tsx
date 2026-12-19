@@ -130,23 +130,17 @@ export function Section({
   badge,
   step,
   live,
-  hover,
-  warn,
   children,
 }: {
   title: string;
   badge?: ReactNode;
   step?: number;
   live?: boolean;
-  hover?: boolean;
-  warn?: boolean;
   children: ReactNode;
 }) {
+  const ref = useReveal<HTMLElement>();
   return (
-    <section
-      className={['card', live && 'live-step', hover && 'hover', warn && 'warnbox'].filter(Boolean).join(' ')}
-      data-step={step}
-    >
+    <section ref={ref} className={live ? 'sect rv live-step' : 'sect rv'} data-step={step}>
       <h2>
         {title} {badge}
       </h2>

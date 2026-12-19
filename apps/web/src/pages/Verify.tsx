@@ -50,13 +50,15 @@ export function Verify() {
 
   return (
     <>
-      <span className="eyebrow">Live check</span>
-      <h1>Verify against the public ledger</h1>
-      <p>
-        Paste a Stellar <strong>testnet</strong> transaction hash. Your browser asks the public Horizon server
-        directly; Shortpaid&apos;s own code is not in the path. Optionally state what you expect and see it
-        fail when it is wrong.
-      </p>
+      <header className="page-head">
+        <span className="eyebrow">Live check</span>
+        <h1>Verify against the public ledger</h1>
+        <p className="lead">
+          Paste a Stellar <strong>testnet</strong> transaction hash. Your browser asks the public Horizon
+          server directly; Shortpaid&apos;s own code is not in the path. Optionally state what you expect and
+          see it fail when it is wrong.
+        </p>
+      </header>
       <Section title="Check one transaction" badge={<Badge kind="live" />}>
         <form
           onSubmit={(e) => {

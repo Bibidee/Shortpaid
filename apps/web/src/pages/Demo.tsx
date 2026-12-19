@@ -25,13 +25,15 @@ export function Demo() {
 
   return (
     <>
-      <span className="eyebrow">Five steps · no wallet</span>
-      <h1>Follow one missed payment, end to end</h1>
-      <p className="lead">
-        Everything below comes from a real run on the public Stellar testnet; step 3 re-runs the real matcher
-        in your browser, and step 5 lets you re-read the ledger yourself.
-      </p>
-      <div className="card row">
+      <header className="page-head">
+        <span className="eyebrow">Five steps · no wallet</span>
+        <h1>Follow one missed payment, end to end</h1>
+        <p className="lead">
+          Everything below comes from a real run on the public Stellar testnet; step 3 re-runs the real
+          matcher in your browser, and step 5 lets you re-read the ledger yourself.
+        </p>
+      </header>
+      <div className="panel row">
         <div>
           <label htmlFor="run">Run</label>
           <select id="run" value={runId} onChange={(e) => setParams({ run: e.target.value })}>

@@ -4,8 +4,14 @@ import { Section } from '../components.tsx';
 export function Docs() {
   return (
     <>
-      <span className="eyebrow">Reference</span>
-      <h1>How it works, and what it does not claim</h1>
+      <header className="page-head">
+        <span className="eyebrow">Reference</span>
+        <h1>How it works, and what it does not claim</h1>
+        <p className="lead">
+          The mechanism in plain words, the safety rules that stop a second payout, and the limits we state up
+          front.
+        </p>
+      </header>
       <Section title="The flow">
         <ol>
           <li>
