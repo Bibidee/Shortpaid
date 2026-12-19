@@ -17,21 +17,21 @@
   font-display: swap;
 }
 
-/* Shortpaid: cream paper, ink, ONE blue for action and ONE sun-yellow highlight.
+/* Shortpaid: cream paper, ink, ONE teal for action and ONE coral highlight.
    Red appears only as text for "refused". */
 :root {
-  --bg: #fbf8f1;
+  --bg: #faf7f2;
   --paper: #ffffff;
-  --ink: #14142b;
+  --ink: #1b1f2a;
   --ink-2: #3c3c57;
   --muted: #5d5e76;
   --line: #e3ddcc;
-  --blue: #2745f0;
-  --blue-d: #1a31c0;
-  --blue-50: #eef1ff;
-  --blue-100: #dde3ff;
-  --sun: #ffc933;
-  --sun-50: #fff3c9;
+  --blue: #0e7c7b;
+  --blue-d: #0a5f5e;
+  --blue-50: #e3f4f2;
+  --blue-100: #c7e9e5;
+  --sun: #ff8a65;
+  --sun-50: #ffe9e1;
   --red: #c2321c;
   --r: 18px;
   --r-sm: 12px;
@@ -593,7 +593,7 @@ p {
   left: 0;
   width: 3px;
   background: var(--blue);
-  box-shadow: 0 0 0 4px rgba(39, 69, 240, 0.14);
+  box-shadow: 0 0 0 4px rgba(14, 124, 123, 0.16);
   animation: sweep 14s linear infinite;
 }
 @keyframes sweep {

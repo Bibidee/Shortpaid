@@ -24,7 +24,7 @@ Resume recipe: read `CLAUDE.md`, `kit/SHORTPAID_BUILD_SPEC.md`, `kit/EXECUTION_P
 
 ## UI redesign (user request)
 
-After several iterations with the user, the judge site uses its own design: cream paper, ink, one blue and one sun-yellow
+After several iterations with the user, the judge site uses its own design: cream paper, ink, one deep teal and one coral
 accent (red only as text for refusals), Bricolage Grotesque display type with Geist body and mono (self-hosted, OFL
 licences in `apps/web/src/fonts/`). Home is type-first with an animated, explicitly illustrative proof timeline, the
 recorded results as one sentence with count-up numbers, a sticky how-it-works column with a receipt, and ruled link rows.

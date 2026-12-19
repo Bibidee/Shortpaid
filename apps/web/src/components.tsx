@@ -34,9 +34,9 @@ export function Logo({ size = 34 }: { size?: number }) {
   // Two bars: the full amount, and the one that came up short.
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="#2b47f5" stroke="#17132a" strokeWidth="2" />
+      <rect x="1" y="1" width="30" height="30" rx="9" fill="#0e7c7b" stroke="#1b1f2a" strokeWidth="2" />
       <rect x="7" y="8.5" width="18" height="6" rx="2" fill="#ffffff" />
-      <rect x="7" y="17.5" width="10" height="6" rx="2" fill="#ffd23f" />
+      <rect x="7" y="17.5" width="10" height="6" rx="2" fill="#ff8a65" />
     </svg>
   );
 }
