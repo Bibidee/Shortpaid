@@ -220,7 +220,7 @@ footer .big {
   margin: 18px 0 -0.16em;
   font: 800 clamp(3.4rem, 18vw, 13rem) / 1 var(--display);
   letter-spacing: -0.06em;
-  color: var(--sun);
+  color: var(--sun-50);
   user-select: none;
   white-space: nowrap;
 }
