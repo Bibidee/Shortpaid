@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes } from 'react-router-dom';
-import { Badge } from './components.tsx';
+import { Badge, Logo } from './components.tsx';
 import { Docs } from './pages/Docs.tsx';
 import { Demo } from './pages/Demo.tsx';
 import { Home } from './pages/Home.tsx';
@@ -13,19 +13,30 @@ export function App() {
         Skip to content
       </a>
       <header className="top">
-        <NavLink to="/" className="brand" end>
-          Shortpaid
-        </NavLink>
-        <nav aria-label="Main">
-          <NavLink to="/demo">Walkthrough</NavLink>
-          <NavLink to="/record">Record</NavLink>
-          <NavLink to="/verify">Verify</NavLink>
-          <NavLink to="/docs">Docs</NavLink>
-        </nav>
+        <div className="top-in">
+          <NavLink to="/" className="brand" end>
+            <Logo />
+            Shortpaid
+          </NavLink>
+          <nav aria-label="Main">
+            <NavLink to="/demo">Walkthrough</NavLink>
+            <NavLink to="/record">Record</NavLink>
+            <NavLink to="/verify">Verify</NavLink>
+            <NavLink to="/docs">Docs</NavLink>
+          </nav>
+          <span className="live-tag">
+            <span className="dot" aria-hidden="true" /> Stellar testnet
+          </span>
+        </div>
       </header>
       <div className="banner" role="note">
-        <Badge kind="fixture" /> Stellar <strong>testnet only</strong>. No wallet, no sign-in, no funds,
-        read-only. A testnet XLM transfer stands in for a payout; it is not bank delivery.
+        <div className="banner-in">
+          <Badge kind="fixture" />
+          <span>
+            Stellar <strong>testnet only</strong>. No wallet, no sign-in, no funds, read-only. A testnet XLM
+            transfer stands in for a payout; it is not bank delivery.
+          </span>
+        </div>
       </div>
       <main id="main" tabIndex={-1}>
         <Routes>
@@ -39,9 +50,10 @@ export function App() {
         </Routes>
       </main>
       <footer>
+        <p className="mono-foot">Shortpaid · hackathon project · testnet only</p>
         <p>
-          Hackathon project, developer-run, no external feedback collected, not a production system. Nothing
-          on this site can send a payment or approve a recovery.
+          Developer-run, no external feedback collected, not a production system. Nothing on this site can
+          send a payment or approve a recovery.
         </p>
       </footer>
     </>

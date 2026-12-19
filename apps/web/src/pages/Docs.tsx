@@ -4,6 +4,7 @@ import { Section } from '../components.tsx';
 export function Docs() {
   return (
     <>
+      <span className="eyebrow">Reference</span>
       <h1>How it works, and what it does not claim</h1>
       <Section title="The flow">
         <ol>

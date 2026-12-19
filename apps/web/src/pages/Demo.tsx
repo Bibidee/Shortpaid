@@ -25,10 +25,11 @@ export function Demo() {
 
   return (
     <>
-      <h1>Judge walkthrough</h1>
-      <p>
-        Five steps, no wallet. Everything below comes from a real run on the public Stellar testnet; step 3
-        re-runs the real matcher in your browser, and step 5 lets you re-read the ledger yourself.
+      <span className="eyebrow">Five steps · no wallet</span>
+      <h1>Follow one missed payment, end to end</h1>
+      <p className="lead">
+        Everything below comes from a real run on the public Stellar testnet; step 3 re-runs the real matcher
+        in your browser, and step 5 lets you re-read the ledger yourself.
       </p>
       <div className="card row">
         <div>
@@ -71,27 +72,29 @@ function Case({ run, c }: { run: RunJson; c: CaseRecord }) {
   const replay = useAsync(() => loadReplay(run, c), [run.run_id, c.case]);
   return (
     <>
-      <ProviderStep c={c} replay={replay.data} />
-      <LedgerStep c={c} replay={replay.data} receiving={run.accounts.receiving} />
       {replay.error && <p role="alert">Could not load raw evidence for replay: {replay.error}</p>}
-      {replay.data && <DecisionStep c={c} r={replay.data} graceS={run.parameters.grace_s} />}
-      <RecoveryStep c={c} run={run} />
-      <Section title="5. Check it yourself, live" badge={<Badge kind="live" />}>
-        <p>
-          Your browser can ask the public testnet directly whether these transactions exist and say what we
-          claim.
-        </p>
-        <p className="row">
-          <Link className="btn" to={`/verify?tx=${c.customer_tx.hash}`}>
-            Verify the customer payment
-          </Link>
-          {c.recovery && (
-            <Link className="btn secondary" to={`/verify?tx=${c.recovery.outbound_tx_hash}`}>
-              Verify the recovery payment
+      <div className="timeline">
+        <ProviderStep c={c} replay={replay.data} />
+        <LedgerStep c={c} replay={replay.data} receiving={run.accounts.receiving} />
+        {replay.data && <DecisionStep c={c} r={replay.data} graceS={run.parameters.grace_s} />}
+        <RecoveryStep c={c} run={run} />
+        <Section step={5} live title="Check it yourself, live" badge={<Badge kind="live" />}>
+          <p>
+            Your browser can ask the public testnet directly whether these transactions exist and say what we
+            claim.
+          </p>
+          <p className="row">
+            <Link className="btn" to={`/verify?tx=${c.customer_tx.hash}`}>
+              Verify the customer payment
             </Link>
-          )}
-        </p>
-      </Section>
+            {c.recovery && (
+              <Link className="btn secondary" to={`/verify?tx=${c.recovery.outbound_tx_hash}`}>
+                Verify the recovery payment
+              </Link>
+            )}
+          </p>
+        </Section>
+      </div>
     </>
   );
 }
@@ -100,7 +103,7 @@ function ProviderStep({ c, replay }: { c: CaseRecord; replay?: Replay }) {
   const cb = replay?.provider.callbacks[0];
   const pending = c.baseline.samples.filter((s) => s.state === 'pending_sender').length;
   return (
-    <Section title="1. What the provider said" badge={<Badge kind="fixture" />}>
+    <Section step={1} title="What the provider said" badge={<Badge kind="fixture" />}>
       <p>
         Provider intent <span className="mono">{c.intent_id}</span> expects{' '}
         <strong>{c.expected_amount} XLM</strong> with memo <span className="mono">{c.memo}</span>.
@@ -132,7 +135,7 @@ function ProviderStep({ c, replay }: { c: CaseRecord; replay?: Replay }) {
 function LedgerStep({ c, replay, receiving }: { c: CaseRecord; replay?: Replay; receiving: string }) {
   const toReceiving = replay?.ops.filter((o) => o.txHash === c.customer_tx.hash) ?? [];
   return (
-    <Section title="2. What the ledger says" badge={<Badge kind="replay" />}>
+    <Section step={2} title="What the ledger says" badge={<Badge kind="replay" />}>
       <p>
         Transaction <Hash h={c.customer_tx.hash} /> in ledger {c.customer_tx.ledger}, closed{' '}
         {c.customer_tx.closed_at}. Payments to the receiving account{' '}
@@ -199,7 +202,7 @@ function DecisionStep({ c, r, graceS }: { c: CaseRecord; r: Replay; graceS: numb
   );
   const same = recorded.filter((x) => x.same).length;
   return (
-    <Section title="3. What Shortpaid decided" badge={<Badge kind="replay" />}>
+    <Section step={3} title="What Shortpaid decided" badge={<Badge kind="replay" />}>
       <p>
         The real matcher is evaluated in your browser over the saved raw ledger records and the saved provider
         history. Move the slider to see the {graceS} second grace period: before it, a missed payment is only
@@ -268,7 +271,7 @@ function DecisionStep({ c, r, graceS }: { c: CaseRecord; r: Replay; graceS: numb
 function RecoveryStep({ c, run }: { c: CaseRecord; run: RunJson }) {
   const rec = c.recovery;
   return (
-    <Section title="4. The one recovery, and why there is never a second">
+    <Section step={4} title="The one recovery, and why there is never a second">
       {!rec && (
         <p>
           <Status ok>No recovery was made</Status> for this case ({c.actual.classification}

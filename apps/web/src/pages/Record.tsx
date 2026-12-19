@@ -6,6 +6,7 @@ export function Record() {
   const m = useAsync(loadManifest, []);
   return (
     <>
+      <span className="eyebrow">Evidence</span>
       <h1>Recorded runs</h1>
       <p className="note">
         Every run below happened on the real public Stellar testnet. Run kinds: <strong>spike</strong> is

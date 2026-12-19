@@ -30,17 +30,32 @@ export function Hash({ h }: { h: string }) {
   );
 }
 
+export function Logo({ size = 30 }: { size?: number }) {
+  // Two bars: the full amount, and the one that came up short.
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect width="32" height="32" rx="8" fill="#12171a" />
+      <rect x="7" y="9" width="18" height="5" rx="1.5" fill="#f5f3ec" />
+      <rect x="7" y="18" width="11" height="5" rx="1.5" fill="#5fe0a8" />
+    </svg>
+  );
+}
+
 export function Section({
   title,
   badge,
+  step,
+  live,
   children,
 }: {
   title: string;
   badge?: ReactNode;
+  step?: number;
+  live?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="card">
+    <section className={live ? 'card live-step' : 'card'} data-step={step}>
       <h2>
         {title} {badge}
       </h2>

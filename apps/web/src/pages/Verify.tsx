@@ -50,6 +50,7 @@ export function Verify() {
 
   return (
     <>
+      <span className="eyebrow">Live check</span>
       <h1>Verify against the public ledger</h1>
       <p>
         Paste a Stellar <strong>testnet</strong> transaction hash. Your browser asks the public Horizon server
