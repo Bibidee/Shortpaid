@@ -301,6 +301,110 @@ async function verifyCrash(dir: string, id: string): Promise<void> {
   );
 }
 
+/**
+ * SP-ANCHOR-1 runs (evidence/anchor): records from SDF's reference anchor. The anchor's records are authenticated
+ * snapshots we cannot re-fetch without the run's throwaway key; what anyone can re-check is the ledger side. For
+ * each case this re-derives, from fresh Horizon reads alone, the facts each verdict rests on.
+ */
+async function verifyAnchor(dir: string, id: string): Promise<void> {
+  const raw = JSON.parse(readFileSync(join(dir, 'checksums.json'), 'utf8'));
+  const files = (Array.isArray(raw) ? raw : raw.files) as { path: string; sha256: string }[];
+  const bad = files.filter(
+    (f) => !existsSync(join(dir, f.path)) || sha(readFileSync(join(dir, f.path))) !== f.sha256,
+  );
+  add(id, 'checksums', bad.length === 0, `${files.length} files; ${bad.length} changed/missing`);
+  const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+  add(id, 'network', run.network === 'testnet', `declared network ${run.network}`);
+  const user: string = run.user_account;
+  for (const r of run.results as any[]) {
+    const rec = r.anchor_record_raw;
+    const dest: string = rec.withdraw_anchor_account;
+    const want = stroops(Number(rec.amount_in).toFixed(7));
+    const memo: string = rec.withdraw_memo;
+    // every declared payment, read fresh
+    const seen: { hash: string; to: string; amount: bigint; memoType: string; memo: string }[] = [];
+    let unreadable = false;
+    for (const p of r.payments as any[]) {
+      const tx = await horizon(`/transactions/${p.hash}`);
+      const ops = await horizon(`/transactions/${p.hash}/operations`);
+      if (tx === 'unavailable' || ops === 'unavailable' || tx.status !== 200 || ops.status !== 200) {
+        unreadable = true;
+        continue;
+      }
+      const op = (ops.json._embedded.records as any[]).find((o) => o.type === 'payment');
+      const ok =
+        tx.json.successful === true &&
+        tx.json.source_account === user &&
+        op?.to === dest &&
+        op?.asset_type === 'native' &&
+        `${tx.json.memo_type}:${tx.json.memo ?? ''}` === p.memo;
+      add(
+        id,
+        `${r.case}:payment ${p.hash.slice(0, 12)}…`,
+        ok,
+        `${op?.amount} XLM to ${String(op?.to).slice(0, 6)}… memo ${tx.json.memo_type}`,
+      );
+      seen.push({
+        hash: p.hash,
+        to: op?.to,
+        amount: stroops(op?.amount ?? ''),
+        memoType: tx.json.memo_type,
+        memo: tx.json.memo ?? '',
+      });
+    }
+    if (unreadable) {
+      add(id, `${r.case}:payments`, 'unavailable', 'a declared payment could not be read');
+      continue;
+    }
+    const exact = seen.filter(
+      (x) => x.to === dest && x.memoType === 'id' && x.memo === memo && x.amount === want,
+    );
+    const rightMemoOtherAmount = seen.filter(
+      (x) => x.memoType === 'id' && x.memo === memo && x.amount !== want,
+    );
+    const wrongMemo = seen.filter((x) => !(x.memoType === 'id' && x.memo === memo));
+    // the facts each verdict rests on, derived from the ledger alone
+    const v = r.verdict.classification + '/' + (r.verdict.reason ?? '-');
+    const facts =
+      exact.length >= 2
+        ? v === 'REVIEW/AMBIGUOUS_ONE_TO_MANY'
+        : exact.length === 1
+          ? v === 'ALREADY_PROCESSED/-' || v === 'MATCHED/-'
+          : rightMemoOtherAmount.length > 0
+            ? v === 'REVIEW/AMOUNT_MISMATCH'
+            : wrongMemo.length > 0
+              ? v === 'REVIEW/MEMO_MISMATCH'
+              : v === 'WAITING/-';
+    add(
+      id,
+      `${r.case}:verdict-facts`,
+      facts && r.verdict.proposal === false,
+      `${exact.length} exact, ${rightMemoOtherAmount.length} right-memo/other-amount, ${wrongMemo.length} wrong-memo payment(s); declared ${v}, proposal ${r.verdict.proposal}`,
+    );
+    // what the anchor claimed about the ledger
+    const claimed: string | null = r.anchor_stellar_transaction_id;
+    if (claimed) {
+      const tx = await horizon(`/transactions/${claimed}`);
+      if (tx === 'unavailable') add(id, `${r.case}:anchor-claim`, 'unavailable', 'claimed hash unreadable');
+      else
+        add(
+          id,
+          `${r.case}:anchor-claim`,
+          tx.status === 200 && exact.some((e) => e.hash === claimed),
+          `anchor names ${claimed.slice(0, 12)}…, which is ${exact.some((e) => e.hash === claimed) ? 'one of the exact payments' : 'NOT an exact payment'}`,
+        );
+    }
+    const pendingWithFunds = rec.status === 'pending_user_transfer_start' && seen.length > 0;
+    if (pendingWithFunds)
+      add(
+        id,
+        `${r.case}:provider-gap`,
+        true,
+        `anchor still "${rec.status}" while ${seen.length} payment(s) from the user reached ${dest.slice(0, 6)}… (observed discrepancy)`,
+      );
+  }
+}
+
 const root = 'evidence/runs';
 const runs = existsSync(root)
   ? readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory() && (!only || d === only))
@@ -314,6 +418,11 @@ const crashRoot = 'evidence/crash';
 if (!only && existsSync(crashRoot))
   for (const r of readdirSync(crashRoot).filter((d) => statSync(join(crashRoot, d)).isDirectory()))
     await verifyCrash(join(crashRoot, r), r);
+
+const anchorRoot = 'evidence/anchor';
+if (!only && existsSync(anchorRoot))
+  for (const r of readdirSync(anchorRoot).filter((d) => statSync(join(anchorRoot, d)).isDirectory()))
+    await verifyAnchor(join(anchorRoot, r), r);
 
 const w = Math.max(...checks.map((c) => c.id.length));
 console.log(

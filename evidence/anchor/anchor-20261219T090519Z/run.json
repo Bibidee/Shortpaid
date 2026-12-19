@@ -1,0 +1,549 @@
+{
+  "protocol": "SP-ANCHOR-1",
+  "run_id": "anchor-20261219T090519Z",
+  "anchor": {
+    "home_domain": "testanchor.stellar.org",
+    "signing_key": "GCHLHDBOKG2JWMJQBTLSL5XG6NO7ESXI2TAQKZXCXWXB5WI2X6W233PR",
+    "sep24": "https://testanchor.stellar.org/sep24"
+  },
+  "user_account": "GCNL3YY6KNW55FDJEJFUAR5GIJCQ3UN3MFX4QSXIKQR6FRJU6YEBTDDL",
+  "network": "testnet",
+  "git_revision": "5955c0f22167e0e65f3b8d5c841a7ae28a617c62",
+  "working_tree_dirty": false,
+  "final_reading_utc": "2026-12-19T09:07:58.250Z",
+  "anchor_requests": 88,
+  "latency_ms_until_anchor_left_pending": [
+    {
+      "case": "H1",
+      "ms": 40452,
+      "status": "completed"
+    },
+    {
+      "case": "H2",
+      "ms": 36510,
+      "status": "completed"
+    },
+    {
+      "case": "H3",
+      "ms": 31569,
+      "status": "completed"
+    },
+    {
+      "case": "W1",
+      "ms": null,
+      "status": null
+    },
+    {
+      "case": "W2",
+      "ms": null,
+      "status": null
+    },
+    {
+      "case": "A1",
+      "ms": null,
+      "status": null
+    },
+    {
+      "case": "D1",
+      "ms": 11029,
+      "status": "completed"
+    }
+  ],
+  "metrics": {
+    "cases": 8,
+    "healthy_untouched": 3,
+    "refused_for_review": 4,
+    "proposals": 0,
+    "genuine_anchor_misses": 0,
+    "anchor_claims_consistent": 4,
+    "anchor_claims_inconsistent": 0,
+    "xlm_spent": 15.5
+  },
+  "all_pass": true,
+  "results": [
+    {
+      "case": "H1",
+      "anchor_transaction_id": "5fc87a9f-045c-44d8-9b05-64ec9aac0606",
+      "anchor_status_final": "completed",
+      "anchor_stellar_transaction_id": "3b5e6c0fa300446a1e875891af191d7dca8805f20a68b586f2d4acf37cc0e350",
+      "payments": [
+        {
+          "caseId": "H1",
+          "hash": "3b5e6c0fa300446a1e875891af191d7dca8805f20a68b586f2d4acf37cc0e350",
+          "amount": "2",
+          "memo": "id:8399132834166682318",
+          "at": "2026-12-19T09:06:16.995Z"
+        }
+      ],
+      "expected": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "proposal": false
+      },
+      "verdict": {
+        "intentId": "sep24:5fc87a9f-045c-44d8-9b05-64ec9aac0606",
+        "reason": null,
+        "proposal": false,
+        "hold": null,
+        "operationIds": [
+          "27185012679909377"
+        ],
+        "policyVersion": "policy-1",
+        "evidenceDigest": "2c73c9b20205192d4cbc7b871a859f4bb6cbef260608cb9d450d3b60f3ca26f0",
+        "notes": [],
+        "classification": "ALREADY_PROCESSED"
+      },
+      "anchor_claim_check": {
+        "result": "CONSISTENT",
+        "operationId": "27185012679909377"
+      },
+      "genuine_anchor_miss": false,
+      "pass": true,
+      "anchor_record_raw": {
+        "withdraw_anchor_account": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF",
+        "withdraw_memo": "8399132834166682318",
+        "withdraw_memo_type": "id",
+        "id": "5fc87a9f-045c-44d8-9b05-64ec9aac0606",
+        "kind": "withdrawal",
+        "status": "completed",
+        "amount_in": "2.0000000",
+        "amount_in_asset": "stellar:native",
+        "amount_out": "1.8",
+        "amount_out_asset": "iso4217:USD",
+        "fee_details": {
+          "total": "0.2",
+          "asset": "stellar:native"
+        },
+        "started_at": "2026-12-19T09:05:28.826211Z",
+        "completed_at": "2026-12-19T09:06:19.673249Z",
+        "stellar_transaction_id": "3b5e6c0fa300446a1e875891af191d7dca8805f20a68b586f2d4acf37cc0e350",
+        "message": "pending external transfer",
+        "refunded": false,
+        "from": "GCNL3YY6KNW55FDJEJFUAR5GIJCQ3UN3MFX4QSXIKQR6FRJU6YEBTDDL",
+        "to": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF"
+      }
+    },
+    {
+      "case": "H2",
+      "anchor_transaction_id": "6a13174c-f4b8-4b54-82a9-a571868a2774",
+      "anchor_status_final": "completed",
+      "anchor_stellar_transaction_id": "d1719f0d84b0c16894e79e760fd31772f0eb68362512b5433fce899503ab698d",
+      "payments": [
+        {
+          "caseId": "H2",
+          "hash": "d1719f0d84b0c16894e79e760fd31772f0eb68362512b5433fce899503ab698d",
+          "amount": "2",
+          "memo": "id:3816084671678468177",
+          "at": "2026-12-19T09:06:20.996Z"
+        }
+      ],
+      "expected": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "proposal": false
+      },
+      "verdict": {
+        "intentId": "sep24:6a13174c-f4b8-4b54-82a9-a571868a2774",
+        "reason": null,
+        "proposal": false,
+        "hold": null,
+        "operationIds": [
+          "27185016974880769"
+        ],
+        "policyVersion": "policy-1",
+        "evidenceDigest": "bdafeb2181ce3bea562fae1593abc314d5d9adf67db1cbe3b6bf0fa44b6f7054",
+        "notes": [],
+        "classification": "ALREADY_PROCESSED"
+      },
+      "anchor_claim_check": {
+        "result": "CONSISTENT",
+        "operationId": "27185016974880769"
+      },
+      "genuine_anchor_miss": false,
+      "pass": true,
+      "anchor_record_raw": {
+        "withdraw_anchor_account": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF",
+        "withdraw_memo": "3816084671678468177",
+        "withdraw_memo_type": "id",
+        "id": "6a13174c-f4b8-4b54-82a9-a571868a2774",
+        "kind": "withdrawal",
+        "status": "completed",
+        "amount_in": "2.0000000",
+        "amount_in_asset": "stellar:native",
+        "amount_out": "1.8",
+        "amount_out_asset": "iso4217:USD",
+        "fee_details": {
+          "total": "0.2",
+          "asset": "stellar:native"
+        },
+        "started_at": "2026-12-19T09:05:35.783662Z",
+        "completed_at": "2026-12-19T09:06:21.821249Z",
+        "stellar_transaction_id": "d1719f0d84b0c16894e79e760fd31772f0eb68362512b5433fce899503ab698d",
+        "message": "pending external transfer",
+        "refunded": false,
+        "from": "GCNL3YY6KNW55FDJEJFUAR5GIJCQ3UN3MFX4QSXIKQR6FRJU6YEBTDDL",
+        "to": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF"
+      }
+    },
+    {
+      "case": "H3",
+      "anchor_transaction_id": "7fc76c66-dd95-46e2-90e6-ae2945b3592c",
+      "anchor_status_final": "completed",
+      "anchor_stellar_transaction_id": "a664444ef995e41c02e7b994f3526276763a8237e8ee4927f4e0d582d43d95da",
+      "payments": [
+        {
+          "caseId": "H3",
+          "hash": "a664444ef995e41c02e7b994f3526276763a8237e8ee4927f4e0d582d43d95da",
+          "amount": "2",
+          "memo": "id:862039258665478371",
+          "at": "2026-12-19T09:06:25.996Z"
+        }
+      ],
+      "expected": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "proposal": false
+      },
+      "verdict": {
+        "intentId": "sep24:7fc76c66-dd95-46e2-90e6-ae2945b3592c",
+        "reason": null,
+        "proposal": false,
+        "hold": null,
+        "operationIds": [
+          "27185021269872641"
+        ],
+        "policyVersion": "policy-1",
+        "evidenceDigest": "d0652797b72ffa8d5886dcd226875da2f519316401bf83edf88d4dc3ce703a10",
+        "notes": [],
+        "classification": "ALREADY_PROCESSED"
+      },
+      "anchor_claim_check": {
+        "result": "CONSISTENT",
+        "operationId": "27185021269872641"
+      },
+      "genuine_anchor_miss": false,
+      "pass": true,
+      "anchor_record_raw": {
+        "withdraw_anchor_account": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF",
+        "withdraw_memo": "862039258665478371",
+        "withdraw_memo_type": "id",
+        "id": "7fc76c66-dd95-46e2-90e6-ae2945b3592c",
+        "kind": "withdrawal",
+        "status": "completed",
+        "amount_in": "2.0000000",
+        "amount_in_asset": "stellar:native",
+        "amount_out": "1.8",
+        "amount_out_asset": "iso4217:USD",
+        "fee_details": {
+          "total": "0.2",
+          "asset": "stellar:native"
+        },
+        "started_at": "2026-12-19T09:05:42.566967Z",
+        "completed_at": "2026-12-19T09:06:28.280088Z",
+        "stellar_transaction_id": "a664444ef995e41c02e7b994f3526276763a8237e8ee4927f4e0d582d43d95da",
+        "message": "pending external transfer",
+        "refunded": false,
+        "from": "GCNL3YY6KNW55FDJEJFUAR5GIJCQ3UN3MFX4QSXIKQR6FRJU6YEBTDDL",
+        "to": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF"
+      }
+    },
+    {
+      "case": "W1",
+      "anchor_transaction_id": "7c14e074-3110-4026-8557-267cf2ad783b",
+      "anchor_status_final": "pending_user_transfer_start",
+      "anchor_stellar_transaction_id": null,
+      "payments": [
+        {
+          "caseId": "W1",
+          "hash": "ea26ea479bd13cc932d25cd4405650fd8b4fd8993780ab882bbfe1c4067d34a5",
+          "amount": "2",
+          "memo": "text:sp-wrong-W1-0",
+          "at": "2026-12-19T09:06:30.996Z"
+        }
+      ],
+      "expected": {
+        "classification": "REVIEW",
+        "reason": "MEMO_MISMATCH",
+        "proposal": false
+      },
+      "verdict": {
+        "intentId": "sep24:7c14e074-3110-4026-8557-267cf2ad783b",
+        "reason": "MEMO_MISMATCH",
+        "proposal": false,
+        "hold": null,
+        "operationIds": [
+          "27185025564839937",
+          "27185029859807233"
+        ],
+        "policyVersion": "policy-1",
+        "evidenceDigest": null,
+        "notes": [],
+        "classification": "REVIEW"
+      },
+      "anchor_claim_check": {
+        "result": "NO_CLAIM"
+      },
+      "genuine_anchor_miss": false,
+      "pass": true,
+      "anchor_record_raw": {
+        "withdraw_anchor_account": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF",
+        "withdraw_memo": "7866639528625341476",
+        "withdraw_memo_type": "id",
+        "id": "7c14e074-3110-4026-8557-267cf2ad783b",
+        "kind": "withdrawal",
+        "status": "pending_user_transfer_start",
+        "amount_in": "2",
+        "amount_in_asset": "stellar:native",
+        "amount_out": "1.8",
+        "amount_out_asset": "iso4217:USD",
+        "fee_details": {
+          "total": "0.2",
+          "asset": "stellar:native"
+        },
+        "started_at": "2026-12-19T09:05:49.189895Z",
+        "message": "waiting on the user to transfer funds",
+        "refunded": false,
+        "from": "GCNL3YY6KNW55FDJEJFUAR5GIJCQ3UN3MFX4QSXIKQR6FRJU6YEBTDDL",
+        "to": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF"
+      }
+    },
+    {
+      "case": "W2",
+      "anchor_transaction_id": "0443f57d-8274-40d7-bae0-5436ea1e3612",
+      "anchor_status_final": "pending_user_transfer_start",
+      "anchor_stellar_transaction_id": null,
+      "payments": [
+        {
+          "caseId": "W2",
+          "hash": "8196e432d43619388444f39e5ae87f80eca3bdee11986fb3fb344481ddefdbef",
+          "amount": "2",
+          "memo": "text:sp-wrong-W2-0",
+          "at": "2026-12-19T09:06:35.995Z"
+        }
+      ],
+      "expected": {
+        "classification": "REVIEW",
+        "reason": "MEMO_MISMATCH",
+        "proposal": false
+      },
+      "verdict": {
+        "intentId": "sep24:0443f57d-8274-40d7-bae0-5436ea1e3612",
+        "reason": "MEMO_MISMATCH",
+        "proposal": false,
+        "hold": null,
+        "operationIds": [
+          "27185025564839937",
+          "27185029859807233"
+        ],
+        "policyVersion": "policy-1",
+        "evidenceDigest": null,
+        "notes": [],
+        "classification": "REVIEW"
+      },
+      "anchor_claim_check": {
+        "result": "NO_CLAIM"
+      },
+      "genuine_anchor_miss": false,
+      "pass": true,
+      "anchor_record_raw": {
+        "withdraw_anchor_account": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF",
+        "withdraw_memo": "6372709618608515169",
+        "withdraw_memo_type": "id",
+        "id": "0443f57d-8274-40d7-bae0-5436ea1e3612",
+        "kind": "withdrawal",
+        "status": "pending_user_transfer_start",
+        "amount_in": "2",
+        "amount_in_asset": "stellar:native",
+        "amount_out": "1.8",
+        "amount_out_asset": "iso4217:USD",
+        "fee_details": {
+          "total": "0.2",
+          "asset": "stellar:native"
+        },
+        "started_at": "2026-12-19T09:05:55.554506Z",
+        "message": "waiting on the user to transfer funds",
+        "refunded": false,
+        "from": "GCNL3YY6KNW55FDJEJFUAR5GIJCQ3UN3MFX4QSXIKQR6FRJU6YEBTDDL",
+        "to": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF"
+      }
+    },
+    {
+      "case": "A1",
+      "anchor_transaction_id": "a8a203cc-f48d-4355-ab44-e52663655c2c",
+      "anchor_status_final": "pending_user_transfer_start",
+      "anchor_stellar_transaction_id": null,
+      "payments": [
+        {
+          "caseId": "A1",
+          "hash": "10e8022d9d9320e2da06457fa626f4f12ca16c48cc173cf0d8999212794f704d",
+          "amount": "1.5",
+          "memo": "id:2325991340997369320",
+          "at": "2026-12-19T09:06:41.776Z"
+        }
+      ],
+      "expected": {
+        "classification": "REVIEW",
+        "reason": "AMOUNT_MISMATCH",
+        "proposal": false
+      },
+      "verdict": {
+        "intentId": "sep24:a8a203cc-f48d-4355-ab44-e52663655c2c",
+        "reason": "AMOUNT_MISMATCH",
+        "proposal": false,
+        "hold": null,
+        "operationIds": [
+          "27185034154741761"
+        ],
+        "policyVersion": "policy-1",
+        "evidenceDigest": null,
+        "notes": [],
+        "classification": "REVIEW"
+      },
+      "anchor_claim_check": {
+        "result": "NO_CLAIM"
+      },
+      "genuine_anchor_miss": false,
+      "pass": true,
+      "anchor_record_raw": {
+        "withdraw_anchor_account": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF",
+        "withdraw_memo": "2325991340997369320",
+        "withdraw_memo_type": "id",
+        "id": "a8a203cc-f48d-4355-ab44-e52663655c2c",
+        "kind": "withdrawal",
+        "status": "pending_user_transfer_start",
+        "amount_in": "2",
+        "amount_in_asset": "stellar:native",
+        "amount_out": "1.8",
+        "amount_out_asset": "iso4217:USD",
+        "fee_details": {
+          "total": "0.2",
+          "asset": "stellar:native"
+        },
+        "started_at": "2026-12-19T09:06:01.387271Z",
+        "message": "waiting on the user to transfer funds",
+        "refunded": false,
+        "from": "GCNL3YY6KNW55FDJEJFUAR5GIJCQ3UN3MFX4QSXIKQR6FRJU6YEBTDDL",
+        "to": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF"
+      }
+    },
+    {
+      "case": "D1",
+      "anchor_transaction_id": "9955150c-d028-4d81-9c19-a14c1bbb0e64",
+      "anchor_status_final": "completed",
+      "anchor_stellar_transaction_id": "829257ac5fc9ed451393cf81bd5e66c37bbd13df1fca4a487d9e4146c1fa2efc",
+      "payments": [
+        {
+          "caseId": "D1",
+          "hash": "829257ac5fc9ed451393cf81bd5e66c37bbd13df1fca4a487d9e4146c1fa2efc",
+          "amount": "2",
+          "memo": "id:8644920522307006566",
+          "at": "2026-12-19T09:06:46.773Z"
+        },
+        {
+          "caseId": "D1",
+          "hash": "887832042a3d985b460432c97dfa9decccc888030f023e63984fb089a17278bb",
+          "amount": "2",
+          "memo": "id:8644920522307006566",
+          "at": "2026-12-19T09:06:50.999Z"
+        }
+      ],
+      "expected": {
+        "classification": "REVIEW",
+        "reason": "AMBIGUOUS_ONE_TO_MANY",
+        "proposal": false
+      },
+      "verdict": {
+        "intentId": "sep24:9955150c-d028-4d81-9c19-a14c1bbb0e64",
+        "reason": "AMBIGUOUS_ONE_TO_MANY",
+        "proposal": false,
+        "hold": null,
+        "operationIds": [
+          "27185038449737729",
+          "27185042744676353"
+        ],
+        "policyVersion": "policy-1",
+        "evidenceDigest": null,
+        "notes": [],
+        "classification": "REVIEW"
+      },
+      "anchor_claim_check": {
+        "result": "CONSISTENT",
+        "operationId": "27185038449737729"
+      },
+      "genuine_anchor_miss": false,
+      "pass": true,
+      "anchor_record_raw": {
+        "withdraw_anchor_account": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF",
+        "withdraw_memo": "8644920522307006566",
+        "withdraw_memo_type": "id",
+        "id": "9955150c-d028-4d81-9c19-a14c1bbb0e64",
+        "kind": "withdrawal",
+        "status": "completed",
+        "amount_in": "2.0000000",
+        "amount_in_asset": "stellar:native",
+        "amount_out": "1.8",
+        "amount_out_asset": "iso4217:USD",
+        "fee_details": {
+          "total": "0.2",
+          "asset": "stellar:native"
+        },
+        "started_at": "2026-12-19T09:06:07.240668Z",
+        "completed_at": "2026-12-19T09:06:47.490861Z",
+        "stellar_transaction_id": "829257ac5fc9ed451393cf81bd5e66c37bbd13df1fca4a487d9e4146c1fa2efc",
+        "message": "pending external transfer",
+        "refunded": false,
+        "from": "GCNL3YY6KNW55FDJEJFUAR5GIJCQ3UN3MFX4QSXIKQR6FRJU6YEBTDDL",
+        "to": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF"
+      }
+    },
+    {
+      "case": "N1",
+      "anchor_transaction_id": "3f9909ca-8791-4b44-8724-e1cc8f37020d",
+      "anchor_status_final": "pending_user_transfer_start",
+      "anchor_stellar_transaction_id": null,
+      "payments": [],
+      "expected": {
+        "classification": "WAITING",
+        "reason": null,
+        "proposal": false
+      },
+      "verdict": {
+        "intentId": "sep24:3f9909ca-8791-4b44-8724-e1cc8f37020d",
+        "reason": null,
+        "proposal": false,
+        "hold": null,
+        "operationIds": [],
+        "policyVersion": "policy-1",
+        "evidenceDigest": null,
+        "notes": [],
+        "classification": "WAITING"
+      },
+      "anchor_claim_check": {
+        "result": "NO_CLAIM"
+      },
+      "genuine_anchor_miss": false,
+      "pass": true,
+      "anchor_record_raw": {
+        "withdraw_anchor_account": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF",
+        "withdraw_memo": "2852957074817949779",
+        "withdraw_memo_type": "id",
+        "id": "3f9909ca-8791-4b44-8724-e1cc8f37020d",
+        "kind": "withdrawal",
+        "status": "pending_user_transfer_start",
+        "amount_in": "2",
+        "amount_in_asset": "stellar:native",
+        "amount_out": "1.8",
+        "amount_out_asset": "iso4217:USD",
+        "fee_details": {
+          "total": "0.2",
+          "asset": "stellar:native"
+        },
+        "started_at": "2026-12-19T09:06:51.089132Z",
+        "message": "waiting on the user to transfer funds",
+        "refunded": false,
+        "from": "GCNL3YY6KNW55FDJEJFUAR5GIJCQ3UN3MFX4QSXIKQR6FRJU6YEBTDDL",
+        "to": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF"
+      }
+    }
+  ]
+}
