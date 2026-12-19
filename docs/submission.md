@@ -14,7 +14,7 @@ against a controlled provider fixture; the recovery is a testnet XLM transfer st
 
 ## What to look at
 
-- Public proof site (static, no wallet): hosted URL **not yet available** (no deployment authorized); local:
+- Public proof site (static, no wallet): live URL https://shortpaid-proof.vercel.app (Vercel Hobby, static, read-only); local:
   `pnpm build && pnpm --filter @shortpaid/web preview`.
 - Real testnet hashes, from `evidence/manifest.json` / the Record page. Examples: Batch H case H-M1 customer payment
   `4a26143f7b066360e4574590d7c200b37cda76f185c46e08ec06e63e17444fbe` and recovery `0b73d29093e20c2cff6b4053963ef355ac0d5e555373aad038c92f90ace876ca`
@@ -36,7 +36,7 @@ against a controlled provider fixture; the recovery is a testnet XLM transfer st
 Controlled provider fixture (official Anchor Platform deprecated and not run) · testnet only, no mainnet, no real
 funds · outbound payment is a testnet proxy, not bank/fiat delivery · small developer-run sample, expected values
 self-authored · no customers or external feedback · work done during the event window by an AI coding agent under the
-owner's direction · Node 22 · nothing deployed.
+owner's direction · Node 22 · static site on Vercel Hobby (personal/non-commercial plan).
 
 ## Video script (90–150 s). A video could NOT be recorded here; this is a script for the owner to record.
 
@@ -52,6 +52,6 @@ owner's direction · Node 22 · nothing deployed.
 
 - [ ] Confirm the official rules, cutoff, eligibility and submission fields.
 - [ ] Decide whether to make the repository public and whether to create a release/tag (none created).
-- [ ] Decide whether to deploy the static site (prepared, not deployed) and to which free host.
+- [x] Static site deployed on Vercel Hobby (done 2026-12-19, owner-authorized). Confirm Hobby is acceptable for a prize-bearing event.
 - [ ] Record the video; ask at least one person to run the judge path and record their actual feedback.
 - [ ] Submit manually.

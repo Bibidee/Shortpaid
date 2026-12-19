@@ -1,7 +1,6 @@
-# Hosting (prepared, not deployed)
+# Hosting
 
-**Status: not deployed. No deployment authorization has been given.** Nothing in this repo has been published to
-Cloudflare, Vercel or anywhere else, and no account, token or paid plan is used.
+**Status: deployed to Vercel (Hobby, free) on 2026-12-19 with the owner's explicit authorization:** https://shortpaid-proof.vercel.app (production deployment `dpl_3LETYzisLpikgWsLSyTCdP7fGhjm`, built from commit `cec4878abd` of this repository by Vercel running `pnpm build`). Vercel project `shortpaid-proof`. Cloudflare was not used. No paid plan, custom domain, secret or environment variable is configured. Vercel Hobby is personal/non-commercial: confirm it is acceptable for a prize-bearing event.
 
 The public site is purely static: `pnpm build` writes `apps/web/dist/` (including the exported, redacted evidence under
 `dist/evidence/`). Any static host works; no Worker, no D1 and no secrets are required.
@@ -20,3 +19,8 @@ Free quotas, testnet resets and faucet availability are operational constraints,
 
 Local fallback (no account at all): `pnpm build && pnpm --filter @shortpaid/web preview`.
 Do not run payout jobs or hold keys on any public host: the private runner stays inside the cloud session.
+
+Vercel configuration lives in `vercel.json` (install `pnpm install --frozen-lockfile`, build `pnpm build`, output
+`apps/web/dist`, SPA rewrite, and the same security headers/CSP as `apps/web/public/_headers`, which Vercel ignores).
+Verified on the live URL: all routes return 200, the evidence JSON is served, the CSP header is present, the replay
+reproduces 18 of 18 recorded evaluations, and `/verify` reads the public testnet Horizon from the browser with no CSP errors.

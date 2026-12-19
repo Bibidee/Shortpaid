@@ -1,5 +1,5 @@
 {
-  // PREPARED, NOT DEPLOYED. No deployment authorization has been given; nothing here has been published.
+  // Alternative host, PREPARED, NOT DEPLOYED. The site was deployed to Vercel instead (see docs/hosting.md).
   // To deploy later (with the owner's explicit approval): pnpm build && pnpm exec wrangler deploy
   "name": "shortpaid-proof",
   "compatibility_date": "2026-12-01",

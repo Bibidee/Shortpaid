@@ -13,8 +13,7 @@ there can be re-checked against the live ledger.
 
 ## For judges (about 3 minutes, no wallet)
 
-1. Open the site (local: `pnpm build && pnpm --filter @shortpaid/web preview`, or the hosted URL if the owner has
-   deployed one; **no deployment has been authorized or made by the author of this repo yet**).
+1. Open the site: **https://shortpaid-proof.vercel.app** (Vercel Hobby, static; or locally `pnpm build && pnpm --filter @shortpaid/web preview`).
 2. **Walkthrough** (`/demo`): provider says "pending" for 90 s, the ledger already holds the payment; the real matcher
    runs in your browser on saved raw records and flags it only after the 30 s grace; one recovery, second approval refused.
 3. **Verify** (`/verify`): your browser asks the public testnet Horizon directly about the recorded transactions, and a
@@ -63,7 +62,7 @@ evidence writer has a redaction gate and the exporter re-scans. See `.env.exampl
 - [docs/gate.md](docs/gate.md): feasibility gate (GO) from the exploratory real-testnet spike
 - `evidence/manifest.json`, `evidence/runs/`, `evidence/crash/`, `evidence/attempts/`, `evidence/mutation/`
 - [docs/architecture.md](docs/architecture.md): trust boundaries and invariants
-- [docs/hosting.md](docs/hosting.md): free static hosting, prepared but **not deployed**
+- [docs/hosting.md](docs/hosting.md): free static hosting; deployed on Vercel Hobby
 
 ## Status
 

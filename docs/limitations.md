@@ -20,7 +20,6 @@
   makes no production-security claim.
 - **Independence**: the verifier shares Horizon as data source and Node built-ins with the product; it shares no
   matching code.
-- **Hosting**: nothing has been deployed. The static site, `wrangler.jsonc` and `_headers` are prepared only.
-- **Not done / not possible here**: Node 24 (22 used), a recorded video (script provided in `docs/submission.md`), hosted
-  CI result before first push, a release tag, external feedback, confirmation of the official rules page (it was not
+- **Hosting**: the static site is deployed on Vercel Hobby (https://shortpaid-proof.vercel.app). Hobby is personal/non-commercial; eligibility for a prize event is unconfirmed. `wrangler.jsonc` (Cloudflare) remains prepared, not deployed.
+- **Not done / not possible here**: Node 24 (22 used), a recorded video (script provided in `docs/submission.md`), a release tag, external feedback, confirmation of the official rules page (it was not
   retrievable: HTTP 405), so the cutoff and rubric weights remain provisional.

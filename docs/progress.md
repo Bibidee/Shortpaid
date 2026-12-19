@@ -10,17 +10,17 @@ Resume recipe: read `CLAUDE.md`, `kit/SHORTPAID_BUILD_SPEC.md`, `kit/EXECUTION_P
 
 ## Slices
 
-| #   | Slice                                                     | Status                                                  |
-| --- | --------------------------------------------------------- | ------------------------------------------------------- |
-| 0   | Bootstrap, frozen protocol `SP-VAL-1`                     | done                                                    |
-| 1   | `core`                                                    | done                                                    |
-| 2   | `store`                                                   | done                                                    |
-| 3   | `stellar` + `provider` + feasibility gate on real testnet | done (GO, `docs/gate.md`)                               |
-| 4   | `runner` (scan / propose / approve / resume, fault hooks) | done                                                    |
-| 5   | Live batches F and H, crash/resume, mutation, baseline    | done (`docs/results.md`)                                |
-| 6   | `evidence:export` / `evidence:verify`                     | done (independent of the matcher)                       |
-| 7   | Web proof UI, `verify:judge`                              | done (local preview; not deployed)                      |
-| 8   | CI, docs, submission draft                                | done; hosted CI green on `caf8702fa8` (run 50394727328) |
+| #   | Slice                                                     | Status                                                              |
+| --- | --------------------------------------------------------- | ------------------------------------------------------------------- |
+| 0   | Bootstrap, frozen protocol `SP-VAL-1`                     | done                                                                |
+| 1   | `core`                                                    | done                                                                |
+| 2   | `store`                                                   | done                                                                |
+| 3   | `stellar` + `provider` + feasibility gate on real testnet | done (GO, `docs/gate.md`)                                           |
+| 4   | `runner` (scan / propose / approve / resume, fault hooks) | done                                                                |
+| 5   | Live batches F and H, crash/resume, mutation, baseline    | done (`docs/results.md`)                                            |
+| 6   | `evidence:export` / `evidence:verify`                     | done (independent of the matcher)                                   |
+| 7   | Web proof UI, `verify:judge`                              | done; deployed on Vercel Hobby (https://shortpaid-proof.vercel.app) |
+| 8   | CI, docs, submission draft                                | done; hosted CI green on `caf8702fa8` (run 50394727328)             |
 
 ## Verified at the last checkpoint
 
@@ -31,5 +31,5 @@ Resume recipe: read `CLAUDE.md`, `kit/SHORTPAID_BUILD_SPEC.md`, `kit/EXECUTION_P
 
 ## Remaining (owner only)
 
-Confirm the official rules/cutoff; decide on deployment (prepared in `docs/hosting.md`, **not deployed**); record the video
+Confirm the official rules/cutoff; confirm Vercel Hobby (non-commercial) is acceptable for the event; record the video
 (script in `docs/submission.md`); collect any real feedback; decide on a release tag; submit manually.
