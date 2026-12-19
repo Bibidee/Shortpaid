@@ -1,6 +1,8 @@
 # Judge guide (3 minutes, no wallet, no sign-in)
 
-Site: https://shortpaid-proof.vercel.app. Everything runs on **testnet**.
+Site: https://shortpaid-proof.vercel.app. Everything runs on **testnet**. Until the owner promotes the release commit,
+production serves `4caf5a5`, which predates `/provider` and the exact-amount checks; the release commit runs locally
+with `pnpm build && pnpm --filter @shortpaid/web preview`.
 
 The badges on the site mean:
 

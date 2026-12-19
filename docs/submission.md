@@ -24,6 +24,18 @@ checks them on the official page**:
 > guesses. Recovery is demonstrated on testnet against our own provider fixture. Every number can be re-checked from
 > the browser or with `pnpm evidence:verify`.
 
+## What each kind of evidence is (read this before any number)
+
+| Kind                                           | What it is                                                                                                                                                                                                                         | Where                                                               |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Real testnet transactions                      | Every customer payment and every recovery payout is a real Stellar **testnet** transaction from dedicated, bounded accounts. Re-readable by hash. No mainnet, no customer funds.                                                   | `evidence/manifest.json`, `evidence/anchor/*/run.json`              |
+| Independently sourced reference-anchor records | SEP-24 records written by SDF's public testnet reference anchor (`testanchor.stellar.org`), not by us. Authenticated snapshots; the ledger side is re-checkable, the records are not re-fetchable without the run's throwaway key. | `evidence/anchor/anchor-20261219T090519Z`                           |
+| Controlled provider failures                   | Lost callbacks, wrong memos, underpayments and duplicates in **our own provider fixture**. We wrote the fixture and its failure modes.                                                                                             | Batches F and H (`docs/results.md`)                                 |
+| Read-only reconciliation                       | Against the real anchor Shortpaid only reads and classifies. It never writes to the anchor and never pays.                                                                                                                         | SP-ANCHOR-1                                                         |
+| Recovery against the fixture                   | Every recovery payout (a testnet XLM transfer standing in for a payout) was made for a fixture obligation, never for an anchor record. No fiat, no real payout.                                                                    | Batches F and H, crash runs                                         |
+| Measured results                               | Counts the verifier re-derives from the ledger (124 checks pass live on 2026-12-19), the anchor's observed recording latency (11.0–40.5 s, four samples), test and judge-suite results.                                            | `pnpm evidence:verify`, `docs/results.md`, `docs/anchor-results.md` |
+| Unvalidated assumptions                        | How often providers miss payments in production, whether anyone would adopt this, whether 120 s grace fits the anchor beyond four samples, and that the rules below are current.                                                   | `docs/limitations.md`, `docs/ecosystem-validation.md`               |
+
 ## Problem statement (research-backed; full sources in `docs/ecosystem-validation.md`)
 
 **Facts from the sources:**
@@ -63,11 +75,12 @@ The real-anchor adapter (`packages/anchor`) maps SEP-24 records into the same ma
   - provider: the fixture
   - runner: the CLI and the loopback API
   - web: the static judge site
-- **Tests:** 152, including:
+- **Tests:** 186, including:
   - a 6-process approval race
   - 40 frozen matcher cases
   - runner fault injection
   - an anchor adapter suite with SEP-10 signature checks
+  - exact-stroop payment verification for the browser and the verifier, including a 1-stroop tamper and multi-operation transactions
 - **Mutation testing:** 7 of 7 deliberately broken guards were caught.
 - **CI:** GitHub Actions runs `pnpm check`.
 
@@ -114,8 +127,9 @@ The full list is in `docs/limitations.md`. Repeat these in the form:
 - The real anchor is read-only. It runs the deprecated Anchor Platform, so it serves as a test environment, not as
   evidence of demand.
 - It never lost a correct payment during our run.
-- The anchor took 31–40 s to record payments, which is longer than the 30 s grace period. Grace must be set per
-  provider.
+- The anchor took up to 40.5 s to record payments, longer than the frozen 30 s grace. The adapter now carries a
+  measured 120 s grace for that anchor and refuses unmeasured anchors; SP-ANCHOR-1 itself is reported under the
+  frozen policy.
 - Samples are small and expected results were written by the same author who wrote the code.
 - No users or external feedback.
 - Hosting is a static site on Vercel Hobby, a personal plan. The owner must confirm this is eligible.
@@ -143,12 +157,12 @@ See `docs/judge.md`.
 
 ## Rubric to evidence (reported weights; this maps claims to evidence and is not a self-score)
 
-| Criterion            | Evidence                                                                                                                                                                                       | Candid weakness                                                                                         |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Working product (30) | Live site; real testnet runs; one recovery per obligation, verified on-chain; crash and resume; read-only run against an independent anchor, 8/8; judge suite 37/37 including a testnet outage | Recovery runs only against our fixture; no real provider lost a correct payment                         |
-| Innovation (25)      | Ledger-versus-provider reconciliation that refuses ambiguity; one recovery that stores the envelope first and settles by hash; an anchor-claim cross-check                                     | Reconciliation as an idea is not new; what's new here is the safety boundary and the evidence behind it |
-| Market fit (25)      | Standards and support pages that document the gap (`ecosystem-validation.md`); real record/ledger gaps observed at SDF's anchor                                                                | **No users, interviews or feedback.** Prevalence unknown. Anchors run their own observers.              |
-| Code quality (20)    | Strict TypeScript; pure matcher; DB-level guards; 152 tests; mutation check; independent verifier; an audit that found and fixed a bug; CI green                                               | Disclosed audit risks: no lease renewal; DB is the only duplicate guard                                 |
+| Criterion            | Evidence                                                                                                                                                                                                                       | Candid weakness                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Working product (30) | Live site; real testnet runs; one recovery per obligation, verified on-chain; crash and resume; read-only run against an independent anchor, 8/8; judge suite 37/37 including a testnet outage; exact-amount live verification | Recovery runs only against our fixture; no real provider lost a correct payment                                                             |
+| Innovation (25)      | Ledger-versus-provider reconciliation that refuses ambiguity; one recovery that stores the envelope first and settles by hash; an anchor-claim cross-check                                                                     | Reconciliation as an idea is not new; what's new here is the safety boundary and the evidence behind it                                     |
+| Market fit (25)      | Standards and support pages that document the gap (`ecosystem-validation.md`); real record/ledger gaps observed at SDF's anchor                                                                                                | **No users, interviews or feedback.** Prevalence unknown. Anchors run their own observers.                                                  |
+| Code quality (20)    | Strict TypeScript; pure matcher; DB-level guards; 186 tests; mutation check; independent verifier; an audit that found and fixed a bug; CI green                                                                               | Disclosed audit risks: no lease renewal; DB is the only duplicate guard; the release review found and fixed loose browser-side claim checks |
 
 ## Deployment
 

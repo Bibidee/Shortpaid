@@ -86,8 +86,9 @@ fixture.
 - **Unknown:** the test anchor's future. It appears to run the deprecated Anchor Platform 5.0.1 (its `/health` reports
   version 5.0.1), and the Anchor Platform reaches end of life no earlier than the end of Q1 2027. It is not named in
   SDF's docs as a supported test service; SRT is described as "for demonstration and testing purposes".
-- **Measured risk:** the test anchor took 31–40 s to record healthy payments. A fixed 30 s grace would produce false
-  "missed" flags at that provider.
+- **Measured risk:** the test anchor took 31.6, 36.5 and 40.5 s (and 11.0 s once) to record healthy payments. A fixed
+  30 s grace would produce false "missed" flags at that provider; a regression test shows it. The adapter's
+  `policyForAnchor()` gives that anchor 120 s and refuses unmeasured anchors.
 
 ## 4. Positioning after the research
 

@@ -49,7 +49,7 @@ session console (not Git, not evidence). Errors are now scrubbed (`evidence/atte
 
 ## Verified at the last checkpoint
 
-- `pnpm check` (format, lint, typecheck, 152 tests, build): pass locally (2026-12-19).
+- `pnpm check` (format, lint, typecheck, 186 tests, build): pass locally (2026-12-19).
 - `pnpm verify:judge`: 37 passed, 0 failed, 0 skipped (live Horizon reachable).
 - `pnpm evidence:verify`: 124 passed, 0 failed, 0 unavailable (includes SP-ANCHOR-1).
 - Live results: `docs/results.md`. Failed or superseded attempts are kept in `evidence/attempts/`.

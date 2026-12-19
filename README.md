@@ -43,7 +43,8 @@ authorized operator run **exactly one** recovery.
   real payout, not bank or fiat delivery.
 - The real anchor is only read; Shortpaid never acts on it. That anchor never lost a correct payment during our run.
 - Small, developer-run samples. No users or external feedback so far.
-- The test anchor takes 31–40 s to record a payment, which is longer than our 30 s grace period. See
+- The test anchor took up to 40.5 s to record a healthy payment, longer than the frozen 30 s grace. The adapter now
+  carries a measured 120 s grace for that anchor and refuses anchors it has not measured. See
   [docs/limitations.md](docs/limitations.md).
 
 ## Run it
@@ -52,7 +53,7 @@ Requirements: Node 22+, pnpm 10. No Docker.
 
 ```bash
 pnpm install
-pnpm check            # format, lint, typecheck, 152 tests, build — no public network, no payments, no secrets
+pnpm check            # format, lint, typecheck, 186 tests, build — no public network, no payments, no secrets
 pnpm verify:judge     # drives the built site in Chromium: replay, live verify, real-provider page, testnet-down, axe, 360 px
 pnpm evidence:verify  # independent re-read of every declared transaction from the public testnet
 pnpm anchor:run       # LIVE: SP-ANCHOR-1 against SDF's testnet anchor (throwaway account, ≤20 testnet XLM)

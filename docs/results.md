@@ -60,9 +60,9 @@ were correct; their harness verdict was wrong, and they are not counted.
 
 ## Offline suites (no public network, enforced by a test guard)
 
-`pnpm check`: format, lint, typecheck, build, and **152 tests** (2026-12-19; 133 when the batches above ran) in 10 files (core 11, store 20 including a 6-process
+`pnpm check`: format, lint, typecheck, build, and **186 tests** (2026-12-19 release; 133 when the batches above ran) in 11 files (core 11, store 20 including a 6-process
 concurrent-approval race on a real SQLite file, stellar 12, provider 10, frozen matcher cases 41, runner fault
-injection 32 (one regression test added by the 2026-12-19 audit), anchor adapter 18, operator API 5, frozen-file lock 2, network guard 1). The 40 frozen matcher cases L01–L35 (with variants)
+injection 32 (one regression test added by the 2026-12-19 audit), anchor adapter 25, payment-verification checks 27 (exact stroops, one matching operation; release review), operator API 5, frozen-file lock 2, network guard 1). The 40 frozen matcher cases L01–L35 (with variants)
 are guarded by `docs/validation.lock` and were not edited after freezing.
 
 ## R15 mutation check (disposable edits, reverted)
