@@ -11,6 +11,10 @@ const BADGES = {
     'CONTROLLED PROVIDER FIXTURE',
     'The provider here is a fixture we control. Not an official anchor.',
   ],
+  anchor: [
+    'INDEPENDENT TESTNET ANCHOR · SNAPSHOT',
+    "Records produced by SDF's public testnet reference anchor (not our code), saved at the run. Read-only: Shortpaid takes no action against it.",
+  ],
 } as const;
 
 export function Badge({ kind }: { kind: keyof typeof BADGES }) {

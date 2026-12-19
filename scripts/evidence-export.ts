@@ -122,6 +122,38 @@ const crashRuns = existsSync(crashRoot)
       })
   : [];
 
+// SP-ANCHOR-1: records from SDF's testnet reference anchor (independent provider), read-only reconciliation
+const anchorRoot = join(SRC, 'anchor');
+const anchorRuns = existsSync(anchorRoot)
+  ? readdirSync(anchorRoot)
+      .filter((d) => statSync(join(anchorRoot, d)).isDirectory())
+      .sort()
+      .map((id) => {
+        const dir = join(anchorRoot, id);
+        for (const p of list(dir)) {
+          const t = readFileSync(join(dir, p), 'utf8');
+          if (SECRET_SEED.test(t) || FORBIDDEN.some((r) => r.test(t)) || /eyJ[\w-]{10,}\./.test(t)) {
+            console.error(`REFUSING to export: secret- or token-shaped content in ${join(dir, p)}`);
+            process.exit(1);
+          }
+        }
+        const r = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+        return {
+          run_id: id,
+          protocol: r.protocol as string,
+          code_commit: r.git_revision as string,
+          working_tree_dirty: r.working_tree_dirty as boolean,
+          anchor: r.anchor.home_domain as string,
+          all_pass: r.all_pass as boolean,
+          metrics: {
+            ...r.metrics,
+            healthy_cases: (r.results as { case: string }[]).filter((c) => c.case.startsWith('H')).length,
+          },
+          latency_ms_until_anchor_left_pending: r.latency_ms_until_anchor_left_pending,
+        };
+      })
+  : [];
+
 const mutationPath = join(SRC, 'mutation', 'results.json');
 const mutation = existsSync(mutationPath) ? JSON.parse(readFileSync(mutationPath, 'utf8')) : null;
 
@@ -130,13 +162,14 @@ const manifest = {
   network: 'Test SDF Network ; September 2015',
   honesty: {
     provider:
-      'CONTROLLED PROVIDER FIXTURE: not an official anchor. The official Anchor Platform was not run.',
+      "Recovery runs use a CONTROLLED PROVIDER FIXTURE (ours). anchor_runs are read-only reconciliation against SDF's public testnet reference anchor; no action is taken against it.",
     payout: 'A testnet XLM transfer standing in for a payout. Not bank delivery. No fiat.',
     verification:
       'Run `pnpm evidence:verify` (independent of the matcher) to re-read the declared transactions from Horizon.',
   },
   runs: manifestRuns,
   crash_runs: crashRuns,
+  anchor_runs: anchorRuns,
   mutation: mutation && {
     commit: mutation.commit,
     mutants: mutation.mutants.length,
@@ -150,6 +183,7 @@ rmSync(DEST, { recursive: true, force: true });
 mkdirSync(DEST, { recursive: true });
 cpSync(join(SRC, 'runs'), join(DEST, 'runs'), { recursive: true });
 if (existsSync(crashRoot)) cpSync(crashRoot, join(DEST, 'crash'), { recursive: true });
+if (existsSync(anchorRoot)) cpSync(anchorRoot, join(DEST, 'anchor'), { recursive: true });
 if (existsSync(join(SRC, 'mutation')))
   cpSync(join(SRC, 'mutation'), join(DEST, 'mutation'), { recursive: true });
 cpSync(join(SRC, 'manifest.json'), join(DEST, 'manifest.json'));

@@ -253,6 +253,52 @@ try {
       'random 64-hex hash',
     );
   }
+  // real provider page (SP-ANCHOR-1): saved anchor snapshot + live ledger re-read
+  await page.goto(`${BASE}/provider`);
+  await page.waitForSelector('table tbody tr');
+  const anchorRows = await page.locator('table tbody tr').count();
+  rec('provider: all anchor cases listed', anchorRows === 8, `${anchorRows} rows`);
+  rec(
+    'provider: snapshot and live labels both shown',
+    (await page.locator('.badge-anchor').count()) > 0 && (await page.locator('.badge-live').count()) > 0,
+    'INDEPENDENT TESTNET ANCHOR · SNAPSHOT + LIVE TESTNET VERIFICATION',
+  );
+  if (liveReachable) {
+    await page.click('button:has-text("Re-read every payment on testnet")');
+    await page.waitForFunction(() => document.querySelectorAll('table .status').length === 8, null, {
+      timeout: 90_000,
+    });
+    const okCount = await page.locator('table .status.ok').count();
+    rec('provider: every declared payment re-read live and matches', okCount === 8, `${okCount}/8 ✓`);
+  } else rec('provider: every declared payment re-read live and matches', 'skip', 'testnet unreachable');
+
+  // testnet unavailable: the browser must say so, never claim verification
+  const offline = await browser.newContext();
+  await applyCsp(offline);
+  await offline.route('https://horizon-testnet.stellar.org/**', (r) => r.abort('internetdisconnected'));
+  const op = await offline.newPage();
+  await op.goto(`${BASE}/provider`);
+  await op.waitForSelector('table tbody tr');
+  await op.click('button:has-text("Re-read every payment on testnet")');
+  await op.waitForFunction(() => document.querySelectorAll('table .status').length === 8, null, {
+    timeout: 60_000,
+  });
+  const warn = await op.locator('table .status.warn').count();
+  const falseOk = await op.locator('table .status.ok').count();
+  rec(
+    'testnet down: provider page reports unreachable, claims nothing',
+    warn === 7 && falseOk === 1,
+    `${warn} unreachable, ${falseOk} ok (N1 has no payment to read)`,
+  );
+  await op.goto(`${BASE}/verify?tx=${'ab'.repeat(32)}`);
+  await op.waitForSelector('text=/Could not confirm|unreachable/i', { timeout: 30000 });
+  rec(
+    'testnet down: verify page says it could not confirm',
+    !/Found, successful/.test(await op.locator('main').innerText()),
+    'no success shown',
+  );
+  await offline.close();
+
   await page.goto(`${BASE}/verify?tx=not-a-hash`);
   await page.waitForSelector('text=/Could not confirm/');
   rec('verify: malformed hash rejected without any request', true, 'format error shown');
@@ -292,6 +338,7 @@ try {
     '/record',
     `/record/${runId}`,
     '/verify',
+    '/provider',
     '/docs',
   ];
   for (const r of routes) {

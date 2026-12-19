@@ -4,6 +4,7 @@ import { Docs } from './pages/Docs.tsx';
 import { Demo } from './pages/Demo.tsx';
 import { Home } from './pages/Home.tsx';
 import { Record, RecordRun } from './pages/Record.tsx';
+import { Provider } from './pages/Provider.tsx';
 import { Verify } from './pages/Verify.tsx';
 
 export function App() {
@@ -22,6 +23,7 @@ export function App() {
           </NavLink>
           <nav aria-label="Main">
             <NavLink to="/demo">Walkthrough</NavLink>
+            <NavLink to="/provider">Real provider</NavLink>
             <NavLink to="/record">Record</NavLink>
             <NavLink to="/verify">Verify</NavLink>
             <NavLink to="/docs">Docs</NavLink>
@@ -35,8 +37,9 @@ export function App() {
         <div className="banner-in">
           <Badge kind="fixture" />
           <span>
-            Stellar <strong>testnet only</strong>. No wallet, no sign-in, no funds, read-only. A testnet XLM
-            transfer stands in for a payout; it is not bank delivery.
+            Stellar <strong>testnet only</strong>. No wallet, no sign-in, no funds, read-only. Recovery is
+            shown against our own provider fixture, and a testnet XLM transfer stands in for a payout (not
+            bank delivery). SDF&apos;s real test anchor is only read, never acted on.
           </span>
         </div>
       </div>
@@ -45,6 +48,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/demo" element={<Demo />} />
+            <Route path="/provider" element={<Provider />} />
             <Route path="/record" element={<Record />} />
             <Route path="/record/:runId" element={<RecordRun />} />
             <Route path="/verify" element={<Verify />} />

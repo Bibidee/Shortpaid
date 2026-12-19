@@ -57,8 +57,11 @@ export function Docs() {
       <Section title="Not claimed">
         <ul>
           <li>
-            No official Stellar Anchor Platform deployment was run (the reference project is deprecated).
+            No recovery against any real provider. SDF&apos;s public testnet anchor was only read
+            (SP-ANCHOR-1); it never lost a correct payment during our run, so no real-provider recovery case
+            exists.
           </li>
+          <li>No Anchor Platform deployment of our own (the project is deprecated).</li>
           <li>
             No fiat, bank, KYC or compliance flow. The payout is a testnet XLM transfer used as a stand-in.
           </li>

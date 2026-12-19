@@ -1741,3 +1741,62 @@ h3 .badge {
     clip-path: none;
   }
 }
+
+/* five-point story under the hero */
+.story {
+  list-style: none;
+  counter-reset: story;
+  margin: 2rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.6rem;
+}
+.story li {
+  counter-increment: story;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 0.8rem 0.9rem 0.9rem;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+.story li::before {
+  content: counter(story);
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-bottom: 0.45rem;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  font: 700 0.85rem var(--mono);
+}
+.story li:nth-child(2)::before,
+.story li:nth-child(5)::before {
+  background: var(--sun);
+  color: var(--ink);
+}
+.story b {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: var(--display);
+}
+.story a {
+  color: var(--blue-d);
+  font-weight: 600;
+}
+.statement.small {
+  font-size: clamp(1.2rem, 2.4vw, 1.7rem);
+  margin-top: 1.4rem;
+}
+@media (max-width: 900px) {
+  .story {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nowrap {
+  white-space: nowrap;
+}

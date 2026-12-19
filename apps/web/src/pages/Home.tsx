@@ -32,6 +32,7 @@ export function Home() {
   const dup = sum((r) => r.summary.duplicate_payouts);
   const rec = sum((r) => r.summary.recoveries_confirmed);
   const mut = m.data?.mutation;
+  const anchor = m.data?.anchor_runs?.at(-1);
 
   return (
     <>
@@ -86,6 +87,24 @@ export function Home() {
             </div>
           </form>
         </div>
+        <ol className="story in-up d3" aria-label="The claim in five steps, each with its proof">
+          <li>
+            <b>A payment exists on Stellar.</b> <Link to="/verify">Read it on testnet yourself</Link>
+          </li>
+          <li>
+            <b>The provider&apos;s record doesn&apos;t show it.</b>{' '}
+            <Link to="/provider">Seen at SDF&apos;s real test anchor</Link>
+          </li>
+          <li>
+            <b>Shortpaid flags the gap.</b> <Link to="/demo">Replay the decision</Link>
+          </li>
+          <li>
+            <b>The operator gets an evidence-backed proposal.</b> <Link to="/demo">Walkthrough step 4</Link>
+          </li>
+          <li>
+            <b>A second recovery is refused.</b> <Link to="/demo">Walkthrough step 5</Link>
+          </li>
+        </ol>
         <Reveal className="pt-wrap">
           <ProofTimeline />
         </Reveal>
@@ -121,6 +140,18 @@ export function Home() {
             code. These numbers show the mechanism works end to end; they say nothing about prevalence,
             production safety or adoption.
           </p>
+          {anchor && (
+            <p className="statement small">
+              Against SDF&apos;s <Link to="/provider">real testnet anchor</Link>, which we don&apos;t control:{' '}
+              <span className="stat">
+                {anchor.metrics.healthy_untouched}/{anchor.metrics.healthy_cases}
+              </span>{' '}
+              healthy payments left alone,{' '}
+              <span className="stat warm">{anchor.metrics.refused_for_review}</span> records that didn&apos;t
+              reflect money on the ledger sent to review,{' '}
+              <span className="stat warm">{anchor.metrics.proposals}</span> guesses.
+            </p>
+          )}
         </Reveal>
       )}
 
@@ -246,7 +277,10 @@ export function Home() {
       </div>
       <Reveal className="limits">
         <ul>
-          <li>Not an official Stellar Anchor Platform run: the provider is a fixture we control.</li>
+          <li>
+            Recovery runs only against a provider fixture we control. The real SDF test anchor is read-only:
+            Shortpaid never acts on it.
+          </li>
           <li>Not fiat or bank delivery: the recovery is a testnet XLM payment standing in for a payout.</li>
           <li>Not on mainnet, not holding anyone&apos;s money, not production-hardened.</li>
         </ul>

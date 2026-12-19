@@ -2,7 +2,7 @@
   "schema": "shortpaid-evidence-manifest-1",
   "network": "Test SDF Network ; September 2015",
   "honesty": {
-    "provider": "CONTROLLED PROVIDER FIXTURE: not an official anchor. The official Anchor Platform was not run.",
+    "provider": "Recovery runs use a CONTROLLED PROVIDER FIXTURE (ours). anchor_runs are read-only reconciliation against SDF's public testnet reference anchor; no action is taken against it.",
     "payout": "A testnet XLM transfer standing in for a payout. Not bank delivery. No fiat.",
     "verification": "Run `pnpm evidence:verify` (independent of the matcher) to re-read the declared transactions from Horizon."
   },
@@ -445,6 +445,64 @@
           "final_state": "FINAL_CONFIRMED",
           "outbound_tx_hash": "4e939a3038b6799137e9c7208de588b8a49e7d2ab5a52490ce1a82904b93c977",
           "expected_amount": "1.5000000"
+        }
+      ]
+    }
+  ],
+  "anchor_runs": [
+    {
+      "run_id": "anchor-20261219T090519Z",
+      "protocol": "SP-ANCHOR-1",
+      "code_commit": "5955c0f22167e0e65f3b8d5c841a7ae28a617c62",
+      "working_tree_dirty": false,
+      "anchor": "testanchor.stellar.org",
+      "all_pass": true,
+      "metrics": {
+        "cases": 8,
+        "healthy_untouched": 3,
+        "refused_for_review": 4,
+        "proposals": 0,
+        "genuine_anchor_misses": 0,
+        "anchor_claims_consistent": 4,
+        "anchor_claims_inconsistent": 0,
+        "xlm_spent": 15.5,
+        "healthy_cases": 3
+      },
+      "latency_ms_until_anchor_left_pending": [
+        {
+          "case": "H1",
+          "ms": 40452,
+          "status": "completed"
+        },
+        {
+          "case": "H2",
+          "ms": 36510,
+          "status": "completed"
+        },
+        {
+          "case": "H3",
+          "ms": 31569,
+          "status": "completed"
+        },
+        {
+          "case": "W1",
+          "ms": null,
+          "status": null
+        },
+        {
+          "case": "W2",
+          "ms": null,
+          "status": null
+        },
+        {
+          "case": "A1",
+          "ms": null,
+          "status": null
+        },
+        {
+          "case": "D1",
+          "ms": 11029,
+          "status": "completed"
         }
       ]
     }

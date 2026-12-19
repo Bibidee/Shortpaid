@@ -44,7 +44,55 @@ export interface Manifest {
     }[];
   }[];
   mutation: { commit: string; mutants: number; caught: number; survived: number } | null;
+  anchor_runs?: {
+    run_id: string;
+    protocol: string;
+    code_commit: string;
+    anchor: string;
+    all_pass: boolean;
+    metrics: {
+      cases: number;
+      healthy_untouched: number;
+      healthy_cases: number;
+      refused_for_review: number;
+      proposals: number;
+      genuine_anchor_misses: number;
+      anchor_claims_consistent: number;
+      anchor_claims_inconsistent: number;
+      xlm_spent: number;
+    };
+    latency_ms_until_anchor_left_pending: { case: string; ms: number | null; status: string | null }[];
+  }[];
 }
+
+export interface AnchorCase {
+  case: string;
+  anchor_transaction_id: string;
+  anchor_status_final: string;
+  anchor_stellar_transaction_id: string | null;
+  payments: { caseId: string; hash: string; amount: string; memo: string; at: string }[];
+  expected: { classification: string; reason: string | null };
+  verdict: { classification: string; reason: string | null; proposal: boolean; operationIds: string[] };
+  anchor_claim_check: { result: string };
+  pass: boolean;
+  anchor_record_raw: {
+    withdraw_anchor_account: string;
+    withdraw_memo: string;
+    withdraw_memo_type: string;
+    amount_in: string;
+    status: string;
+  };
+}
+export interface AnchorRun {
+  run_id: string;
+  anchor: { home_domain: string; signing_key: string };
+  user_account: string;
+  git_revision: string;
+  final_reading_utc: string;
+  all_pass: boolean;
+  results: AnchorCase[];
+}
+export const loadAnchorRun = (id: string) => getJson<AnchorRun>(`anchor/${id}/run.json`);
 
 export interface CaseRecord {
   case: string;
