@@ -8,6 +8,14 @@ anchor makes "at most one" callback. Shortpaid reads the provider's record and t
 the gap with evidence, refuses to guess when the money could belong to more than one transfer, and lets one
 authorized operator run **exactly one** recovery.
 
+**Who it is for:** teams that integrate Stellar anchors or payment providers (wallets, exchanges, payout and
+remittance apps) and today reconcile "paid on-chain, still pending in the provider" by hand. We have not yet spoken to
+any of them; see [docs/limitations.md](docs/limitations.md).
+
+**Runs on Stellar testnet only.** Mainnet is refused in code (the CLI, the reconciler and the anchor client all reject
+a non-testnet network). Every transaction is a dedicated, bounded testnet transaction; hashes are listed below and in
+`evidence/manifest.json`.
+
 **Live judge site (no wallet, read-only):** https://shortpaid-proof.vercel.app
 
 | The claim                                        | Where to check it yourself                                                         |
@@ -47,12 +55,20 @@ authorized operator run **exactly one** recovery.
   carries a measured 120 s grace for that anchor and refuses anchors it has not measured. See
   [docs/limitations.md](docs/limitations.md).
 
-## Run it
+## How to run
 
-Requirements: Node 22+, pnpm 10. No Docker.
+Requirements: Node 22+, pnpm 10. No Docker, no wallet, no accounts, **no environment variables or secrets needed** for
+the demo or the checks.
+
+**One command for the demo** (builds everything and serves the judge site at http://localhost:4173):
 
 ```bash
-pnpm install
+pnpm install && pnpm demo
+```
+
+Everything else:
+
+```bash
 pnpm check            # format, lint, typecheck, 186 tests, build — no public network, no payments, no secrets
 pnpm verify:judge     # drives the built site in Chromium: replay, live verify, real-provider page, testnet-down, axe, 360 px
 pnpm evidence:verify  # independent re-read of every declared transaction from the public testnet
@@ -60,6 +76,10 @@ pnpm anchor:run       # LIVE: SP-ANCHOR-1 against SDF's testnet anchor (throwawa
 pnpm demo:testnet -- --scenario missed-callback --batch spike   # LIVE: fixture run with one real recovery
 pnpm demo:crash       # LIVE: kill the process mid-recovery at three points, resume, count payouts
 ```
+
+Optional environment variables (none are secrets): `STELLAR_HORIZON_URL` (default
+`https://horizon-testnet.stellar.org`); `PROVIDER_*` and `SHORTPAID_*` variables are set internally by the live
+fixture scripts. The live commands generate and fund their own throwaway testnet accounts with Friendbot.
 
 Secrets (generated testnet keys, tokens) live only in the git-ignored `var/` directory. Evidence passes a
 redaction gate, and the exporter scans it again before anything is published.

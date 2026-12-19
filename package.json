@@ -18,6 +18,7 @@
     "test": "vitest run",
     "build": "pnpm run evidence:export && pnpm --filter @shortpaid/web build",
     "dev": "node --disable-warning=ExperimentalWarning apps/runner/src/cli.ts serve",
+    "demo": "pnpm build && pnpm --filter @shortpaid/web preview --port 4173",
     "db:migrate": "node --disable-warning=ExperimentalWarning apps/runner/src/cli.ts migrate",
     "demo:seed": "node --disable-warning=ExperimentalWarning scripts/demo-seed.ts",
     "demo:testnet": "node --disable-warning=ExperimentalWarning scripts/demo-testnet.ts",

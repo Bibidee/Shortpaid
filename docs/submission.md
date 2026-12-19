@@ -2,16 +2,19 @@
 
 Submitting requires the owner's explicit authorization. Event: Stellar Hacks: Full Orbit.
 
-**The official rules could not be retrieved.** The DoraHacks pages return HTTP 405 (a human-verification page). The
-items below come from secondary sources (see `docs/ecosystem-validation.md` §5) and are **provisional until the owner
-checks them on the official page**:
+**Requirements as provided by the owner (2026-12-19, copied from the event page).** The DoraHacks page itself still
+returns HTTP 405 to this environment, and the separate Official Rules (who can enter, how winners are paid) were not
+seen.
 
-- Cutoff: 2026-12-29 20:00 UTC.
-- No required technology.
-- Must run on Stellar testnet or mainnet.
-- Needs a public repo with a README, plus transaction hashes.
-- Judging weights: working product 30, innovation 25, market fit 25, code quality 20.
-- "Only work done during the submission period counts." The repository's first commit is dated 2026-12-18.
+| Requirement                                                                                                          | Status                                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Public repo with full source and a README: what it does, who it is for, how to run; say what is mocked               | Repo is public. README has the claim, "Who it is for", "How to run", and limitations naming the provider fixture as ours       |
+| Runs on Stellar testnet or mainnet, with contract IDs or transaction hashes                                          | Testnet only (mainnet refused in code); hashes in the README, below, and in `evidence/manifest.json`                           |
+| "How to run": setup, environment variables (no secrets), the one command that starts the demo; a live link works too | `pnpm install && pnpm demo`; no environment variables needed; live link in README (production serves `4caf5a5` until promoted) |
+| Demo video                                                                                                           | Optional; a script is below                                                                                                    |
+| Only work done during the hackathon is scored (submissions open 2026-12-14)                                          | First commit 2026-12-18                                                                                                        |
+| Deadline 2026-12-29                                                                                                  | The page gives the date only; 20:00 UTC comes from a secondary source                                                          |
+| Judging: working product 30, innovation 25, market fit 25, code quality 20                                           | Matches the rubric map below                                                                                                   |
 
 ## Submission description (paste-ready, about 120 words)
 
