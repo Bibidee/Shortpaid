@@ -434,6 +434,24 @@ describe('crash, restart and unknown outcomes (R07, R17)', () => {
     expect(await w.recon.execute(s.intent.id)).toMatchObject({ status: 'CONFIRMED' });
     expect(w.payoutsOnLedger()).toBe(1);
   });
+
+  it('repeated provider outages before the envelope exists do not use up the submit budget (audit 2026-12-19)', async () => {
+    w = await World.create();
+    const s = await w.createIntent('3.0000000');
+    await w.drop(s);
+    w.customerPays(s);
+    await w.runPastGrace();
+    await w.recon.propose(s.intent.id);
+    await w.recon.approve(s.intent.id, 'operator');
+    const real = w.client.claimRecovery.bind(w.client);
+    w.client.claimRecovery = async () => ({ ok: false, code: 'PROVIDER_UNAVAILABLE', snapshot: null });
+    for (let i = 0; i < 7; i++)
+      expect(await w.recon.execute(s.intent.id)).toMatchObject({ status: 'RETRY_LATER' });
+    expect(w.payoutsOnLedger()).toBe(0);
+    w.client.claimRecovery = real;
+    expect(await w.recon.execute(s.intent.id)).toMatchObject({ status: 'CONFIRMED' });
+    expect(w.payoutsOnLedger()).toBe(1);
+  });
 });
 
 describe('ledger faults and restart during scan (R04, R12)', () => {
@@ -482,7 +500,7 @@ describe('ledger faults and restart during scan (R04, R12)', () => {
     await expect(w.recon.propose(s.intent.id)).rejects.toThrow(/evidence not fresh/);
   });
 
-  it('R12: a replica one or two ledgers behind is tolerated; three-plus behind is refused', async () => {
+  it('R12: a replica up to three ledgers behind is tolerated; four or more behind is refused', async () => {
     w = await World.create();
     const s = await w.createIntent();
     await w.drop(s);

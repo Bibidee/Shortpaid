@@ -12,8 +12,9 @@
   "approve" control on `/demo` is an isolated in-browser simulation. Its only network access is GET to Horizon
   (the CSP in `apps/web/public/_headers` allows only `self` and `horizon-testnet.stellar.org`).
 - **Private runner**: ordinary Node process. Operator API binds to loopback, requires a bearer token, restricts
-  Origin, validates ids, caps bodies at 4 KB, never returns the signed envelope. CLI writes require
-  `--network testnet`, `--confirm <intent-id>` and the operator token. Network is forced to testnet; the Horizon host
+  Origin, validates ids, caps bodies at 4 KB, never returns the signed envelope. CLI `approve` requires
+  `--network testnet`, `--confirm <intent-id>` and the operator token; `propose` and `resume` take no token (they create
+  reviewable proposals and execute only recoveries that were already approved), so whoever can run the CLI is trusted. Network is forced to testnet; the Horizon host
   is allow-listed; payouts are capped (default 10 XLM).
 - **Provider fixture**: separate process; its fault-injection and admin routes need a separate admin token and are never
   published. It owns the atomic recovery claim.
@@ -32,14 +33,18 @@ ambiguity holds cannot be cleared by a weaker later reading. Amounts are integer
 FINAL_CONFIRMED | REVIEW`; `PROPOSED|AUTHORIZED → REVOKED`. The SQL trigger is generated from the same
 `RECOVERY_TRANSITIONS` table the code uses (a test compares every state pair).
 
-## Why a second payout cannot happen (each guard has a mutation test)
+## Why a second payout cannot happen
+
+Guards 1 and 2 are covered by mutation tests (`evidence/mutation/results.json`: unique constraints, compare-and-set);
+guards 3–7 are covered by ordinary tests and the live crash run, not by mutation tests.
 
 1. One accepted intent per ledger operation (partial unique index) and one recovery per operation, per intent, and one
    live recovery per sender account (unique indexes).
 2. Approval is a compare-and-set inside `BEGIN IMMEDIATE`; the loser is denied and audited (`CONCURRENT_APPROVAL`,
    or `ALREADY_RECOVERED` once final). A 6-process race test uses a real database file.
 3. The approved payload is immutable (triggers). Approval re-reads the ledger and provider and requires the same
-   evidence digest and provider version; a changed record revokes the proposal.
+   evidence digest (which covers the provider version) and an unchanged intent version; a changed record revokes the
+   proposal.
 4. Execution takes a fenced lease (60 s). A stale worker's writes are rejected. After a crash the new process must wait
    for the lease; an early `resume` answers `BUSY`.
 5. The signed envelope and its hash are stored **before** submit. Unknown outcomes are settled by looking up the

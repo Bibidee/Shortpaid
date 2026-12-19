@@ -467,7 +467,8 @@ export class Reconciler {
         rec.idempotencyKey,
       );
       if (!claim.ok && claim.code === 'PROVIDER_UNAVAILABLE') {
-        store.note(rec.intentId, fence, { lastError: 'provider unavailable at claim' }, true);
+        // nothing was signed or sent: this must not consume the submit budget (`attempts`)
+        store.note(rec.intentId, fence, { lastError: 'provider unavailable at claim' });
         return { status: 'RETRY_LATER', detail: 'provider unavailable; nothing was sent' };
       }
       if (!claim.ok) {
@@ -511,7 +512,7 @@ export class Reconciler {
         passphrase: config.passphrase,
       });
     } catch (e) {
-      store.note(rec.intentId, fence, { lastError: `cannot build envelope: ${(e as Error).message}` }, true);
+      store.note(rec.intentId, fence, { lastError: `cannot build envelope: ${(e as Error).message}` });
       return { status: 'RETRY_LATER', detail: 'could not read the sender sequence; nothing was sent' };
     }
     store.transition(rec.intentId, fence, 'AUTHORIZED', 'SUBMISSION_PENDING', {
