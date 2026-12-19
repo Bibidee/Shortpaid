@@ -1,71 +1,92 @@
 # Shortpaid
 
-A customer pays a provider on Stellar. The ledger confirms the payment, but the provider still shows **waiting for
-funds**. Shortpaid compares settlement evidence on the public ledger with the provider's own record, surfaces the
-payment the provider missed, shows a reviewable proposal, and lets one authorized operator run **exactly one** recovery.
-On Stellar **testnet** this has been demonstrated end to end (see [docs/results.md](docs/results.md)); every number
-there can be re-checked against the live ledger.
+**A payment the provider missed. One recovery. Never two.**
 
-> **Scope, stated plainly.** The "provider" is a **controlled fixture** we wrote (the official Stellar Anchor Platform is
-> deprecated and was **not** run). The recovery is a **testnet XLM transfer standing in for a payout**: not bank or fiat
-> delivery. Testnet only, no mainnet, no real funds, not production-hardened, no customers, developer-run. See
-> [docs/limitations.md](docs/limitations.md).
+A user pays a provider on Stellar and the ledger confirms it, yet the provider's record still says _waiting for
+funds_. Stellar's own standards leave it to whoever integrates to notice this: SEP-24 callbacks are optional, and an
+anchor makes "at most one" callback. Shortpaid reads the provider's record and the public ledger side by side, flags
+the gap with evidence, refuses to guess when the money could belong to more than one transfer, and lets one
+authorized operator run **exactly one** recovery.
 
-## For judges (about 3 minutes, no wallet)
+**Live judge site (no wallet, read-only):** https://shortpaid-proof.vercel.app
 
-1. Open the site: **https://shortpaid-proof.vercel.app** (Vercel Hobby, static; or locally `pnpm build && pnpm --filter @shortpaid/web preview`).
-2. **Walkthrough** (`/demo`): provider says "pending" for 90 s, the ledger already holds the payment; the real matcher
-   runs in your browser on saved raw records and flags it only after the 30 s grace; one recovery, second approval refused.
-3. **Verify** (`/verify`): your browser asks the public testnet Horizon directly about the recorded transactions, and a
-   deliberately wrong claim is shown to fail.
-4. Command line, independent of the matcher: `pnpm evidence:verify` (re-reads Horizon, checks checksums, detects
-   tampering, says "historical snapshot, not verified live" if testnet was reset or unreachable).
+| The claim                                        | Where to check it yourself                                                         |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| 1. A payment exists on Stellar                   | `/verify`: your browser reads the testnet ledger directly                          |
+| 2. The provider's record does not reflect it     | `/provider`: real records from SDF's testnet anchor, plus `/demo` for our fixture  |
+| 3. Shortpaid identifies the discrepancy          | `/demo` step 3: the real matcher replays the saved raw ledger data in your browser |
+| 4. The operator gets an evidence-backed proposal | `/demo` step 4                                                                     |
+| 5. A duplicate recovery is prevented             | `/demo` step 5 and `pnpm evidence:verify` (one payout per obligation on-chain)     |
 
-Full guide: [docs/judge.md](docs/judge.md).
+## Results (Stellar testnet, 2026-12-18/19)
 
-## What runs
+- **Against SDF's public testnet reference anchor, an independent provider we don't control (read-only):**
+  - 8 of 8 pre-registered cases came out as expected.
+  - 3 healthy payments were left alone, and the anchor's ledger claims were consistent.
+  - 4 anchor records did not reflect money that was on the ledger (wrong memo ×2, underpayment, double payment). All 4
+    were sent to review, with 0 guesses.
+  - Details are in [docs/anchor-results.md](docs/anchor-results.md).
+- **Recovery, run against our own controlled provider fixture:**
+  - 7 of 7 missed payments flagged in the counted batches.
+  - 0 of 7 healthy payments wrongly proposed.
+  - 7 recoveries, 0 duplicate payouts.
+  - A live kill and resume at 3 crash points still produced exactly 3 payouts.
+  - 7 of 7 deliberately broken safety guards were caught.
+  - Details are in [docs/results.md](docs/results.md).
+- **Verification:** `pnpm evidence:verify` re-reads every declared transaction from Horizon without importing any
+  product code. The latest run reported 124 passed, 0 failed.
 
-| Part                | Where                 | What it does                                                                                            |
-| ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
-| `packages/core`     | pure TS               | exact stroop amounts, canonical memo identity, the matcher `evaluate()`, recovery state machine         |
-| `packages/store`    | `node:sqlite`         | schema with unique constraints and triggers, compare-and-set approval, fenced leases, append-only audit |
-| `packages/stellar`  | SDK + Horizon         | bounded read-only Horizon client, payment parser, payout builder/submit                                 |
-| `packages/provider` | loopback Node process | the controlled provider fixture (intents, callbacks, fault injection, atomic recovery claim)            |
-| `apps/runner`       | CLI + private API     | scan / inspect / propose / approve / resume, testnet-only, token-protected                              |
-| `apps/web`          | static Vite site      | read-only proof UI: replay, record, live verify. Holds no keys and has no mutation route                |
-| `scripts/`          | Node                  | live testnet runs, evidence export/verify, mutation check, judge-path verifier                          |
+**Scope, stated plainly.**
 
-## Setup and commands
+- Testnet only.
+- Recovery is shown only against a provider fixture we wrote. The payout is a testnet XLM transfer standing in for a
+  real payout, not bank or fiat delivery.
+- The real anchor is only read; Shortpaid never acts on it. That anchor never lost a correct payment during our run.
+- Small, developer-run samples. No users or external feedback so far.
+- The test anchor takes 31–40 s to record a payment, which is longer than our 30 s grace period. See
+  [docs/limitations.md](docs/limitations.md).
 
-Requirements: Node 22+ (built and tested on 22.23; Node 24 is preferred by the spec but was not available), pnpm 10.
+## Run it
+
+Requirements: Node 22+, pnpm 10. No Docker.
 
 ```bash
 pnpm install
-pnpm check            # format, lint, typecheck, tests (133), build. No public network, no payments, no secrets.
-pnpm verify:judge     # drives the built site in Chromium: replay, live Horizon verify, 360 px, keyboard, axe, read-only
+pnpm check            # format, lint, typecheck, 152 tests, build — no public network, no payments, no secrets
+pnpm verify:judge     # drives the built site in Chromium: replay, live verify, real-provider page, testnet-down, axe, 360 px
 pnpm evidence:verify  # independent re-read of every declared transaction from the public testnet
-pnpm demo:seed        # offline: load a saved run into var/demo.sqlite
-pnpm demo:testnet -- --scenario missed-callback --batch spike   # LIVE testnet run (fresh Friendbot accounts, ~3 XLM)
-pnpm demo:crash       # LIVE kill/resume scenario (three kill points)
-pnpm verify:testnet -- --network testnet --i-understand-testnet-only   # bounded live run + independent verification
-node --disable-warning=ExperimentalWarning scripts/mutation-test.ts    # R15: break guards one at a time, suite must go red
+pnpm anchor:run       # LIVE: SP-ANCHOR-1 against SDF's testnet anchor (throwaway account, ≤20 testnet XLM)
+pnpm demo:testnet -- --scenario missed-callback --batch spike   # LIVE: fixture run with one real recovery
+pnpm demo:crash       # LIVE: kill the process mid-recovery at three points, resume, count payouts
 ```
 
-Frozen live batches (`--batch frozen|holdout`) refuse to run from a dirty git tree so evidence names a real commit.
-Secrets (generated testnet keys, session tokens) live only in git-ignored `var/` and are never printed or exported; the
-evidence writer has a redaction gate and the exporter re-scans. See `.env.example` for placeholders.
+Secrets (generated testnet keys, tokens) live only in the git-ignored `var/` directory. Evidence passes a
+redaction gate, and the exporter scans it again before anything is published.
 
-## Proof
+## How it is built
 
-- [docs/results.md](docs/results.md): raw numbers, failures found and fixed, attempts that did not count
-- [docs/validation.md](docs/validation.md) + `docs/validation.lock`: the protocol frozen before the runs
-- [docs/gate.md](docs/gate.md): feasibility gate (GO) from the exploratory real-testnet spike
-- `evidence/manifest.json`, `evidence/runs/`, `evidence/crash/`, `evidence/attempts/`, `evidence/mutation/`
-- [docs/architecture.md](docs/architecture.md): trust boundaries and invariants
-- [docs/hosting.md](docs/hosting.md): free static hosting; deployed on Vercel Hobby
+| Part                | What it does                                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `packages/core`     | Pure matcher `evaluate()`: exact stroops, canonical memo, ambiguity refusal, grace; recovery state machine |
+| `packages/store`    | SQLite with unique constraints and triggers, compare-and-set approval, fenced lease, append-only audit     |
+| `packages/stellar`  | Bounded Horizon client, payment parser, payout builder (signed envelope stored before submit)              |
+| `packages/anchor`   | Read-only SEP-1/10/24 adapter: allow-listed hosts, testnet only, token redaction, anchor-claim cross-check |
+| `packages/provider` | The controlled provider fixture (callbacks, fault injection, atomic recovery claim)                        |
+| `apps/runner`       | CLI and loopback operator API: scan, propose, approve (token), resume                                      |
+| `apps/web`          | Static judge site: no keys, GET-only, CSP-locked to Horizon testnet                                        |
 
-## Status
+Architecture and invariants: [docs/architecture.md](docs/architecture.md).
 
-Continuous integration is defined in `.github/workflows/ci.yml` (runs `pnpm check`). Hosted CI status is reported in
-the final hand-off only after it has actually run. Upstream: Anchor Platform is deprecated (EOL announced no earlier than
-end of Q1 2027); it is cited as background only and nothing depends on it. MIT licensed.
+## Documents
+
+- [docs/judge.md](docs/judge.md): the 3-minute judge path.
+- [docs/submission.md](docs/submission.md): the submission package, rubric map, video script and owner checklist.
+- [docs/ecosystem-validation.md](docs/ecosystem-validation.md): the problem, with primary sources and counterevidence.
+- [docs/audit.md](docs/audit.md): an independent re-run and a code audit.
+- [docs/anchor-protocol.md](docs/anchor-protocol.md): the anchor-run protocol, pre-registered before the run.
+- [docs/validation.md](docs/validation.md): the fixture-run protocol (SP-VAL-1), frozen before the runs.
+- [docs/limitations.md](docs/limitations.md): limitations.
+- Evidence lives in `evidence/` (runs, anchor, crash, mutation, attempts). Aborted attempts are kept there and not
+  counted.
+
+MIT licensed. Built during Stellar Hacks: Full Orbit (December 2026) by an AI coding agent under the owner's direction.

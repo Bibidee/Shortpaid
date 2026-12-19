@@ -6,7 +6,7 @@ Resume recipe: read `CLAUDE.md`, `kit/SHORTPAID_BUILD_SPEC.md`, `kit/EXECUTION_P
 
 - Claude Code cloud session, Linux, Node 22.23.5 (spec prefers 24, unavailable; `node:sqlite` is still flagged experimental), pnpm 10.28.0, Playwright 1.63.0 + Chromium.
 - Reachable: npm, `horizon-testnet.stellar.org` (protocol 30), `friendbot.stellar.org`. `dorahacks.io` rules page returns HTTP 405: **cutoff and rubric weights are provisional**.
-- No Docker, no mainnet, no real funds, **no deployment authorization**.
+- No Docker, no mainnet, no real funds. Deployment to Vercel Hobby was later authorized by the owner (2026-12-19) for the static site.
 
 ## Slices
 
@@ -32,14 +32,30 @@ All motion is disabled under reduced-motion and uses transforms/clip-path only. 
 change. `pnpm check` passes; `verify:judge` passes 30/30 on repeated runs. `verify:judge` now waits for the result numbers
 before counting them (an earlier run failed on that race); the assertion still requires at least 3.
 
+## Final hackathon execution (2026-12-19, owner brief)
+
+| Phase          | Outcome                                                                                                                                                                                                                              | Evidence                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| 1 Audit        | Clean-clone `pnpm check` pass; CI green on `4caf5a5`; `evidence:verify` 99/99 live; production deployment byte-matches a clean build; code audit found 1 fail-safe bug (fixed + regression test) and 5 doc discrepancies (corrected) | `docs/audit.md`                                                    |
+| 2 Research     | Primary sources for the problem, existing mechanisms, counterevidence; positioning narrowed                                                                                                                                          | `docs/ecosystem-validation.md`                                     |
+| 3 Integration  | Read-only SEP-1/10/24 adapter for SDF's testnet reference anchor (independent provider), mapped into the unchanged matcher                                                                                                           | `packages/anchor`, 18 tests                                        |
+| 4 Outcomes     | SP-ANCHOR-1 pre-registered, 8/8 as expected; 2 aborted attempts recorded; anchor latency 31–40 s > 30 s grace (disclosed)                                                                                                            | `docs/anchor-results.md`, `evidence/anchor/`, `evidence/attempts/` |
+| 5 Judge        | Five-point story on home; `/provider` with live re-read; testnet-down behaviour tested; `verify:judge` 37/37                                                                                                                         | `scripts/verify-judge.ts`                                          |
+| 6 Contribution | SEP-24 spec issue drafted (unsent, duplicates unchecked)                                                                                                                                                                             | `docs/contribution-draft.md`                                       |
+| 7 Package      | README, judge guide, submission package, rubric map, video script, usability test, outreach drafts, owner checklist                                                                                                                  | `docs/submission.md`                                               |
+
+Incident: a Playwright timeout printed a short-lived interactive-page token for a throwaway testnet account to the
+session console (not Git, not evidence). Errors are now scrubbed (`evidence/attempts/anchor-20261219T090302Z-page-timeout`).
+
 ## Verified at the last checkpoint
 
-- `pnpm check` (format, lint, typecheck, 133 tests, build): pass locally and in a fresh clone; hosted CI success.
-- `pnpm verify:judge`: 30 passed, 0 failed, 0 skipped (live Horizon reachable).
-- `pnpm evidence:verify`: 99 passed, 0 failed, 0 unavailable.
+- `pnpm check` (format, lint, typecheck, 152 tests, build): pass locally (2026-12-19).
+- `pnpm verify:judge`: 37 passed, 0 failed, 0 skipped (live Horizon reachable).
+- `pnpm evidence:verify`: 124 passed, 0 failed, 0 unavailable (includes SP-ANCHOR-1).
 - Live results: `docs/results.md`. Failed or superseded attempts are kept in `evidence/attempts/`.
 
 ## Remaining (owner only)
 
-Confirm the official rules/cutoff; confirm Vercel Hobby (non-commercial) is acceptable for the event; record the video
-(script in `docs/submission.md`); collect any real feedback; decide on a release tag; submit manually.
+See the owner checklist in `docs/submission.md`: confirm rules; authorize promoting the latest commit to production;
+repository visibility/merge/tag; Vercel Hobby eligibility; video; optional usability test, outreach and contribution;
+submit. Status: **READY_FOR_OWNER**.

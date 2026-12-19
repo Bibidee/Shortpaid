@@ -1,57 +1,173 @@
-# Submission package (DRAFT: not submitted; submission needs the owner's explicit authorization)
+# Submission package. Status: READY_FOR_OWNER (not submitted)
 
-Event: Stellar Hacks: Full Orbit (reported window Dec 14–29, 2026). The official rules page could not be retrieved
-(HTTP 405), so the **cutoff (reported 20:00 UTC Dec 29), rubric weights, eligibility and submission fields are
-provisional**: a human must confirm them on the official rules before submitting. Plan: submit-ready well before the
-cutoff, as the spec advises at least 24 hours.
+Submitting requires the owner's explicit authorization. Event: Stellar Hacks: Full Orbit.
 
-## Short description
+**The official rules could not be retrieved.** The DoraHacks pages return HTTP 405 (a human-verification page). The
+items below come from secondary sources (see `docs/ecosystem-validation.md` §5) and are **provisional until the owner
+checks them on the official page**:
 
-A customer pays on Stellar and the ledger confirms it, but the payout provider still says "waiting for funds".
-Shortpaid compares the public ledger with the provider's record, surfaces the missed payment with chain evidence,
-refuses anything ambiguous, and lets one authorized operator run exactly one recovery. Demonstrated on Stellar testnet
-against a controlled provider fixture; the recovery is a testnet XLM transfer standing in for a payout.
+- Cutoff: 2026-12-29 20:00 UTC.
+- No required technology.
+- Must run on Stellar testnet or mainnet.
+- Needs a public repo with a README, plus transaction hashes.
+- Judging weights: working product 30, innovation 25, market fit 25, code quality 20.
+- "Only work done during the submission period counts." The repository's first commit is dated 2026-12-18.
 
-## What to look at
+## Submission description (paste-ready, about 120 words)
 
-- Public proof site (static, no wallet): live URL https://shortpaid-proof.vercel.app (Vercel Hobby, static, read-only); local:
-  `pnpm build && pnpm --filter @shortpaid/web preview`.
-- Real testnet hashes, from `evidence/manifest.json` / the Record page. Examples: Batch H case H-M1 customer payment
-  `4a26143f7b066360e4574590d7c200b37cda76f185c46e08ec06e63e17444fbe` and recovery `0b73d29093e20c2cff6b4053963ef355ac0d5e555373aad038c92f90ace876ca`
-  (explorer: `https://horizon-testnet.stellar.org/transactions/<hash>`).
-- `pnpm evidence:verify` (independent re-read), `pnpm verify:judge`, `pnpm check`.
-- Results with failures and non-counted attempts: `docs/results.md`.
+> Stellar's transfer standards make anchor callbacks optional ("at most one" request) and leave reconciliation to
+> integrators. When a provider's record says "waiting for funds" but the ledger already has the payment, someone has to
+> notice. Shortpaid reads provider records and the public ledger side by side. It flags records that don't reflect
+> on-ledger payments, refuses to guess when funds are ambiguous, and lets one authorized operator run exactly one
+> recovery. A second approval, a replay or a crash cannot cause a second payout. We tested it read-only against SDF's
+> public testnet reference anchor: 8 of 8 pre-registered cases, 4 real record/ledger gaps refused for review, 0
+> guesses. Recovery is demonstrated on testnet against our own provider fixture. Every number can be re-checked from
+> the browser or with `pnpm evidence:verify`.
 
-## Rubric mapping (provisional weights; this is a map to evidence, not a self-score)
+## Problem statement (research-backed; full sources in `docs/ecosystem-validation.md`)
 
-| Criterion (reported weight) | Evidence in the repo                                                                                                                                                                                                                                        | Honest caveat                                                                                    |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Working product (30)        | One real chain-backed journey on testnet: missed callback, detection after grace, one authorized recovery, replay refused; live kill/resume at 3 points, one payout each; public no-wallet judge path verified in a browser.                                | Provider is a fixture; payout is a proxy.                                                        |
-| Innovation (25)             | Reconciliation from the ledger independent of the provider, with refusal under uncertainty (ambiguity, mismatch, stale provider) instead of retrying callbacks; recovery that stores the signed envelope first and settles unknown outcomes by stored hash. | The idea of reconciliation is not new; the contribution is the safety boundary and its evidence. |
-| Market fit (25)             | Documented operator workflow (baseline 6 manual steps vs 3 commands, counted not timed) and cited, closed historical reports of missed-processing classes.                                                                                                  | **No operator or customer feedback was collected.** Demand is an unconfirmed hypothesis.         |
-| Code quality (20)           | Strict TypeScript, pure matcher, DB unique constraints and triggers, 133 tests including a real multi-process race, 7/7 guard mutants caught, frozen-case lock, CI definition, docs.                                                                        | Hosted CI had not run when this was drafted; see the hand-off for the actual status.             |
+**Facts from the sources:**
 
-## Disclosures to repeat in the submission form
+- SEP-24 makes `on_change_callback` optional and lets an anchor send "at most one request".
+- SEP-6 tells wallets to poll and to match transactions by memo.
+- SEP-29 says missing memos "may result in lost funds and require manual actions from the custodial support staff".
+- Kraken's support page (updated 2026-12-14) says missing memos delay crediting and can make funds "irretrievable".
+- Recent fixes in the deprecated Anchor Platform describe underpayments that sat "with no record and no signal to the
+  anchor". This shows the failure mode exists. It is not evidence of demand.
 
-Controlled provider fixture (official Anchor Platform deprecated and not run) · testnet only, no mainnet, no real
-funds · outbound payment is a testnet proxy, not bank/fiat delivery · small developer-run sample, expected values
-self-authored · no customers or external feedback · work done during the event window by an AI coding agent under the
-owner's direction · Node 22 · static site on Vercel Hobby (personal/non-commercial plan).
+**Not known:**
 
-## Video script (90–150 s). A video could NOT be recorded here; this is a script for the owner to record.
+- How often this happens.
+- Who would adopt Shortpaid. No users were contacted.
 
-1. (0:00–0:15) Show the terminal: `pnpm demo:testnet -- --scenario missed-callback --batch spike`. Say: "Stellar testnet,
-   fresh accounts, a provider fixture we control."
-2. (0:15–0:40) A real payment lands; the provider shows `pending_sender` for 90 s and its callback is `abandoned`.
-3. (0:40–1:05) Shortpaid flags it after the 30 s grace; open the proposal and the Horizon link for the exact operation.
-4. (1:05–1:30) Approve once; show the recovery transaction. Try a second approval and a second execute: refused, same hash.
-5. (1:30–1:50) Show the deliberate failures: wrong memo and 1-stroop underpayment are refused; the kill/resume run.
-6. (1:50–2:10) `pnpm evidence:verify` and the judge site `/verify` page; end on the limitations line.
+## Architecture
 
-## Owner checklist (all require the owner)
+The diagrams are in `docs/architecture.md`. In short:
 
-- [ ] Confirm the official rules, cutoff, eligibility and submission fields.
-- [ ] Decide whether to make the repository public and whether to create a release/tag (none created).
-- [x] Static site deployed on Vercel Hobby (done 2026-12-19, owner-authorized). Confirm Hobby is acceptable for a prize-bearing event.
-- [ ] Record the video; ask at least one person to run the judge path and record their actual feedback.
-- [ ] Submit manually.
+1. The ledger and provider records feed into a pure, frozen matcher.
+2. The matcher outputs one of: proposal, refusal or waiting.
+3. A single, compare-and-set operator approval follows.
+4. The signed envelope is stored before it is submitted.
+5. Unknown outcomes are settled by looking up the stored hash.
+
+The real-anchor adapter (`packages/anchor`) maps SEP-24 records into the same matcher and never acts on the anchor.
+
+## Implementation summary
+
+- TypeScript strict, Node 22, `node:sqlite`. No Docker.
+- **Packages and apps:**
+  - core: the matcher
+  - store: SQLite constraints, triggers and CAS
+  - stellar: Horizon access and payouts
+  - anchor: SEP-1/10/24, read-only
+  - provider: the fixture
+  - runner: the CLI and the loopback API
+  - web: the static judge site
+- **Tests:** 152, including:
+  - a 6-process approval race
+  - 40 frozen matcher cases
+  - runner fault injection
+  - an anchor adapter suite with SEP-10 signature checks
+- **Mutation testing:** 7 of 7 deliberately broken guards were caught.
+- **CI:** GitHub Actions runs `pnpm check`.
+
+## Transaction references (testnet; re-check at `https://horizon-testnet.stellar.org/transactions/<hash>`)
+
+| What                                                 | Hash                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------ |
+| Fixture: missed customer payment (H-M1)              | `4a26143f7b066360e4574590d7c200b37cda76f185c46e08ec06e63e17444fbe` |
+| Fixture: its one recovery                            | `0b73d29093e20c2cff6b4053963ef355ac0d5e555373aad038c92f90ace876ca` |
+| Anchor: healthy payment H1 (anchor completed it)     | `3b5e6c0fa300446a1e875891af191d7dca8805f20a68b586f2d4acf37cc0e350` |
+| Anchor: wrong-memo payment W1 (anchor still pending) | `ea26ea479bd13cc932d25cd4405650fd8b4fd8993780ab882bbfe1c4067d34a5` |
+| Anchor: underpayment A1 (anchor still pending)       | `10e8022d9d9320e2da06457fa626f4f12ca16c48cc173cf0d8999212794f704d` |
+| Anchor: double payment D1, unrecorded second         | `887832042a3d985b460432c97dfa9decccc888030f023e63984fb089a17278bb` |
+
+Every hash is listed in `evidence/manifest.json` and `evidence/anchor/*/run.json`.
+
+## Verification instructions
+
+1. **Browser:**
+   - On `/provider`, press "Re-read every payment on testnet".
+   - On `/verify`, paste any hash above.
+2. **Terminal:** run `pnpm install && pnpm evidence:verify`. The latest run reported 124 passed and 0 failed. A tampered
+   file causes it to report MISMATCH.
+3. **Full re-run:** run `pnpm check` and `pnpm verify:judge`. To create new real transactions, run `pnpm anchor:run`.
+
+## Before and after
+
+| Situation                                                         | Without Shortpaid                                                                        | With Shortpaid                                                                              |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Fixture provider abandons its callback (8 missed payments)        | 0 of 8 resolved on their own within the window                                           | 7 of 7 counted cases flagged after the grace period; 7 recoveries; 0 duplicates             |
+| Real anchor record does not reflect money on the ledger (4 cases) | The public record stays `pending_user_transfer_start`, or names only one of two payments | All 4 surfaced with the exact ledger operations; all refused for review; 0 guesses          |
+| Healthy payments (3 real anchor + 7 fixture)                      | n/a                                                                                      | All left alone; 0 false proposals                                                           |
+| Second approval, replay, or crash mid-recovery                    | n/a                                                                                      | Denied (`ALREADY_RECOVERED`) or resumed by stored hash. One payout per obligation on-chain. |
+
+The baseline and the fixture are both ours. Operator steps are counted, not timed. We make no claim about time saved.
+
+## Limitations
+
+The full list is in `docs/limitations.md`. Repeat these in the form:
+
+- Testnet only.
+- Recovery is shown only against our own provider fixture.
+- The payout is a testnet XLM transfer standing in for a real payout. No fiat.
+- The real anchor is read-only. It runs the deprecated Anchor Platform, so it serves as a test environment, not as
+  evidence of demand.
+- It never lost a correct payment during our run.
+- The anchor took 31–40 s to record payments, which is longer than the 30 s grace period. Grace must be set per
+  provider.
+- Samples are small and expected results were written by the same author who wrote the code.
+- No users or external feedback.
+- Hosting is a static site on Vercel Hobby, a personal plan. The owner must confirm this is eligible.
+
+## Three-minute judge walkthrough
+
+See `docs/judge.md`.
+
+## Video script (about 110 s). No video has been recorded; the owner records it.
+
+1. **0:00–0:12. Home page.** "On Stellar, a user can pay and the ledger confirms it, but the provider's record still
+   says waiting. The standards leave it to you to notice. Shortpaid notices, and recovers exactly once."
+2. **0:12–0:40. `/provider`.** Press "Re-read every payment on testnet" and let the rows turn ✓.
+   - "These are real withdrawals at SDF's public testnet anchor. Here, the money is on the ledger, but the anchor still
+     says pending, because of a wrong memo or an underpayment."
+   - "Shortpaid flags each one and refuses to guess which withdrawal it belongs to."
+3. **0:40–1:05. `/demo` steps 1–3.** "With a provider we control, the callback is lost. Drag past 30 seconds: the real
+   matcher, running here on saved ledger data, proposes a recovery with an evidence digest."
+4. **1:05–1:30. `/demo` steps 4–5, sandbox.** "One operator approves. A second approval is denied, and executing again
+   returns the same transaction. We also killed the process mid-recovery three times on testnet and still got
+   exactly three payouts."
+5. **1:30–1:50. Terminal, `pnpm evidence:verify`.** "Anyone can re-read every claim from the ledger with a verifier
+   that shares no code with the matcher."
+6. **1:50. Limitations line.** "Testnet only, read-only on the real anchor, recovery against our own fixture."
+
+## Rubric to evidence (reported weights; this maps claims to evidence and is not a self-score)
+
+| Criterion            | Evidence                                                                                                                                                                                       | Candid weakness                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Working product (30) | Live site; real testnet runs; one recovery per obligation, verified on-chain; crash and resume; read-only run against an independent anchor, 8/8; judge suite 37/37 including a testnet outage | Recovery runs only against our fixture; no real provider lost a correct payment                         |
+| Innovation (25)      | Ledger-versus-provider reconciliation that refuses ambiguity; one recovery that stores the envelope first and settles by hash; an anchor-claim cross-check                                     | Reconciliation as an idea is not new; what's new here is the safety boundary and the evidence behind it |
+| Market fit (25)      | Standards and support pages that document the gap (`ecosystem-validation.md`); real record/ledger gaps observed at SDF's anchor                                                                | **No users, interviews or feedback.** Prevalence unknown. Anchors run their own observers.              |
+| Code quality (20)    | Strict TypeScript; pure matcher; DB-level guards; 152 tests; mutation check; independent verifier; an audit that found and fixed a bug; CI green                                               | Disclosed audit risks: no lease renewal; DB is the only duplicate guard                                 |
+
+## Deployment
+
+- **Production:** https://shortpaid-proof.vercel.app, Vercel Hobby, a static deployment.
+- **Deployed commit:** `4caf5a5`. The audit confirmed its asset hashes match a clean build.
+- **Newer commits:** commits after `4caf5a5` (the real-provider page) exist on branch `claude/busy-hamilton-2f955g` as
+  Vercel **preview** deployments only.
+- **Owner decision:** promoting them to production needs the owner's authorization.
+
+## Owner checklist
+
+- [ ] Confirm the official rules, cutoff, eligibility, the prior-work rule and the submission fields on DoraHacks.
+- [ ] Authorize (or not) promoting the latest branch commit to production, so the live site shows `/provider`.
+- [ ] Decide whether to make the repository public; it must be public if the rules require it. Decide whether to merge
+      to `main` and whether to tag a release.
+- [ ] Confirm that Vercel Hobby (non-commercial) is acceptable for a prize event.
+- [ ] Record the video from the script above.
+- [ ] Optionally run the 5-minute usability test (`docs/usability-test.md`) with real people and record what they
+      actually say.
+- [ ] Optionally send the outreach drafts (`docs/outreach-drafts.md`) and the contribution draft
+      (`docs/contribution-draft.md`). Both are unsent.
+- [ ] Submit on DoraHacks.

@@ -1,24 +1,30 @@
-# Judge guide (about 3 minutes, no wallet, no sign-in)
+# Judge guide (3 minutes, no wallet, no sign-in)
 
-Everything here is **testnet**. Labels you will see: `REPLAY` (saved evidence re-evaluated in your browser),
-`LIVE TESTNET VERIFICATION` (read from the public Horizon by your browser right now), `CONTROLLED PROVIDER FIXTURE`
-(the provider is ours, not an official anchor).
+Site: https://shortpaid-proof.vercel.app. Everything runs on **testnet**.
 
-| Step     | Where          | What to look for                                                                                                                                                                                                                                                                      |
-| -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 (30 s) | `/demo`        | Provider sampled ~every 5 s: `pending_sender` in every sample, callback `abandoned` after 3 attempts.                                                                                                                                                                                 |
-| 2 (30 s) | `/demo` step 2 | The same payment on the ledger: operation id, tx hash (link to Horizon), exact amount, memo.                                                                                                                                                                                          |
-| 3 (45 s) | `/demo` step 3 | Drag the slider: before 30 s the matcher holds (`hold: WITHIN_GRACE`, no proposal); after it, `MATCHED`, proposal yes. Open "Recorded evaluations reproduced": every recorded evaluation is reproduced by the real matcher.                                                           |
-| 4 (30 s) | `/demo` step 4 | One recovery tx. Try the sandbox: Operator A approves, Operator B is denied `ALREADY_RECOVERED`, execute returns the same hash, propose creates nothing. Switch the run selector to the Batch F run and pick an adverse case (wrong memo or 1-stroop short): no recovery is possible. |
-| 5 (45 s) | `/verify`      | "Check every transaction a saved run declares": live reads from Horizon; then type a wrong amount for one hash and watch it fail.                                                                                                                                                     |
+The badges on the site mean:
 
-Then, optionally, in a terminal: `pnpm evidence:verify` (independent of the matcher), `pnpm verify:judge` (this path,
-automated, including 360 px, keyboard and axe), `pnpm demo:testnet -- --scenario missed-callback --batch spike` (fresh
-accounts, new real transactions).
+- `REPLAY`: saved raw evidence, re-run by the real matcher in your browser.
+- `LIVE TESTNET VERIFICATION`: your browser read this from the public Horizon just now.
+- `CONTROLLED PROVIDER FIXTURE`: a provider we wrote, used to demonstrate recovery.
+- `INDEPENDENT TESTNET ANCHOR · SNAPSHOT`: records saved from SDF's public reference anchor, which is not our code.
 
-If public testnet has been reset, saved evidence still renders, and verification reports **historical snapshot /
-unavailable**, never "verified live".
+**In 15 seconds:** the home page states the claim as five numbered steps, and each step links to its proof.
 
-Deviation from the spec's route sketch: `/record/:runId` lists the cases of one recorded run (rather than one page per
-intent); per-run JSON downloads are linked there. The "interrupt callback" control is represented by the recorded
-fault (step 1) rather than an interactive toggle.
+| Time | Where       | What to look for                                                                                                                                                                                                                                                         |
+| ---- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0:00 | `/`         | The five steps and two results sentences: the fixture runs, and the real anchor.                                                                                                                                                                                         |
+| 0:20 | `/provider` | Press **Re-read every payment on testnet**. All 8 rows should turn ✓. W1, W2 and A1: the money is on the ledger, but the anchor still says `pending_user_transfer_start`, and Shortpaid says REVIEW (no guess). D1: the anchor names only one of two identical payments. |
+| 1:00 | `/demo` 1–2 | Our fixture provider says `pending_sender` throughout, and its callback is abandoned. The same payment is on the ledger: tx hash, exact amount, memo.                                                                                                                    |
+| 1:30 | `/demo` 3   | Drag the slider. Before 30 s the payment is held; after 30 s it is `MATCHED` with a proposal. Open "Recorded evaluations reproduced" to see the replay.                                                                                                                  |
+| 2:00 | `/demo` 4–5 | One recovery transaction. In the sandbox, operator A approves, operator B is denied with `ALREADY_RECOVERED`, and a second execute returns the same hash.                                                                                                                |
+| 2:30 | `/verify`   | Paste any hash from the pages above, or type a wrong amount and watch the check fail.                                                                                                                                                                                    |
+
+**Optional, in a terminal:**
+
+- `pnpm evidence:verify`: independent of the matcher; it re-reads every payment and every hash the anchor claims.
+- `pnpm verify:judge`: runs this whole path automatically, including 360 px width, keyboard use, axe, and a simulated
+  testnet outage.
+
+**If testnet is unreachable or has been reset,** saved evidence still renders. Live checks then show "unreachable" or
+"historical snapshot". They never show "verified".

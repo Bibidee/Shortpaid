@@ -6,7 +6,8 @@ a **controlled provider fixture** (not an official anchor). The outbound payment
 in for a payout; it says nothing about bank or fiat delivery. Protocol, windows (grace G = 30 s, observation W = 90 s,
 delayed-callback fault 12 s) and expected values were frozen in `docs/validation.md` and `docs/validation.lock` before
 any counted run. Every number can be re-derived from `evidence/runs/*/run.json` and re-checked against the live ledger
-with `pnpm evidence:verify` (last run: 99 passed, 0 failed, 0 unavailable).
+with `pnpm evidence:verify` (99 checks for these runs; 124 in total including SP-ANCHOR-1, last run 2026-12-19: 0 failed,
+0 unavailable).
 
 ## Live batches
 
@@ -59,9 +60,9 @@ were correct; their harness verdict was wrong, and they are not counted.
 
 ## Offline suites (no public network, enforced by a test guard)
 
-`pnpm check`: format, lint, typecheck, build, and **133 tests** in 9 files (core 11, store 20 including a 6-process
+`pnpm check`: format, lint, typecheck, build, and **152 tests** (2026-12-19; 133 when the batches above ran) in 10 files (core 11, store 20 including a 6-process
 concurrent-approval race on a real SQLite file, stellar 12, provider 10, frozen matcher cases 41, runner fault
-injection 31, operator API 5, frozen-file lock 2, network guard 1). The 40 frozen matcher cases L01–L35 (with variants)
+injection 32 (one regression test added by the 2026-12-19 audit), anchor adapter 18, operator API 5, frozen-file lock 2, network guard 1). The 40 frozen matcher cases L01–L35 (with variants)
 are guarded by `docs/validation.lock` and were not edited after freezing.
 
 ## R15 mutation check (disposable edits, reverted)
@@ -97,6 +98,20 @@ transaction), so I strengthened the mutant to remove both guards, which the suit
    the crash run show the new one.
 3. **Evidence metadata**: `started_utc` in the three first runs contains the run id (script bug, fixed for later runs;
    files are checksummed so they were not edited; the manifest derives the start time from the id).
+
+## Independent provider (SP-ANCHOR-1, 2026-12-19)
+
+Read-only reconciliation against SDF's public testnet reference anchor, protocol pre-registered: 8 / 8 cases as
+expected (3 healthy left alone, 4 provider records that did not reflect on-ledger funds refused for review, 1 waiting,
+0 proposals). Details, hashes and the measured 31–40 s anchor latency (longer than the 30 s grace):
+[`docs/anchor-results.md`](anchor-results.md). Two earlier attempts aborted before any payment and are recorded in
+`evidence/attempts/`.
+
+## Defect found by the 2026-12-19 audit and fixed
+
+4. **Stranded recovery.** Provider outages at claim time and sequence-read failures counted against the submit budget;
+   after five, a never-submitted envelope went to REVIEW (no payout risk, but stuck). Now only submissions count.
+   Regression test added; see `docs/audit.md`.
 
 ## What these results do not show
 

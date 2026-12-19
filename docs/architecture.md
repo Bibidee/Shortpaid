@@ -5,7 +5,22 @@
    browser ── static site ── saved evidence JSON                 CLI / operator API ── Reconciler ── SQLite
       │                                                                       │            │
       └── direct GET ──► Stellar testnet Horizon ◄── read-only GET ───────────┘            ├── provider port ──► controlled provider fixture
-                                                                                           └── signs + submits the ONE payout (runner only)
+                              ▲                                                            └── signs + submits the ONE payout (runner only)
+                              │ read-only GET
+   scripts/anchor-run.ts ─────┴── packages/anchor ── SEP-10 login + SEP-24 GET ──► SDF testnet reference anchor (independent; never acted on)
+                                        └── maps records into the same frozen evaluate()
+```
+
+```mermaid
+flowchart LR
+  L[(Stellar testnet ledger)] -->|payments, read-only| E[evaluate - frozen matcher]
+  P1[Provider fixture - ours] -->|record| E
+  P2[SDF test anchor - independent] -->|SEP-24 record, read-only| A[packages/anchor] --> E
+  E -->|MATCHED + grace elapsed| PR[Proposal with evidence digest]
+  E -->|ambiguous / mismatch| RV[REVIEW - refused]
+  PR -->|one operator approval, CAS| X[Execute once: envelope stored before submit]
+  X -->|fixture only| L
+  X -.->|replay / 2nd approval| D[DENIED: ALREADY_RECOVERED]
 ```
 
 - **Public site**: static assets plus exported, redacted evidence. No server code, no keys, no mutation route. The
