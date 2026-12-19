@@ -7,6 +7,7 @@ import {
   mapSep24Status,
   mapSep24Withdrawal,
   parseStellarToml,
+  policyForAnchor,
   redactSep24,
   type Sep24Record,
 } from './index.ts';
@@ -41,7 +42,12 @@ const op = (over: Partial<LedgerOperation> = {}): LedgerOperation => ({
   closedAt: '2026-12-19T08:58:35Z',
   ...over,
 });
-const judge = (r: Sep24Record, ops: LedgerOperation[], now = '2026-12-19T09:10:00Z') => {
+const judge = (
+  r: Sep24Record,
+  ops: LedgerOperation[],
+  now = '2026-12-19T09:10:00Z',
+  policy = DEFAULT_POLICY,
+) => {
   const m = mapSep24Withdrawal(r);
   if (!m) throw new Error('unmapped');
   return evaluate({
@@ -50,7 +56,7 @@ const judge = (r: Sep24Record, ops: LedgerOperation[], now = '2026-12-19T09:10:0
     provider: { [m.intent.id]: m.provider },
     ledger: 'ok',
     now,
-    policy: DEFAULT_POLICY,
+    policy,
   })[0];
 };
 
@@ -225,5 +231,35 @@ describe('client safety', () => {
     await expect(
       new AnchorClient({ homeDomain: host, fetchImpl: fake }).authenticate(user),
     ).rejects.toThrow();
+  });
+});
+
+describe('provider-specific grace (observed SDF anchor latency 31-40 s)', () => {
+  // payment closed 08:58:35; the healthy anchor record is still pending 35 s later, as observed in SP-ANCHOR-1
+  const at35s = '2026-12-19T08:59:10Z';
+  it('the frozen 30 s policy WOULD propose for a healthy-but-slow anchor (the hazard)', () => {
+    expect(judge(rec(), [op()], at35s, DEFAULT_POLICY)).toMatchObject({
+      classification: 'MATCHED',
+      proposal: true,
+    });
+  });
+  it('the measured anchor policy holds the same reading within grace', () => {
+    const p = policyForAnchor('testanchor.stellar.org');
+    expect(judge(rec(), [op()], at35s, p)).toMatchObject({ proposal: false, hold: 'WITHIN_GRACE' });
+    expect(judge(rec(), [op()], '2026-12-19T09:00:30Z', p)).toMatchObject({ proposal: false }); // 115 s
+  });
+  it('a genuine miss is still flagged once the measured grace has passed', () => {
+    const p = policyForAnchor('testanchor.stellar.org');
+    expect(judge(rec(), [op()], '2026-12-19T09:00:36Z', p)).toMatchObject({
+      classification: 'MATCHED',
+      proposal: true,
+    });
+  });
+  it('a completed record is never a proposal under any policy', () => {
+    const p = policyForAnchor('testanchor.stellar.org');
+    expect(judge(rec({ status: 'completed' }), [op()], at35s, p)?.proposal).toBe(false);
+  });
+  it('unmeasured anchors get no policy', () => {
+    expect(() => policyForAnchor('other.example')).toThrow(/measure/);
   });
 });

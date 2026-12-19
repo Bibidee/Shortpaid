@@ -12,6 +12,7 @@ import {
   type IntentRecord,
   type LedgerOperation,
   type Memo,
+  type Policy,
   type ProviderRecord,
 } from '@shortpaid/core';
 
@@ -155,4 +156,26 @@ export function redactSep24(raw: Record<string, unknown>): Record<string, unknow
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(raw)) if (!(SEP24_REDACT as readonly string[]).includes(k)) out[k] = v;
   return out;
+}
+
+/**
+ * Grace policy per anchor, from observed behaviour (not the frozen SP-VAL-1 policy).
+ *
+ * SDF testnet reference anchor, SP-ANCHOR-1 (2026-12-19, 3 s polling): healthy payments left
+ * `pending_user_transfer_start` after 31.6 s, 36.5 s, 40.5 s and 11.0 s (max 40.5 s), and in one pre-run probe ~4 s.
+ * The frozen 30 s grace (`policy-1`) is therefore unsafe for this anchor: a reading at 30–40 s would propose a recovery
+ * for a healthy payment. 120 s is about 3x the observed maximum. It is a judgement on a sample of four, not a
+ * guarantee; any other anchor must be measured before it gets a policy (unknown anchors are refused).
+ *
+ * SP-ANCHOR-1 itself was evaluated with `policy-1` at a reading >= 60 s after payment and is reported as such.
+ */
+export const ANCHOR_POLICIES: Record<string, Policy> = {
+  'testanchor.stellar.org': { version: 'policy-anchor-sdf-testnet-1', graceMs: 120_000 },
+};
+
+export function policyForAnchor(homeDomain: string): Policy {
+  const p = ANCHOR_POLICIES[homeDomain];
+  if (!p)
+    throw new RangeError(`no measured grace policy for anchor ${homeDomain}; measure its latency first`);
+  return p;
 }

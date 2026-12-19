@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Badge, Hash, Scroll, Section, Status, useAsync } from '../components.tsx';
 import { loadAnchorRun, loadManifest, short, type AnchorCase } from '../lib/evidence.ts';
 import { readTx } from '../lib/horizon.ts';
+import { checkLivePayment } from '../lib/verify-payment.ts';
 
 const WHAT: Record<string, string> = {
   H: 'Paid the exact amount with the right memo',
@@ -19,20 +20,14 @@ async function checkCase(c: AnchorCase, user: string): Promise<{ ok: boolean | n
   const parts: string[] = [];
   let ok: boolean | null = true;
   for (const p of c.payments) {
-    const t = await readTx(p.hash);
-    if (t.unavailable) return { ok: null, detail: `testnet unreachable: ${t.unavailable}` };
-    if (!t.found) return { ok: false, detail: `${short(p.hash)} not found on testnet` };
-    const op = t.ops?.find((o) => o.type === 'payment');
-    const good =
-      t.successful === true &&
-      t.source === user &&
-      op?.to === c.anchor_record_raw.withdraw_anchor_account &&
-      op?.asset === 'XLM' &&
-      `${t.memoType}:${t.memo ?? ''}` === p.memo;
-    if (!good) ok = false;
-    parts.push(
-      `${op?.amount ?? '?'} XLM, memo ${t.memoType}${t.memoType === 'text' ? ` "${t.memo}"` : ''}, ledger ${t.ledger}`,
+    const r = checkLivePayment(
+      p,
+      { source: user, destination: c.anchor_record_raw.withdraw_anchor_account },
+      await readTx(p.hash),
     );
+    if (r.ok === null) return r; // unreachable is never reported as verified
+    if (!r.ok) ok = false;
+    parts.push(r.ok ? r.detail : `${short(p.hash)}: ${r.detail}`);
   }
   return { ok, detail: parts.join(' · ') };
 }

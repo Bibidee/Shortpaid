@@ -234,6 +234,8 @@ for (const o of opened) {
   finals.push({ o, raw, record, m });
 }
 // all open withdrawals are judged together, exactly as the reconciler judges all open intents
+// SP-ANCHOR-1 is frozen to policy-1 (30 s) with a final reading >= 60 s after payment, as pre-registered. New uses of
+// the adapter should take policyForAnchor() (packages/anchor), which is fitted to this anchor's measured latency.
 const verdicts = evaluate({
   intents: finals.map((f) => f.m.intent),
   ops,

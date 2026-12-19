@@ -11,6 +11,7 @@
 //
 // Exit codes: 0 verified live · 1 mismatch/tamper · 3 live chain unavailable (historical snapshot only, NOT verified live)
 import { createHash } from 'node:crypto';
+import { checkDeclaredPayment, decimalToStroops } from './lib/verify-payment.ts';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -19,6 +20,8 @@ const PASSPHRASE = 'Test SDF Network ; September 2015';
 const argv = process.argv.slice(2);
 const only = argv.includes('--run') ? argv[argv.indexOf('--run') + 1] : undefined;
 const offline = argv.includes('--offline');
+// verify only one SP-ANCHOR-1 directory (used to prove that a doctored copy is rejected)
+const anchorDir = argv.includes('--anchor-dir') ? argv[argv.indexOf('--anchor-dir') + 1] : undefined;
 
 type Check = { run: string; id: string; status: 'PASS' | 'FAIL' | 'UNAVAILABLE'; detail: string };
 const checks: Check[] = [];
@@ -319,7 +322,16 @@ async function verifyAnchor(dir: string, id: string): Promise<void> {
   for (const r of run.results as any[]) {
     const rec = r.anchor_record_raw;
     const dest: string = rec.withdraw_anchor_account;
-    const want = stroops(Number(rec.amount_in).toFixed(7));
+    const want = decimalToStroops(rec.amount_in);
+    if (want === null) {
+      add(
+        id,
+        `${r.case}:record-amount`,
+        false,
+        `anchor amount_in ${JSON.stringify(rec.amount_in)} is not exact`,
+      );
+      continue;
+    }
     const memo: string = rec.withdraw_memo;
     // every declared payment, read fresh
     const seen: { hash: string; to: string; amount: bigint; memoType: string; memo: string }[] = [];
@@ -327,29 +339,27 @@ async function verifyAnchor(dir: string, id: string): Promise<void> {
     for (const p of r.payments as any[]) {
       const tx = await horizon(`/transactions/${p.hash}`);
       const ops = await horizon(`/transactions/${p.hash}/operations`);
-      if (tx === 'unavailable' || ops === 'unavailable' || tx.status !== 200 || ops.status !== 200) {
+      const readable =
+        tx !== 'unavailable' && ops !== 'unavailable' && tx.status === 200 && ops.status === 200;
+      const res = checkDeclaredPayment(
+        p,
+        { source: user, destination: dest },
+        readable ? tx.json : null,
+        readable ? (ops.json._embedded.records as Record<string, unknown>[]) : null,
+      );
+      if (res.status === 'unavailable') {
         unreadable = true;
+        add(id, `${r.case}:payment ${p.hash.slice(0, 12)}…`, 'unavailable', res.detail);
         continue;
       }
-      const op = (ops.json._embedded.records as any[]).find((o) => o.type === 'payment');
-      const ok =
-        tx.json.successful === true &&
-        tx.json.source_account === user &&
-        op?.to === dest &&
-        op?.asset_type === 'native' &&
-        `${tx.json.memo_type}:${tx.json.memo ?? ''}` === p.memo;
-      add(
-        id,
-        `${r.case}:payment ${p.hash.slice(0, 12)}…`,
-        ok,
-        `${op?.amount} XLM to ${String(op?.to).slice(0, 6)}… memo ${tx.json.memo_type}`,
-      );
+      add(id, `${r.case}:payment ${p.hash.slice(0, 12)}…`, res.status === 'ok', res.detail);
+      if (res.status !== 'ok') continue;
       seen.push({
         hash: p.hash,
-        to: op?.to,
-        amount: stroops(op?.amount ?? ''),
-        memoType: tx.json.memo_type,
-        memo: tx.json.memo ?? '',
+        to: dest,
+        amount: res.stroops,
+        memoType: readable ? tx.json.memo_type : '',
+        memo: readable ? (tx.json.memo ?? '') : '',
       });
     }
     if (unreadable) {
@@ -405,24 +415,28 @@ async function verifyAnchor(dir: string, id: string): Promise<void> {
   }
 }
 
-const root = 'evidence/runs';
-const runs = existsSync(root)
-  ? readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory() && (!only || d === only))
-  : [];
-if (runs.length === 0 && !existsSync('evidence/crash')) {
-  console.error('no evidence runs found');
-  process.exit(1);
-}
-for (const r of runs) await verifyRun(join(root, r), r);
-const crashRoot = 'evidence/crash';
-if (!only && existsSync(crashRoot))
-  for (const r of readdirSync(crashRoot).filter((d) => statSync(join(crashRoot, d)).isDirectory()))
-    await verifyCrash(join(crashRoot, r), r);
+if (anchorDir) {
+  await verifyAnchor(anchorDir, `anchor-dir ${anchorDir}`);
+} else {
+  const root = 'evidence/runs';
+  const runs = existsSync(root)
+    ? readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory() && (!only || d === only))
+    : [];
+  if (runs.length === 0 && !existsSync('evidence/crash')) {
+    console.error('no evidence runs found');
+    process.exit(1);
+  }
+  for (const r of runs) await verifyRun(join(root, r), r);
+  const crashRoot = 'evidence/crash';
+  if (!only && existsSync(crashRoot))
+    for (const r of readdirSync(crashRoot).filter((d) => statSync(join(crashRoot, d)).isDirectory()))
+      await verifyCrash(join(crashRoot, r), r);
 
-const anchorRoot = 'evidence/anchor';
-if (!only && existsSync(anchorRoot))
-  for (const r of readdirSync(anchorRoot).filter((d) => statSync(join(anchorRoot, d)).isDirectory()))
-    await verifyAnchor(join(anchorRoot, r), r);
+  const anchorRoot = 'evidence/anchor';
+  if (!only && existsSync(anchorRoot))
+    for (const r of readdirSync(anchorRoot).filter((d) => statSync(join(anchorRoot, d)).isDirectory()))
+      await verifyAnchor(join(anchorRoot, r), r);
+}
 
 const w = Math.max(...checks.map((c) => c.id.length));
 console.log(
