@@ -2,14 +2,14 @@
   "schema_version": 1,
   "project": "Shortpaid",
   "status": "READY_FOR_OWNER",
-  "revision": "9bd3016",
-  "updated_at_utc": "2026-12-19T10:55:00Z",
+  "revision": "868c0b6",
+  "updated_at_utc": "2026-12-19T11:20:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
-  "next_action": "Owner actions only (docs/submission.md checklist): confirm official rules, authorize production promotion of the latest commit, visibility/merge/tag, video, optional outreach/contribution, submit.",
+  "next_action": "Owner actions only (docs/submission.md checklist): read the Official Rules, confirm deadline time and Hobby eligibility, optional video/outreach/contribution, submit.",
   "blockers": [
     {
       "id": "owner-actions",
-      "detail": "Official rules page unreachable (HTTP 405): cutoff/rubric provisional. Production promotion of commits after 4caf5a5, repository visibility, merge, video, external contact and submission need the owner."
+      "detail": "Official Rules (eligibility, payout verification) not seen; deadline time unconfirmed. Submission, external contact and any paid service need the owner."
     }
   ],
   "checks": [
@@ -87,7 +87,7 @@
       "id": "optional-authorized-deployment",
       "status": "passed",
       "evidence": ["docs/hosting.md", "vercel.json", "https://shortpaid-proof.vercel.app"],
-      "note": "Deployed on Vercel Hobby with owner authorization: production dpl_3jHTmYQ8VP5UTPQtXW5NEccwCd9o at 4caf5a5 (asset hashes match a clean build). Later commits exist only as preview deployments pending owner authorization."
+      "note": "Deployed on Vercel Hobby with owner authorization: production dpl_3jHTmYQ8VP5UTPQtXW5NEccwCd9o at 4caf5a5 (asset hashes match a clean build). Later commits exist only as preview deployments pending owner authorization. Release: main fast-forwarded to 868c0b6 with owner authorization; production dpl_Cdt2awB1wDDiFGwe9TGUqb55pwD9 serves the clean-build assets; /provider live 8/8."
     },
     {
       "id": "independent-audit",

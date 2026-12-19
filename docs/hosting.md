@@ -1,8 +1,9 @@
 # Hosting
 
 **Status (2026-12-19):** Vercel Hobby (free), deployed with the owner's authorization: https://shortpaid-proof.vercel.app.
-Production is deployment `dpl_3jHTmYQ8VP5UTPQtXW5NEccwCd9o` from commit `4caf5a5`. Later commits exist only as preview
-deployments, created automatically on push. Promoting one to production needs the owner's approval. No paid plan,
+Production is built automatically from `main`: deployment `dpl_Cdt2awB1wDDiFGwe9TGUqb55pwD9` at `868c0b6` (merged with the
+owner's authorization, 2026-12-19; previously `dpl_3jHTmYQ8VP5UTPQtXW5NEccwCd9o` at `4caf5a5`). Other branches get preview
+deployments on push. No paid plan,
 custom domain, secret or environment variable is configured. Vercel Hobby is for personal, non-commercial use; whether
 a prize-bearing hackathon entry fits that was **not confirmed** (the terms page could not be read from this session).
 If the owner prefers to avoid the question, Cloudflare's Workers static assets are free (static asset requests are
@@ -23,7 +24,7 @@ cd apps/web && npx wrangler@4 deploy   # wrangler is not a repo dependency; requ
 Vercel Hobby is for personal/non-commercial use only; confirm eligibility for a prize-bearing event before using it.
 Free quotas, testnet resets and faucet availability are operational constraints, not guarantees.
 
-Local fallback (no account at all): `pnpm build && pnpm --filter @shortpaid/web preview`.
+Local fallback (no account at all): `pnpm install && pnpm demo`.
 Do not run payout jobs or hold keys on any public host: the private runner stays inside the cloud session.
 
 Vercel configuration lives in `vercel.json` (install `pnpm install --frozen-lockfile`, build `pnpm build`, output

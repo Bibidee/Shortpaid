@@ -66,6 +66,6 @@ session console (not Git, not evidence). Errors are now scrubbed (`evidence/atte
 
 ## Remaining (owner only)
 
-See the owner checklist in `docs/submission.md`: confirm rules; authorize promoting the release preview to production (or choose Cloudflare);
+See the owner checklist in `docs/submission.md`: confirm rules; (merge to `main` and production deployment done 2026-12-19);
 repository visibility/merge/tag; Vercel Hobby eligibility; video; optional usability test, outreach and contribution;
 submit. Status: **READY_FOR_OWNER**.

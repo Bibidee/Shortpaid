@@ -6,15 +6,15 @@ Submitting requires the owner's explicit authorization. Event: Stellar Hacks: Fu
 returns HTTP 405 to this environment, and the separate Official Rules (who can enter, how winners are paid) were not
 seen.
 
-| Requirement                                                                                                          | Status                                                                                                                         |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Public repo with full source and a README: what it does, who it is for, how to run; say what is mocked               | Repo is public. README has the claim, "Who it is for", "How to run", and limitations naming the provider fixture as ours       |
-| Runs on Stellar testnet or mainnet, with contract IDs or transaction hashes                                          | Testnet only (mainnet refused in code); hashes in the README, below, and in `evidence/manifest.json`                           |
-| "How to run": setup, environment variables (no secrets), the one command that starts the demo; a live link works too | `pnpm install && pnpm demo`; no environment variables needed; live link in README (production serves `4caf5a5` until promoted) |
-| Demo video                                                                                                           | Optional; a script is below                                                                                                    |
-| Only work done during the hackathon is scored (submissions open 2026-12-14)                                          | First commit 2026-12-18                                                                                                        |
-| Deadline 2026-12-29                                                                                                  | The page gives the date only; 20:00 UTC comes from a secondary source                                                          |
-| Judging: working product 30, innovation 25, market fit 25, code quality 20                                           | Matches the rubric map below                                                                                                   |
+| Requirement                                                                                                          | Status                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Public repo with full source and a README: what it does, who it is for, how to run; say what is mocked               | Repo is public. README has the claim, "Who it is for", "How to run", and limitations naming the provider fixture as ours |
+| Runs on Stellar testnet or mainnet, with contract IDs or transaction hashes                                          | Testnet only (mainnet refused in code); hashes in the README, below, and in `evidence/manifest.json`                     |
+| "How to run": setup, environment variables (no secrets), the one command that starts the demo; a live link works too | `pnpm install && pnpm demo`; no environment variables needed; live link in README (production serves the release build)  |
+| Demo video                                                                                                           | Optional; a script is below                                                                                              |
+| Only work done during the hackathon is scored (submissions open 2026-12-14)                                          | First commit 2026-12-18                                                                                                  |
+| Deadline 2026-12-29                                                                                                  | The page gives the date only; 20:00 UTC comes from a secondary source                                                    |
+| Judging: working product 30, innovation 25, market fit 25, code quality 20                                           | Matches the rubric map below                                                                                             |
 
 ## Submission description (paste-ready, about 120 words)
 
@@ -169,21 +169,18 @@ See `docs/judge.md`.
 
 ## Deployment
 
-- **Production:** https://shortpaid-proof.vercel.app (Vercel Hobby, static) still serves `4caf5a5`, which predates
-  `/provider` and the exact-amount checks.
-- **Release preview:** the branch head is built automatically as a public Vercel preview. For `9bd3016` that is
-  `dpl_6gjKrmjayirWVQLpM5inNAgJ6oui` (https://shortpaid-proof-5oeqipw2n-bibidees-projects.vercel.app); its asset names (`index-BV3fE3f-.js`, `index-BR0zrnc3.css`)
-  are identical to a clean build, and the bundle contains no secret keys, tokens, loopback addresses or operator
-  endpoints (the site only reads static files and the public testnet Horizon).
-- **Owner decision:** promote the preview of the final commit to production on Vercel, or, if Hobby's non-commercial
-  terms are a concern, deploy the same `apps/web/dist` to Cloudflare Workers static assets (free plan) with
-  `npx wrangler@4 deploy` from `apps/web` (see `docs/hosting.md`). Neither has been done.
+- **Production:** https://shortpaid-proof.vercel.app (Vercel Hobby, static), built automatically from `main`. With the
+  owner's authorization (2026-12-19) the release branch was fast-forwarded into `main` at `868c0b6`, which produced
+  production deployment `dpl_Cdt2awB1wDDiFGwe9TGUqb55pwD9`. All six routes serve `index-BV3fE3f-.js` / `index-BR0zrnc3.css`, identical to a clean build;
+  the live `/provider` re-read gave 8/8. The bundle contains no secret keys, tokens, loopback addresses or operator
+  endpoints.
+- **Alternative:** Cloudflare Workers static assets (free plan) is prepared (`apps/web/wrangler.jsonc`,
+  `docs/hosting.md`) and not deployed.
 
 ## Owner checklist
 
 - [ ] Confirm the official rules, cutoff, eligibility, the prior-work rule and the submission fields on DoraHacks.
-- [ ] Authorize (or not) promoting the final commit's preview to production, so the live site shows `/provider` and
-      the exact-amount checks; or choose Cloudflare instead.
+- [x] Merge into `main` and deploy to production (authorized and done 2026-12-19, `868c0b6`).
 - [ ] The repository is already public (checked 2026-12-19). Decide whether to merge `claude/busy-hamilton-2f955g`
       into `main` (the default branch judges will see) and whether to tag a release.
 - [ ] Confirm that Vercel Hobby (non-commercial) is acceptable for a prize event.
