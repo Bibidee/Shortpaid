@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { short, txUrl } from './lib/evidence.ts';
 
 const BADGES = {
@@ -30,94 +30,98 @@ export function Hash({ h }: { h: string }) {
   );
 }
 
-export function Logo({ size = 32 }: { size?: number }) {
+export function Logo({ size = 34 }: { size?: number }) {
   // Two bars: the full amount, and the one that came up short.
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="9" fill="#c8ff3d" />
-      <rect x="7" y="9" width="18" height="5.5" rx="2" fill="#0a0f05" />
-      <rect x="7" y="17.5" width="10.5" height="5.5" rx="2" fill="#0a0f05" />
+      <rect x="1" y="1" width="30" height="30" rx="9" fill="#2b47f5" stroke="#17132a" strokeWidth="2" />
+      <rect x="7" y="8.5" width="18" height="6" rx="2" fill="#ffffff" />
+      <rect x="7" y="17.5" width="10" height="6" rx="2" fill="#ffd23f" />
     </svg>
   );
 }
 
-export function Meter({ on, total, bad }: { on: number; total: number; bad?: boolean }) {
-  const n = Math.min(total, 24);
-  return (
-    <div className={bad ? 'meter bad' : 'meter'} aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => (
-        <i key={i} className={i < on ? 'on' : ''} />
-      ))}
-    </div>
-  );
+/** Adds the class "in" when the element scrolls into view (motion only; content is always visible). */
+export function useReveal<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      el?.classList.add('in');
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) e.target.classList.add('in');
+      },
+      { threshold: 0.15 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return ref;
 }
 
-/** Decorative: a payment orbits the ledger, the provider callback ring is broken, one recovery. */
-export function Orbit() {
-  return (
-    <svg
-      className="orbit"
-      viewBox="0 0 420 420"
-      role="img"
-      aria-label="Illustration: a payment orbits the ledger; the provider callback ring is broken; Shortpaid makes one recovery and refuses a second."
-    >
-      <circle className="ring dash" cx="210" cy="210" r="200" />
-      <circle className="ring broken" cx="210" cy="210" r="160" />
-      <circle className="ring" cx="210" cy="210" r="112" />
-      <circle className="halo" cx="210" cy="210" r="44" />
-      <circle className="core" cx="210" cy="210" r="44" />
-      <text className="big" x="210" y="219" textAnchor="middle">
-        ×1
-      </text>
-      <text x="210" y="236" textAnchor="middle" className="lime">
-        payout
-      </text>
-      <g className="spin-a">
-        <circle className="pay" cx="322" cy="210" r="8" />
-        <circle className="ring" cx="322" cy="210" r="14" />
-      </g>
-      <g className="spin-b">
-        <circle className="cb" cx="210" cy="50" r="7" />
-      </g>
-      <g className="tag bad">
-        <rect x="2" y="64" width="140" height="28" rx="14" />
-        <text x="16" y="82" className="coral">
-          callback lost ✕
-        </text>
-      </g>
-      <g className="tag good">
-        <rect x="282" y="338" width="136" height="28" rx="14" />
-        <text x="296" y="356" className="lime">
-          ledger ✓ paid
-        </text>
-      </g>
-      <g className="tag bad">
-        <rect x="2" y="372" width="196" height="28" rx="14" />
-        <text x="16" y="390" className="coral">
-          2nd approval refused
-        </text>
-      </g>
-    </svg>
-  );
+/** Shows the final value; counts up from zero once when it scrolls into view. */
+export function CountUp({ value }: { value: number }) {
+  const [n, setN] = useState(value);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!el || reduce || typeof IntersectionObserver === 'undefined' || value === 0) return;
+    let raf = 0;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) return;
+        io.disconnect();
+        const t0 = performance.now();
+        const step = (t: number) => {
+          const k = Math.min(1, (t - t0) / 900);
+          setN(Math.round(value * (1 - Math.pow(1 - k, 3))));
+          if (k < 1) raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [value]);
+  return <span ref={ref}>{n}</span>;
 }
 
-export function Ticker({ items }: { items: string[] }) {
-  const [paused, setPaused] = useState(false);
-  const group = items.map((t) => <span key={t}>{t}</span>);
+/** Illustrative timeline of one recovery under the frozen protocol (30 s grace). Not a data feed. */
+export function ProofTimeline() {
   return (
-    <div className={paused ? 'ticker paused' : 'ticker'} role="region" aria-label="Key results, scrolling">
-      <div className="ticker-view">
-        <div className="ticker-track">
-          <div className="ticker-group">{group}</div>
-          <div className="ticker-group" aria-hidden="true">
-            {group}
-          </div>
-        </div>
+    <figure className="pt" aria-label="Illustrative timeline of one recovery" tabIndex={0}>
+      <figcaption className="pt-head">
+        <span>One recovery, start to finish</span>
+        <span>illustrative · 30 s grace · see the walkthrough for a real run</span>
+      </figcaption>
+      <div className="pt-grid">
+        <span className="pt-lane">Ledger</span>
+        <span className="pt-ev land">payment lands ✓</span>
+        <span className="pt-lane">Provider</span>
+        <span className="pt-ev silent">still says pending_sender, the callback never comes</span>
+        <span className="pt-lane">Shortpaid</span>
+        <span className="pt-ev grace">grace 30 s</span>
+        <span className="pt-ev flag">MATCHED → proposal</span>
+        <span className="pt-lane">Operators</span>
+        <span className="pt-ev ok">A approves → 1 payout</span>
+        <span className="pt-ev no">B approves → refused, ALREADY_RECOVERED</span>
+        <div className="pt-play" aria-hidden="true" />
       </div>
-      <button type="button" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-        {paused ? 'Play' : 'Pause'}
-      </button>
-    </div>
+      <div className="pt-axis" aria-hidden="true">
+        <span />
+        {[0, 10, 20, 30, 40, 50, 60, 70, 80].map((t) => (
+          <span key={t}>{t}s</span>
+        ))}
+      </div>
+    </figure>
   );
 }
 

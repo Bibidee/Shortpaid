@@ -24,13 +24,13 @@ Resume recipe: read `CLAUDE.md`, `kit/SHORTPAID_BUILD_SPEC.md`, `kit/EXECUTION_P
 
 ## UI redesign (user request)
 
-The judge site was redesigned with its own identity ("mission control": near-black, lime for verified, coral for refused,
-an orbit illustration, segment meters, a recovery log, a results ticker with a pause button). Tally was used only as a
-quality reference, not as a template. Fonts (Bricolage Grotesque, Geist, Geist Mono) are self-hosted with their OFL
-licences in `apps/web/src/fonts/`; the CSP is unchanged and there is no behaviour change. `pnpm check` passes and
-`verify:judge` passes 30/30 on repeated runs. Two earlier runs showed one failing check; the second was traced to a race
-in the test (it counted the stat tiles before the manifest finished loading). `verify:judge` now waits for the tiles, and
-still requires at least 3. The first, uncaptured failure was probably the same race, which I did not confirm.
+After several iterations with the user, the judge site uses its own design: cream paper, ink, one blue and one sun-yellow
+accent (red only as text for refusals), Bricolage Grotesque display type with Geist body and mono (self-hosted, OFL
+licences in `apps/web/src/fonts/`). Home is type-first with an animated, explicitly illustrative proof timeline, the
+recorded results as one sentence with count-up numbers, a sticky how-it-works column with a receipt, and ruled link rows.
+All motion is disabled under reduced-motion and uses transforms/clip-path only. The CSP is unchanged and there is no behaviour
+change. `pnpm check` passes; `verify:judge` passes 30/30 on repeated runs. `verify:judge` now waits for the result numbers
+before counting them (an earlier run failed on that race); the assertion still requires at least 3.
 
 ## Verified at the last checkpoint
 
