@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "Shortpaid",
   "status": "READY_FOR_OWNER",
-  "revision": "caf8702fa8",
-  "updated_at_utc": "2026-12-19T09:40:00Z",
+  "revision": "9bd3016",
+  "updated_at_utc": "2026-12-19T10:55:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
   "next_action": "Owner actions only (docs/submission.md checklist): confirm official rules, authorize production promotion of the latest commit, visibility/merge/tag, video, optional outreach/contribution, submit.",
   "blockers": [
@@ -69,7 +69,7 @@
         ".github/workflows/ci.yml",
         "https://github.com/Bibidee/Shortpaid/actions/runs/50394727328"
       ],
-      "note": "Fresh-clone pnpm check pass and hosted CI success on 4caf5a5 (2026-12-19 audit); 152 tests on later commits."
+      "note": "Fresh-clone pnpm check pass and hosted CI success on 4caf5a5 (2026-12-19 audit); 186 tests; fresh-clone check, evidence:verify 124/0/0, verify:judge 37/37 and CI success on 9bd3016 (release round)."
     },
     {
       "id": "judge-walkthrough",
@@ -111,6 +111,16 @@
         "evidence/anchor/anchor-20261219T090519Z/run.json"
       ],
       "note": "Read-only SEP-24 reconciliation against SDF testnet reference anchor; pre-registered; 8/8; no action against the anchor."
+    },
+    {
+      "id": "release-review",
+      "status": "passed",
+      "evidence": [
+        "docs/audit.md#release-review-2026-12-19-second-brief",
+        "tests/amount-verification.test.ts",
+        "docs/limitations.md"
+      ],
+      "note": "Exact-stroop amount verification (browser + verifier) with tamper proofs; measured per-anchor grace; independent adversarial review, R1/B1-B3/K3-K4 fixed with tests, K1/K2/K5/K6 disclosed; preview of 9bd3016 inspected desktop+mobile. Production promotion, rules, video and submission remain owner actions."
     }
   ]
 }

@@ -47,6 +47,16 @@ before counting them (an earlier run failed on that race); the assertion still r
 Incident: a Playwright timeout printed a short-lived interactive-page token for a throwaway testnet account to the
 session console (not Git, not evidence). Errors are now scrubbed (`evidence/attempts/anchor-20261219T090302Z-page-timeout`).
 
+## Release round (2026-12-19, second brief)
+
+| Item                | Outcome                                                                                                                                                                                                                              | Evidence                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| Amount verification | Confirmed defect fixed in `/provider` and the verifier: exact stroops, exactly one matching operation; tamper copies (wrong amount, 1 stroop, unlisted file) fail; offline is "NOT verified live"                                    | `tests/amount-verification.test.ts`, `docs/audit.md` |
+| Provider grace      | 30 s grace would flag healthy anchor payments (31.6–40.5 s observed): `policyForAnchor()` 120 s for the SDF test anchor, unmeasured anchors refused; SP-ANCHOR-1 stays frozen on `policy-1`                                          | `packages/anchor/src/sep24.ts`, tests                |
+| Adversarial review  | Independent reviewer agent; R1 (release-blocking `/verify` claim box), B1–B3 and K3–K4 fixed with tests; K1, K2, K5, K6 disclosed                                                                                                    | `docs/audit.md`, `docs/limitations.md`               |
+| Fresh checkout      | `9bd3016`: `pnpm install --frozen-lockfile`, `pnpm check` (186 tests), `evidence:verify` 124/0/0, `verify:judge` 37/37; CI `check` success (run 50478091289)                                                                         | this file                                            |
+| Browser             | Preview of `9bd3016` (public, asset names identical to the clean build): six routes desktop + 375 px mobile, no overflow, no console errors; `/provider` live re-read 8/8; `/verify` claims behave; three saved runs "Live verified" | `docs/audit.md`                                      |
+
 ## Verified at the last checkpoint
 
 - `pnpm check` (format, lint, typecheck, 186 tests, build): pass locally (2026-12-19).
@@ -56,6 +66,6 @@ session console (not Git, not evidence). Errors are now scrubbed (`evidence/atte
 
 ## Remaining (owner only)
 
-See the owner checklist in `docs/submission.md`: confirm rules; authorize promoting the latest commit to production;
+See the owner checklist in `docs/submission.md`: confirm rules; authorize promoting the release preview to production (or choose Cloudflare);
 repository visibility/merge/tag; Vercel Hobby eligibility; video; optional usability test, outreach and contribution;
 submit. Status: **READY_FOR_OWNER**.

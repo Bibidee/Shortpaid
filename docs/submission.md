@@ -138,7 +138,7 @@ The full list is in `docs/limitations.md`. Repeat these in the form:
 
 See `docs/judge.md`.
 
-## Video script (about 110 s). No video has been recorded; the owner records it.
+## Demo video script (about 110 s). No video has been recorded; the owner records it.
 
 1. **0:00–0:12. Home page.** "On Stellar, a user can pay and the ledger confirms it, but the provider's record still
    says waiting. The standards leave it to you to notice. Shortpaid notices, and recovers exactly once."
@@ -166,16 +166,21 @@ See `docs/judge.md`.
 
 ## Deployment
 
-- **Production:** https://shortpaid-proof.vercel.app, Vercel Hobby, a static deployment.
-- **Deployed commit:** `4caf5a5`. The audit confirmed its asset hashes match a clean build.
-- **Newer commits:** commits after `4caf5a5` (the real-provider page) exist on branch `claude/busy-hamilton-2f955g` as
-  Vercel **preview** deployments only.
-- **Owner decision:** promoting them to production needs the owner's authorization.
+- **Production:** https://shortpaid-proof.vercel.app (Vercel Hobby, static) still serves `4caf5a5`, which predates
+  `/provider` and the exact-amount checks.
+- **Release preview:** the branch head is built automatically as a public Vercel preview. For `9bd3016` that is
+  `dpl_6gjKrmjayirWVQLpM5inNAgJ6oui` (https://shortpaid-proof-5oeqipw2n-bibidees-projects.vercel.app); its asset names (`index-BV3fE3f-.js`, `index-BR0zrnc3.css`)
+  are identical to a clean build, and the bundle contains no secret keys, tokens, loopback addresses or operator
+  endpoints (the site only reads static files and the public testnet Horizon).
+- **Owner decision:** promote the preview of the final commit to production on Vercel, or, if Hobby's non-commercial
+  terms are a concern, deploy the same `apps/web/dist` to Cloudflare Workers static assets (free plan) with
+  `npx wrangler@4 deploy` from `apps/web` (see `docs/hosting.md`). Neither has been done.
 
 ## Owner checklist
 
 - [ ] Confirm the official rules, cutoff, eligibility, the prior-work rule and the submission fields on DoraHacks.
-- [ ] Authorize (or not) promoting the latest branch commit to production, so the live site shows `/provider`.
+- [ ] Authorize (or not) promoting the final commit's preview to production, so the live site shows `/provider` and
+      the exact-amount checks; or choose Cloudflare instead.
 - [ ] Decide whether to make the repository public; it must be public if the rules require it. Decide whether to merge
       to `main` and whether to tag a release.
 - [ ] Confirm that Vercel Hobby (non-commercial) is acceptable for a prize event.
