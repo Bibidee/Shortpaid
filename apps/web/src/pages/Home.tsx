@@ -36,6 +36,11 @@ export function Home() {
   return (
     <>
       <section className="hero-top">
+        <div className="blobs" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
         <span className="chip in-up">
           <span className="dot" aria-hidden="true" /> Stellar Hacks: Full Orbit · testnet
         </span>
@@ -81,7 +86,9 @@ export function Home() {
             </div>
           </form>
         </div>
-        <ProofTimeline />
+        <Reveal className="pt-wrap">
+          <ProofTimeline />
+        </Reveal>
       </section>
 
       <Reveal className="section-head">
@@ -121,47 +128,49 @@ export function Home() {
         <div className="sticky">
           <span className="eyebrow">02 · How it works</span>
           <h2 className="big-h">Four steps. Exactly one payout.</h2>
-          <aside className="term" aria-label="Shape of one recovery, illustrative">
-            <div className="term-bar">recovery.log · testnet · illustrative</div>
-            <ol>
-              <li>
-                <span className="t">T+0 s</span>
+          <Reveal className="print">
+            <aside className="term" aria-label="Shape of one recovery, illustrative">
+              <div className="term-bar">recovery.log · testnet · illustrative</div>
+              <ol>
+                <li>
+                  <span className="t">T+0 s</span>
+                  <span>
+                    <span className="g">ledger</span> payment lands, success
+                  </span>
+                </li>
+                <li>
+                  <span className="t">T+0 s</span>
+                  <span>
+                    <span className="k">provider</span> still says pending_sender
+                  </span>
+                </li>
+                <li>
+                  <span className="t">T+30 s</span>
+                  <span>
+                    <span className="g">shortpaid</span> grace over → MATCHED, proposal
+                  </span>
+                </li>
+                <li>
+                  <span className="t">approve</span>
+                  <span>
+                    <span className="g">operator-A</span> APPROVED → FINAL_CONFIRMED
+                  </span>
+                </li>
+                <li>
+                  <span className="t">replay</span>
+                  <span>
+                    <span className="r">operator-B</span> DENIED · ALREADY_RECOVERED
+                  </span>
+                </li>
+              </ol>
+              <div className="term-foot">
                 <span>
-                  <span className="g">ledger</span> payment lands, success
+                  payouts per obligation <span className="cursor" aria-hidden="true" />
                 </span>
-              </li>
-              <li>
-                <span className="t">T+0 s</span>
-                <span>
-                  <span className="k">provider</span> still says pending_sender
-                </span>
-              </li>
-              <li>
-                <span className="t">T+30 s</span>
-                <span>
-                  <span className="g">shortpaid</span> grace over → MATCHED, proposal
-                </span>
-              </li>
-              <li>
-                <span className="t">approve</span>
-                <span>
-                  <span className="g">operator-A</span> APPROVED → FINAL_CONFIRMED
-                </span>
-              </li>
-              <li>
-                <span className="t">replay</span>
-                <span>
-                  <span className="r">operator-B</span> DENIED · ALREADY_RECOVERED
-                </span>
-              </li>
-            </ol>
-            <div className="term-foot">
-              <span>
-                payouts per obligation <span className="cursor" aria-hidden="true" />
-              </span>
-              <b>1</b>
-            </div>
-          </aside>
+                <b>1</b>
+              </div>
+            </aside>
+          </Reveal>
         </div>
         <div className="how">
           <Reveal>
@@ -198,7 +207,7 @@ export function Home() {
       <div className="section-head">
         <span className="eyebrow">03 · Check it without trusting us</span>
       </div>
-      <div className="rows">
+      <Reveal className="rows">
         <Link className="rowlink" to="/demo">
           <h3>
             Replay the decision <Badge kind="replay" />
@@ -230,18 +239,18 @@ export function Home() {
             →
           </span>
         </Link>
-      </div>
+      </Reveal>
 
       <div className="section-head">
         <span className="eyebrow">04 · Straight talk</span>
       </div>
-      <div className="limits">
+      <Reveal className="limits">
         <ul>
           <li>Not an official Stellar Anchor Platform run: the provider is a fixture we control.</li>
           <li>Not fiat or bank delivery: the recovery is a testnet XLM payment standing in for a payout.</li>
           <li>Not on mainnet, not holding anyone&apos;s money, not production-hardened.</li>
         </ul>
-      </div>
+      </Reveal>
     </>
   );
 }

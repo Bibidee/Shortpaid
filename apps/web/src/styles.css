@@ -1488,3 +1488,256 @@ h3 .badge {
   letter-spacing: 0.02em;
   line-height: 1.4;
 }
+
+/* ================= home: more motion ================= */
+/* scroll progress bar (scroll-driven where supported) */
+.progress {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--blue), var(--sun));
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+@supports (animation-timeline: scroll()) {
+  .progress {
+    animation: grow linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes grow {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* drifting colour fields behind the headline */
+.hero-top {
+  position: relative;
+  isolation: isolate;
+}
+.blobs {
+  position: absolute;
+  inset: -40px 0 auto;
+  height: 620px;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.blobs i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.blobs i:nth-child(1) {
+  width: 420px;
+  height: 420px;
+  right: 4%;
+  top: 10px;
+  background: rgba(14, 124, 123, 0.16);
+}
+.blobs i:nth-child(2) {
+  width: 340px;
+  height: 340px;
+  right: 26%;
+  top: 220px;
+  background: rgba(255, 138, 101, 0.2);
+  animation-duration: 22s;
+  animation-direction: alternate-reverse;
+}
+.blobs i:nth-child(3) {
+  width: 260px;
+  height: 260px;
+  left: 30%;
+  top: -60px;
+  background: rgba(14, 124, 123, 0.1);
+  animation-duration: 26s;
+}
+@keyframes drift {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-60px, 40px) scale(1.15);
+  }
+  100% {
+    transform: translate(40px, -30px) scale(0.92);
+  }
+}
+
+/* "Never two." gets a light sweep every few seconds and a bounce on hover */
+.hero-top h1 mark {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.hero-top h1 mark::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-18deg);
+  animation: shine 5s 1.5s ease-in-out infinite;
+}
+@keyframes shine {
+  0%,
+  70% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+.hero-top h1 mark:hover {
+  transform: rotate(1.5deg) scale(1.04);
+}
+
+/* timeline panel lifts in */
+.pt-wrap.rv {
+  transform: translateY(40px) scale(0.98);
+}
+.pt-wrap.rv.in {
+  transform: none;
+}
+
+/* the numbers pop one after another */
+.statement .stat {
+  transition: transform 0.6s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.rv:not(.in) .statement .stat {
+  transform: scale(0.5) rotate(-6deg);
+}
+.statement .stat:nth-of-type(2) {
+  transition-delay: 0.12s;
+}
+.statement .stat:nth-of-type(3) {
+  transition-delay: 0.24s;
+}
+.statement .stat:nth-of-type(4) {
+  transition-delay: 0.36s;
+}
+.statement .stat:hover {
+  transform: rotate(-3deg) scale(1.06);
+}
+
+/* how-it-works numbers draw in */
+.how > div::before {
+  transition: clip-path 0.9s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+  clip-path: inset(0 0 0 0);
+}
+.how > .rv:not(.in)::before {
+  clip-path: inset(100% 0 0 0);
+}
+
+/* the receipt prints line by line */
+.print .term li,
+.print .term-foot {
+  transition: clip-path 0.5s steps(6, end);
+  clip-path: inset(0 0 0 0);
+}
+.print:not(.in) .term li,
+.print:not(.in) .term-foot {
+  clip-path: inset(0 100% 0 0);
+}
+.print .term li:nth-child(2) {
+  transition-delay: 0.35s;
+}
+.print .term li:nth-child(3) {
+  transition-delay: 0.7s;
+}
+.print .term li:nth-child(4) {
+  transition-delay: 1.05s;
+}
+.print .term li:nth-child(5) {
+  transition-delay: 1.4s;
+}
+.print .term-foot {
+  transition-delay: 1.8s;
+}
+.print .term-foot b {
+  display: inline-block;
+  transition: transform 0.5s 2.2s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.print:not(.in) .term-foot b {
+  transform: scale(2.4) rotate(-12deg);
+}
+.term {
+  transition: transform 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.term:hover {
+  transform: rotate(0.6deg) translateY(-4px);
+}
+
+/* link rows slide in one by one */
+.rows .rowlink {
+  transition:
+    background 0.2s,
+    padding 0.25s,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rows.rv {
+  transform: none;
+}
+.rows.rv:not(.in) .rowlink {
+  transform: translateX(-40px);
+}
+.rows .rowlink:nth-child(2) {
+  transition-delay: 0s, 0s, 0.12s;
+}
+.rows .rowlink:nth-child(3) {
+  transition-delay: 0s, 0s, 0.24s;
+}
+
+/* the limits rule grows down */
+.limits {
+  position: relative;
+  border-left: 0;
+  padding-left: calc(1.2rem + 6px);
+}
+.limits::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: var(--sun);
+  transform-origin: top;
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.limits.rv {
+  transform: none;
+}
+.limits.rv:not(.in)::before {
+  transform: scaleY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress,
+  .blobs i,
+  .hero-top h1 mark::after {
+    animation: none;
+  }
+  .progress {
+    display: none;
+  }
+  .rv:not(.in) .statement .stat,
+  .pt-wrap.rv,
+  .rows.rv:not(.in) .rowlink,
+  .limits.rv:not(.in)::before,
+  .print:not(.in) .term-foot b {
+    transform: none;
+  }
+  .how > .rv:not(.in)::before,
+  .print:not(.in) .term li,
+  .print:not(.in) .term-foot {
+    clip-path: none;
+  }
+}

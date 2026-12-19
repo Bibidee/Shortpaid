@@ -10,6 +10,7 @@ export function App() {
   const { pathname } = useLocation();
   return (
     <>
+      <div className="progress" aria-hidden="true" />
       <a className="skip" href="#main">
         Skip to content
       </a>
