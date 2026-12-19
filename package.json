@@ -27,11 +27,13 @@
     "verify:testnet": "node --disable-warning=ExperimentalWarning scripts/verify-testnet.ts",
     "test:e2e": "node --disable-warning=ExperimentalWarning scripts/verify-judge.ts",
     "shortpaid": "node --disable-warning=ExperimentalWarning apps/runner/src/cli.ts",
-    "demo:crash": "node --disable-warning=ExperimentalWarning scripts/demo-crash.ts"
+    "demo:crash": "node --disable-warning=ExperimentalWarning scripts/demo-crash.ts",
+    "anchor:run": "node --disable-warning=ExperimentalWarning scripts/anchor-run.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.0.0",
+    "@shortpaid/anchor": "workspace:*",
     "@shortpaid/core": "workspace:*",
     "@shortpaid/provider": "workspace:*",
     "@shortpaid/runner": "workspace:*",

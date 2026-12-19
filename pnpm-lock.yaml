@@ -14,6 +14,9 @@ importers:
       '@eslint/js':
         specifier: ^9.0.0
         version: 9.39.5
+      '@shortpaid/anchor':
+        specifier: workspace:*
+        version: link:packages/anchor
       '@shortpaid/core':
         specifier: workspace:*
         version: link:packages/core

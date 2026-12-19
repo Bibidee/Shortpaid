@@ -48,3 +48,13 @@ cross-check failing for an anchor-claimed hash; any token, secret or interactive
 
 No production anchor, no real users, no fiat. One anchor implementation (SDF reference). A small sample. A genuine
 anchor-side missed record cannot be induced, so the "missed" path against this provider is shown only if it happens.
+
+## Pre-run amendment (2026-12-19, before any counted run)
+
+All withdrawals at this anchor share one anchor account, so the frozen stray-payment rule (validation.md §3) treats a
+wrong-memo payment as an unattributed candidate for **every** open withdrawal of the same amount whose window it falls
+in. Two consequences, fixed before running: (1) all cases are judged in one `evaluate()` call, exactly as the
+reconciler judges all open intents; (2) N1 is opened **after** the batch's payments, so earlier payments fall outside
+its window and the expected verdict stays WAITING. W1 and W2 are each expected to list both wrong-memo payments as
+unattributed candidates (REVIEW / MEMO_MISMATCH): Shortpaid cannot tell which withdrawal they were meant for, which is
+the correct refusal.
