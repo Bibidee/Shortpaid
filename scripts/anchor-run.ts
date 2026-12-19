@@ -109,7 +109,25 @@ async function open(spec: CaseSpec): Promise<void> {
   });
   const forbidden = [url, new URL(url).searchParams.get('token') ?? ''];
   const page = await browser.newPage();
-  await page.goto(url, { waitUntil: 'networkidle' });
+  // the interactive URL carries a bearer token: never let it reach logs, even inside an error
+  const scrub = (e: unknown) =>
+    new Error(
+      String((e as Error).message ?? e)
+        .split(url)
+        .join('<interactive-url>')
+        .replace(/eyJ[\w.-]+/g, '<token>'),
+    );
+  let loaded = false;
+  for (let attempt = 1; attempt <= 3 && !loaded; attempt++) {
+    try {
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+      await page.waitForSelector('input[name="amount"]', { timeout: 45_000 });
+      loaded = true;
+    } catch (e) {
+      log(`${spec.id}: interactive page attempt ${attempt} failed: ${scrub(e).message.split('\n')[0]}`);
+    }
+  }
+  if (!loaded) throw new Error(`${spec.id}: anchor interactive page did not load`);
   const fields: Record<string, string> = {
     amount: AMOUNT,
     name: 'Test',
