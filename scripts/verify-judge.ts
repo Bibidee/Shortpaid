@@ -146,6 +146,7 @@ try {
     /never two/i.test(h1) && (await page.locator('.banner').innerText()).includes('testnet only'),
     h1,
   );
+  await page.locator('.stat').first().waitFor({ timeout: 10_000 });
   rec(
     'home: recorded results are loaded from the manifest',
     (await page.locator('.stat').count()) >= 3,

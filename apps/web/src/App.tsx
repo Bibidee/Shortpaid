@@ -50,11 +50,14 @@ export function App() {
         </Routes>
       </main>
       <footer>
-        <p className="mono-foot">Shortpaid · hackathon project · testnet only</p>
+        <p className="mono-foot">Shortpaid · Stellar Hacks: Full Orbit · testnet only</p>
         <p>
           Developer-run, no external feedback collected, not a production system. Nothing on this site can
           send a payment or approve a recovery.
         </p>
+        <span className="big" aria-hidden="true">
+          shortpaid
+        </span>
       </footer>
     </>
   );

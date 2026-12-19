@@ -24,11 +24,13 @@ Resume recipe: read `CLAUDE.md`, `kit/SHORTPAID_BUILD_SPEC.md`, `kit/EXECUTION_P
 
 ## UI redesign (user request)
 
-The judge site was restyled with an original ledger-and-receipt look (commit `aba31fa8a5`): self-hosted Fraunces, Geist and
-Geist Mono (OFL licences in `apps/web/src/fonts/`), no CSP change, no behaviour change. Redeployed to production on Vercel
-Hobby (deployment `dpl_HEikRLetWkwYYhDpjWpCqMFVUmi9`). `pnpm check` passes and hosted CI is green on that commit.
-`verify:judge` passed 30/30 on three reruns; one earlier run reported 1 failure that I did not capture and could not
-reproduce (most likely the live Horizon read, unconfirmed).
+The judge site was redesigned with its own identity ("mission control": near-black, lime for verified, coral for refused,
+an orbit illustration, segment meters, a recovery log, a results ticker with a pause button). Tally was used only as a
+quality reference, not as a template. Fonts (Bricolage Grotesque, Geist, Geist Mono) are self-hosted with their OFL
+licences in `apps/web/src/fonts/`; the CSP is unchanged and there is no behaviour change. `pnpm check` passes and
+`verify:judge` passes 30/30 on repeated runs. Two earlier runs showed one failing check; the second was traced to a race
+in the test (it counted the stat tiles before the manifest finished loading). `verify:judge` now waits for the tiles, and
+still requires at least 3. The first, uncaptured failure was probably the same race, which I did not confirm.
 
 ## Verified at the last checkpoint
 
