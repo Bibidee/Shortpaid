@@ -22,6 +22,14 @@ Resume recipe: read `CLAUDE.md`, `kit/SHORTPAID_BUILD_SPEC.md`, `kit/EXECUTION_P
 | 7   | Web proof UI, `verify:judge`                              | done; deployed on Vercel Hobby (https://shortpaid-proof.vercel.app) |
 | 8   | CI, docs, submission draft                                | done; hosted CI green on `caf8702fa8` (run 50394727328)             |
 
+## UI redesign (user request)
+
+The judge site was restyled with an original ledger-and-receipt look (commit `aba31fa8a5`): self-hosted Fraunces, Geist and
+Geist Mono (OFL licences in `apps/web/src/fonts/`), no CSP change, no behaviour change. Redeployed to production on Vercel
+Hobby (deployment `dpl_HEikRLetWkwYYhDpjWpCqMFVUmi9`). `pnpm check` passes and hosted CI is green on that commit.
+`verify:judge` passed 30/30 on three reruns; one earlier run reported 1 failure that I did not capture and could not
+reproduce (most likely the live Horizon read, unconfirmed).
+
 ## Verified at the last checkpoint
 
 - `pnpm check` (format, lint, typecheck, 133 tests, build): pass locally and in a fresh clone; hosted CI success.
