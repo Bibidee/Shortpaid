@@ -181,8 +181,8 @@ See `docs/judge.md`.
 - [ ] Confirm the official rules, cutoff, eligibility, the prior-work rule and the submission fields on DoraHacks.
 - [ ] Authorize (or not) promoting the final commit's preview to production, so the live site shows `/provider` and
       the exact-amount checks; or choose Cloudflare instead.
-- [ ] Decide whether to make the repository public; it must be public if the rules require it. Decide whether to merge
-      to `main` and whether to tag a release.
+- [ ] The repository is already public (checked 2026-12-19). Decide whether to merge `claude/busy-hamilton-2f955g`
+      into `main` (the default branch judges will see) and whether to tag a release.
 - [ ] Confirm that Vercel Hobby (non-commercial) is acceptable for a prize event.
 - [ ] Record the video from the script above.
 - [ ] Optionally run the 5-minute usability test (`docs/usability-test.md`) with real people and record what they
