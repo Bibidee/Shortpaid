@@ -6,6 +6,7 @@
  * an action against the anchor: Shortpaid has no authority over a third-party system.
  */
 import {
+  assetEquals,
   memoIdentity,
   parseStroops,
   type Asset,
@@ -137,17 +138,22 @@ export function checkAnchorClaim(r: Sep24Record, ops: LedgerOperation[]): Anchor
   if (!m) return { result: 'CLAIM_MISMATCH', txHash: hash, reasons: ['RECORD_NOT_A_MAPPABLE_WITHDRAWAL'] };
   const want = m.intent;
   let best: string[] | null = null;
+  const consistent: LedgerOperation[] = [];
   for (const o of inTx) {
     const reasons: string[] = [];
     if (!o.success) reasons.push('TX_FAILED');
+    if (r.from && o.source !== r.from) reasons.push('SOURCE');
     if (o.destination !== want.destination) reasons.push('DESTINATION');
-    if (JSON.stringify(o.asset) !== JSON.stringify(want.asset)) reasons.push('ASSET');
+    if (!assetEquals(o.asset, want.asset)) reasons.push('ASSET');
     if (o.amountStroops !== want.amountStroops) reasons.push('AMOUNT');
     if (memoIdentity(o.memo) === null || memoIdentity(o.memo) !== memoIdentity(want.memo))
       reasons.push('MEMO');
-    if (reasons.length === 0) return { result: 'CONSISTENT', operationId: o.operationId };
-    if (!best || reasons.length < best.length) best = reasons;
+    if (reasons.length === 0) consistent.push(o);
+    else if (!best || reasons.length < best.length) best = reasons;
   }
+  if (consistent.length === 1) return { result: 'CONSISTENT', operationId: consistent[0]!.operationId };
+  // review 2026-12-19 K3: two operations that each satisfy the claim are not one payment we can point to
+  if (consistent.length > 1) return { result: 'CLAIM_MISMATCH', txHash: hash, reasons: ['AMBIGUOUS'] };
   return { result: 'CLAIM_MISMATCH', txHash: hash, reasons: best ?? [] };
 }
 

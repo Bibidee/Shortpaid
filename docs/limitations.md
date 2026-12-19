@@ -9,9 +9,13 @@
 - **The real-anchor integration is read-only.** Shortpaid never acts on the anchor. Recovery execution exists only
   against our own fixture. No genuine anchor-side missed record of a correct payment was observed in SP-ANCHOR-1; the
   observed discrepancies (wrong memo, underpayment, double payment) were correctly refused for review.
-- **Grace must fit the provider.** SDF's test anchor took 31–40 s to record three healthy payments (3 s polling),
-  longer than the frozen 30 s grace. A reading at exactly 30 s would have flagged healthy payments. Counted results use
-  readings taken at least 60 s after payment; a real deployment needs a per-provider grace.
+- **Grace must fit the provider.** SDF's test anchor took 31.6, 36.5 and 40.5 s to record three healthy payments (and
+  11.0 s for a fourth; 3 s polling), longer than the frozen 30 s grace. A reading at 30–40 s under `policy-1` would
+  have proposed a recovery for a healthy payment (a regression test shows this). SP-ANCHOR-1 itself used `policy-1`
+  with a reading ≥ 60 s after payment, as pre-registered, and is reported that way. Since 2026-12-19 the adapter
+  provides `policyForAnchor()`: 120 s for this anchor (about 3× the largest observed latency, from four samples) and
+  no policy at all for an anchor whose latency has not been measured. 120 s is a judgement, not a guarantee. No
+  running path uses it yet: the runner reconciles only the fixture provider, and SP-ANCHOR-1 stays frozen on `policy-1`.
 - **Payout is a testnet proxy.** A native XLM payment from a dedicated payout account to a dedicated recipient account.
   Not bank delivery, not fiat, no KYC, no compliance.
 - **Testnet only.** Mainnet is refused in configuration. Testnet can reset; saved evidence is then a historical snapshot.
@@ -28,6 +32,12 @@
   worker can take over, but can only resubmit the same stored envelope); the outbound `sp:` memo is not read back from
   the ledger, so duplicate protection depends on the SQLite file surviving; a provider claim is not released when a
   recovery ends in REVIEW; `resolveReview` does not check envelope expiry (it is not exposed by the CLI or API).
+- **Second review risks (2026-12-19, disclosed, not changed)**: on `/provider`, a case with no payment to read (N1)
+  shows ✓ because there is nothing to contradict; neither the page nor the verifier looks for _undeclared_ payments
+  from the run's user account. The verifier's payout-account count reads one page of 200 plain payments (the runs
+  made far fewer). The operator CLI takes its token as an argument, so it can appear in shell history and process
+  lists. Evidence checksums detect accidental edits only: anyone can recompute them, which is why the verifier
+  re-reads the ledger instead of trusting them.
 - **Security**: the private API is token-protected on loopback; this is not a penetration-tested system and the repo
   makes no production-security claim.
 - **Independence**: the verifier shares Horizon as data source and Node built-ins with the product; it shares no

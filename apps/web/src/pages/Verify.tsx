@@ -4,6 +4,7 @@ import { parseStroops } from '@shortpaid/core';
 import { Scroll, Badge, Hash, Section, Status, useAsync } from '../components.tsx';
 import { loadManifest, loadRun, txUrl, type RunJson } from '../lib/evidence.ts';
 import { networkPassphrase, readTx, TESTNET_PASSPHRASE, type LiveTx } from '../lib/horizon.ts';
+import { checkClaim, checkRunPayment } from '../lib/verify-payment.ts';
 
 type Outcome = 'pass' | 'fail' | 'unavailable';
 
@@ -30,23 +31,7 @@ export function Verify() {
     }
   }, [params]);
 
-  const claimMismatch = (() => {
-    if (!tx?.found || !tx.ops) return [];
-    const bad: string[] = [];
-    if (claimAmount.trim()) {
-      let want: bigint | null = null;
-      try {
-        want = parseStroops(claimAmount.trim());
-      } catch {
-        bad.push('claimed amount is not a valid 7-decimal XLM amount');
-      }
-      if (want !== null && !tx.ops.some((o) => o.amountStroops === want))
-        bad.push(`no operation pays exactly ${claimAmount.trim()} XLM`);
-    }
-    if (claimTo.trim() && !tx.ops.some((o) => o.to === claimTo.trim()))
-      bad.push('no operation pays the claimed destination');
-    return bad;
-  })();
+  const claimMismatch = tx ? checkClaim(tx, { amount: claimAmount, to: claimTo }) : [];
 
   return (
     <>
@@ -193,30 +178,31 @@ function RunVerifier({ ids }: { ids: string[] }) {
     for (const c of run.cases) {
       const t = await readTx(c.customer_tx.hash);
       const want = parseStroops(c.expected_amount) - (c.kind === 'adverse_amount' ? 1n : 0n);
-      const hit = t.ops?.some((o) => o.to === run.accounts.receiving && o.amountStroops === want);
+      const cust = checkRunPayment(t, {
+        source: run.accounts.customer,
+        destination: run.accounts.receiving,
+        amountStroops: want,
+      });
       out.push({
         label: `${c.case} customer payment`,
         hash: c.customer_tx.hash,
-        outcome: !t.found ? 'unavailable' : t.successful && hit ? 'pass' : 'fail',
-        detail: !t.found
-          ? (t.unavailable ?? 'not found (testnet reset?)')
-          : `ledger ${t.ledger}, ${hit ? 'amount to the receiving account as declared' : 'declared amount NOT found'}`,
+        outcome: cust.ok === null ? 'unavailable' : cust.ok ? 'pass' : 'fail',
+        detail: cust.detail,
       });
       if (c.recovery) {
         const p = await readTx(c.recovery.outbound_tx_hash);
-        const ok =
-          p.found &&
-          p.successful &&
-          p.ops?.length === 1 &&
-          p.ops[0]?.to === run.accounts.recipient &&
-          p.ops[0]?.amountStroops === parseStroops(c.expected_amount);
+        const rec = checkRunPayment(p, {
+          source: run.accounts.payout,
+          destination: run.accounts.recipient,
+          amountStroops: parseStroops(c.expected_amount),
+          onlyOperation: true,
+          memoPrefix: 'sp:',
+        });
         out.push({
           label: `${c.case} recovery payment`,
           hash: c.recovery.outbound_tx_hash,
-          outcome: !p.found ? 'unavailable' : ok ? 'pass' : 'fail',
-          detail: !p.found
-            ? (p.unavailable ?? 'not found')
-            : `ledger ${p.ledger}, ${p.ops?.length} operation(s)`,
+          outcome: rec.ok === null ? 'unavailable' : rec.ok ? 'pass' : 'fail',
+          detail: rec.detail,
         });
       }
       setRows([...out]);

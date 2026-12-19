@@ -52,7 +52,7 @@ export async function readTx(hash: string): Promise<LiveTx> {
   if ('error' in tx) return { found: false, unavailable: `Horizon unreachable: ${tx.error}` };
   if (tx.status === 404) return { found: false };
   if (tx.status !== 200) return { found: false, unavailable: `Horizon answered HTTP ${tx.status}` };
-  const ops = await get(`/transactions/${hash}/operations`);
+  const ops = await get(`/transactions/${hash}/operations?limit=200`);
   if ('error' in ops || ops.status !== 200)
     return { found: false, unavailable: 'operations could not be read' };
   return {

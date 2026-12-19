@@ -147,6 +147,20 @@ describe('anchor claim cross-check', () => {
       reasons: ['AMOUNT'],
     });
   });
+  it('two operations that each satisfy the claim are ambiguous, not consistent (review K3)', () => {
+    const claimed = rec({ status: 'completed', stellar_transaction_id: 'a'.repeat(64) });
+    expect(checkAnchorClaim(claimed, [op(), op({ operationId: '101' })])).toMatchObject({
+      result: 'CLAIM_MISMATCH',
+      reasons: ['AMBIGUOUS'],
+    });
+  });
+  it('a payment from a different account than the record names is a mismatch (review K3)', () => {
+    const claimed = rec({ status: 'completed', stellar_transaction_id: 'a'.repeat(64) });
+    expect(checkAnchorClaim(claimed, [op({ source: ANCHOR })])).toMatchObject({
+      result: 'CLAIM_MISMATCH',
+      reasons: ['SOURCE'],
+    });
+  });
 });
 
 describe('client safety', () => {

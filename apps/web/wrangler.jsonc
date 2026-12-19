@@ -1,6 +1,6 @@
 {
   // Alternative host, PREPARED, NOT DEPLOYED. The site was deployed to Vercel instead (see docs/hosting.md).
-  // To deploy later (with the owner's explicit approval): pnpm build && pnpm exec wrangler deploy
+  // To deploy later (with the owner's explicit approval): pnpm build && cd apps/web && npx wrangler@4 deploy
   "name": "shortpaid-proof",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },

@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 import { checkDeclaredPayment, decimalToStroops } from './lib/verify-payment.ts';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 const HORIZON = 'https://horizon-testnet.stellar.org';
 const PASSPHRASE = 'Test SDF Network ; September 2015';
@@ -45,6 +45,8 @@ async function horizon(path: string): Promise<{ status: number; json: any } | 'u
       signal: AbortSignal.timeout(15_000),
       headers: { accept: 'application/json' },
     });
+    // rate limits, server errors and anything but 200/404 mean "could not read", never "does not match"
+    if (r.status !== 200 && r.status !== 404) return 'unavailable';
     return { status: r.status, json: r.status === 200 ? await r.json() : null };
   } catch {
     return 'unavailable';
@@ -126,7 +128,7 @@ async function verifyRun(dir: string, id: string): Promise<void> {
       ok,
       `ledger ${tx.json.ledger} closed ${tx.json.created_at} successful=${tx.json.successful}`,
     );
-    const ops = await horizon(`/transactions/${c.customer_tx.hash}/operations`);
+    const ops = await horizon(`/transactions/${c.customer_tx.hash}/operations?limit=200`);
     if (ops === 'unavailable' || ops.status !== 200) {
       add(id, `${tag}:operation`, 'unavailable', 'operations unreadable');
       continue;
@@ -165,8 +167,12 @@ async function verifyRun(dir: string, id: string): Promise<void> {
       add(id, `${tag}:payout-tx`, 'unavailable', 'payout not readable on the chain right now');
       continue;
     }
-    const ops = await horizon(`/transactions/${h}/operations`);
-    const o = ops !== 'unavailable' && ops.status === 200 ? ops.json._embedded.records : [];
+    const ops = await horizon(`/transactions/${h}/operations?limit=200`);
+    if (ops === 'unavailable' || ops.status !== 200) {
+      add(id, `${tag}:payout-tx`, 'unavailable', 'payout operations not readable right now');
+      continue;
+    }
+    const o = ops.json._embedded.records;
     const wantMemoPrefix = 'sp:';
     const ok =
       tx.json.successful === true &&
@@ -260,17 +266,25 @@ async function verifyCrash(dir: string, id: string): Promise<void> {
     if (tx === 'unavailable' || tx.status !== 200)
       add(id, `${tag}:customer-tx`, 'unavailable', 'chain unreadable / reset');
     else {
-      const ops = await horizon(`/transactions/${c.customer_tx.hash}/operations`);
-      const rec = ops !== 'unavailable' && ops.status === 200 ? (ops.json._embedded.records as any[]) : [];
-      const hit = rec.some(
-        (o) => o.type === 'payment' && o.to === receiving && stroops(o.amount) === stroops(c.expected_amount),
-      );
-      add(
-        id,
-        `${tag}:customer-tx`,
-        tx.json.successful === true && hit,
-        `ledger ${tx.json.ledger}, declared amount to receiving account: ${hit}`,
-      );
+      const ops = await horizon(`/transactions/${c.customer_tx.hash}/operations?limit=200`);
+      if (ops === 'unavailable' || ops.status !== 200)
+        add(id, `${tag}:customer-tx`, 'unavailable', 'operations unreadable');
+      else {
+        const rec = ops.json._embedded.records as any[];
+        const hits = rec.filter(
+          (o) =>
+            o.type === 'payment' &&
+            o.to === receiving &&
+            o.asset_type === 'native' &&
+            stroops(o.amount) === stroops(c.expected_amount),
+        );
+        add(
+          id,
+          `${tag}:customer-tx`,
+          tx.json.successful === true && hits.length === 1,
+          `ledger ${tx.json.ledger}, declared amount to receiving account: ${hits.length} matching operation(s)`,
+        );
+      }
     }
     if (outgoing === null) {
       add(id, `${tag}:payout-once`, 'unavailable', 'payout account unreadable');
@@ -315,7 +329,17 @@ async function verifyAnchor(dir: string, id: string): Promise<void> {
   const bad = files.filter(
     (f) => !existsSync(join(dir, f.path)) || sha(readFileSync(join(dir, f.path))) !== f.sha256,
   );
-  add(id, 'checksums', bad.length === 0, `${files.length} files; ${bad.length} changed/missing`);
+  const listed = new Set(files.map((f) => f.path).concat('checksums.json'));
+  const extra = readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => relative(dir, join(e.parentPath, e.name)))
+    .filter((p) => !listed.has(p));
+  add(
+    id,
+    'checksums',
+    bad.length === 0 && extra.length === 0,
+    `${files.length} files; ${bad.length} changed/missing; ${extra.length} unlisted`,
+  );
   const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
   add(id, 'network', run.network === 'testnet', `declared network ${run.network}`);
   const user: string = run.user_account;
@@ -338,7 +362,7 @@ async function verifyAnchor(dir: string, id: string): Promise<void> {
     let unreadable = false;
     for (const p of r.payments as any[]) {
       const tx = await horizon(`/transactions/${p.hash}`);
-      const ops = await horizon(`/transactions/${p.hash}/operations`);
+      const ops = await horizon(`/transactions/${p.hash}/operations?limit=200`);
       const readable =
         tx !== 'unavailable' && ops !== 'unavailable' && tx.status === 200 && ops.status === 200;
       const res = checkDeclaredPayment(

@@ -2,7 +2,12 @@
 // Two independent implementations: the evidence verifier's (no product imports) and the browser's.
 import { describe, expect, it } from 'vitest';
 import { checkDeclaredPayment, decimalToStroops } from '../scripts/lib/verify-payment.ts';
-import { checkLivePayment, type LiveTx } from '../apps/web/src/lib/verify-payment.ts';
+import {
+  checkClaim,
+  checkLivePayment,
+  checkRunPayment,
+  type LiveTx,
+} from '../apps/web/src/lib/verify-payment.ts';
 
 const USER = 'GUSER';
 const ANCHOR = 'GANCHOR';
@@ -105,5 +110,84 @@ describe('other attributes are still enforced', () => {
     expect(checkLivePayment(claim('2'), { ...expectAcc, source: 'GOTHER' }, live(['2.0000000'])).ok).toBe(
       false,
     );
+  });
+});
+
+// Review 2026-12-19 R1/B1: /verify's own claim box and its saved-run checker.
+const A = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+const B = 'GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
+const S = 'GSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS';
+const op = (id: string, to: string, amount: string, asset = 'XLM', type = 'payment') => ({
+  id,
+  type,
+  from: S,
+  to,
+  asset,
+  amount,
+  amountStroops: BigInt(amount.replace('.', '')),
+});
+const liveTx = (ops: NonNullable<LiveTx['ops']>, extra: Partial<LiveTx> = {}): LiveTx => ({
+  found: true,
+  successful: true,
+  ledger: 1,
+  source: S,
+  memoType: 'text',
+  memo: 'sp:x',
+  ops,
+  ...extra,
+});
+
+describe('checkClaim (/verify claim box)', () => {
+  it('holds when one operation pays the amount to the destination', () => {
+    expect(checkClaim(liveTx([op('1', B, '1.0000000')]), { amount: '1', to: B })).toEqual([]);
+  });
+  it('does not mix amount and destination from different operations', () => {
+    const t = liveTx([op('1', A, '1.0000000'), op('2', B, '2.0000000')]);
+    expect(checkClaim(t, { amount: '1', to: B })).not.toEqual([]);
+    expect(checkClaim(t, { amount: '2', to: B })).toEqual([]);
+  });
+  it('a one-stroop difference fails', () => {
+    expect(checkClaim(liveTx([op('1', B, '1.0000000')]), { amount: '0.9999999', to: B })).not.toEqual([]);
+  });
+  it('a non-XLM asset never matches', () => {
+    expect(checkClaim(liveTx([op('1', B, '1.0000000', 'USDC:GISSUER')]), { amount: '1', to: B })).not.toEqual(
+      [],
+    );
+  });
+  it('a failed transaction never matches', () => {
+    expect(
+      checkClaim(liveTx([op('1', B, '1.0000000')], { successful: false }), { amount: '1', to: B }),
+    ).not.toEqual([]);
+  });
+  it('two identical matching operations are ambiguous', () => {
+    expect(
+      checkClaim(liveTx([op('1', B, '1.0000000'), op('2', B, '1.0000000')]), { amount: '1', to: B }),
+    ).not.toEqual([]);
+  });
+  it('an invalid amount is reported, not matched', () => {
+    expect(checkClaim(liveTx([op('1', B, '1.0000000')]), { amount: '1.00000001' })).not.toEqual([]);
+  });
+});
+
+describe('checkRunPayment (/verify saved-run checker)', () => {
+  const want = { source: S, destination: B, amountStroops: 10_000_000n };
+  it('passes the exact declared payment', () => {
+    expect(checkRunPayment(liveTx([op('1', B, '1.0000000')]), want).ok).toBe(true);
+  });
+  it('fails a wrong source, failed tx, non-XLM or wrong amount', () => {
+    expect(checkRunPayment(liveTx([op('1', B, '1.0000000')], { source: A }), want).ok).toBe(false);
+    expect(checkRunPayment(liveTx([op('1', B, '1.0000000')], { successful: false }), want).ok).toBe(false);
+    expect(checkRunPayment(liveTx([op('1', B, '1.0000000', 'USDC:GISSUER')]), want).ok).toBe(false);
+    expect(checkRunPayment(liveTx([op('1', B, '1.0000001')]), want).ok).toBe(false);
+  });
+  it('recovery payouts need exactly one operation and an sp: memo', () => {
+    const r = { ...want, onlyOperation: true, memoPrefix: 'sp:' };
+    expect(checkRunPayment(liveTx([op('1', B, '1.0000000')]), r).ok).toBe(true);
+    expect(checkRunPayment(liveTx([op('1', B, '1.0000000'), op('2', A, '1.0000000')]), r).ok).toBe(false);
+    expect(checkRunPayment(liveTx([op('1', B, '1.0000000')], { memo: 'other' }), r).ok).toBe(false);
+  });
+  it('unreadable or missing transactions are never a pass', () => {
+    expect(checkRunPayment({ found: false, unavailable: 'down' }, want).ok).toBeNull();
+    expect(checkRunPayment({ found: false }, want).ok).toBeNull();
   });
 });

@@ -12,7 +12,15 @@ export interface LiveTx {
   memoType?: string;
   memo?: string;
   source?: string;
-  ops?: { id: string; type: string; to?: string; asset: string; amount?: string; amountStroops?: bigint }[];
+  ops?: {
+    id: string;
+    type: string;
+    from?: string;
+    to?: string;
+    asset: string;
+    amount?: string;
+    amountStroops?: bigint;
+  }[];
 }
 
 export interface DeclaredPayment {
@@ -57,4 +65,67 @@ export function checkLivePayment(
     return { ok: false, detail: `${hits.length} payments of ${claim.amount} XLM: ambiguous` };
   const memoText = t.memoType === 'text' ? ` "${t.memo}"` : '';
   return { ok: true, detail: `${hits[0]?.amount} XLM, memo ${t.memoType}${memoText}, ledger ${t.ledger}` };
+}
+
+/**
+ * What a visitor states about a transaction on /verify. A claim holds only if the transaction succeeded and exactly
+ * one native XLM payment operation pays the claimed amount to the claimed destination (both on the same operation).
+ * Returns the reasons it does not hold; empty means it holds.
+ */
+export function checkClaim(t: LiveTx, claim: { amount?: string; to?: string }): string[] {
+  if (!t.found || !t.ops) return [];
+  const amount = claim.amount?.trim() ?? '';
+  const to = claim.to?.trim() ?? '';
+  if (!amount && !to) return [];
+  const bad: string[] = [];
+  if (t.successful !== true) bad.push('the transaction failed on the ledger, so it paid nothing');
+  let want: bigint | null = null;
+  if (amount) {
+    want = exact(amount);
+    if (want === null) bad.push('claimed amount is not a valid 7-decimal XLM amount');
+  }
+  if (amount && want === null) return bad;
+  const xlm = t.ops.filter((o) => o.type === 'payment' && o.asset === 'XLM');
+  const hits = xlm.filter((o) => (want === null || o.amountStroops === want) && (!to || o.to === to));
+  const what = [amount && `exactly ${amount} XLM`, to && 'to the claimed destination']
+    .filter(Boolean)
+    .join(' ');
+  if (xlm.length === 0) bad.push('no native XLM payment operation in this transaction');
+  else if (hits.length === 0) bad.push(`no single XLM payment operation pays ${what}`);
+  else if (hits.length > 1) bad.push(`${hits.length} operations pay ${what}: ambiguous`);
+  return bad;
+}
+
+export interface RunPaymentExpectation {
+  source: string;
+  destination: string;
+  amountStroops: bigint;
+  /** The payment must be the transaction's only operation (recovery payouts are built that way). */
+  onlyOperation?: boolean;
+  memoPrefix?: string;
+}
+
+/** A payment a saved run declares, against a fresh read: success, source, native XLM, exact amount, exactly one. */
+export function checkRunPayment(t: LiveTx, e: RunPaymentExpectation): PaymentCheck {
+  if (t.unavailable) return { ok: null, detail: t.unavailable };
+  if (!t.found) return { ok: null, detail: 'not found (testnet reset?)' };
+  const where = `ledger ${t.ledger}`;
+  if (t.successful !== true) return { ok: false, detail: `${where}: transaction failed` };
+  if (t.source !== e.source) return { ok: false, detail: `${where}: different source account` };
+  if (e.memoPrefix !== undefined && !(t.memo ?? '').startsWith(e.memoPrefix))
+    return { ok: false, detail: `${where}: memo does not start with ${e.memoPrefix}` };
+  const ops = t.ops ?? [];
+  if (e.onlyOperation && ops.length !== 1)
+    return { ok: false, detail: `${where}: ${ops.length} operations, expected exactly 1` };
+  const hits = ops.filter(
+    (o) =>
+      o.type === 'payment' &&
+      o.asset === 'XLM' &&
+      o.to === e.destination &&
+      (o.from === undefined || o.from === e.source) &&
+      o.amountStroops === e.amountStroops,
+  );
+  if (hits.length === 0) return { ok: false, detail: `${where}: declared amount NOT found` };
+  if (hits.length > 1) return { ok: false, detail: `${where}: ${hits.length} matching payments, ambiguous` };
+  return { ok: true, detail: `${where}, ${hits[0]?.amount} XLM to the expected account as declared` };
 }

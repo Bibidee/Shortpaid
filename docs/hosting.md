@@ -1,6 +1,12 @@
 # Hosting
 
-**Status: deployed to Vercel (Hobby, free) on 2026-12-19 with the owner's explicit authorization:** https://shortpaid-proof.vercel.app (production deployment `dpl_3LETYzisLpikgWsLSyTCdP7fGhjm`, built from commit `cec4878abd` of this repository by Vercel running `pnpm build`). Vercel project `shortpaid-proof`. Cloudflare was not used. No paid plan, custom domain, secret or environment variable is configured. Vercel Hobby is personal/non-commercial: confirm it is acceptable for a prize-bearing event.
+**Status (2026-12-19):** Vercel Hobby (free), deployed with the owner's authorization: https://shortpaid-proof.vercel.app.
+Production is deployment `dpl_3jHTmYQ8VP5UTPQtXW5NEccwCd9o` from commit `4caf5a5`. Later commits exist only as preview
+deployments, created automatically on push. Promoting one to production needs the owner's approval. No paid plan,
+custom domain, secret or environment variable is configured. Vercel Hobby is for personal, non-commercial use; whether
+a prize-bearing hackathon entry fits that was **not confirmed** (the terms page could not be read from this session).
+If the owner prefers to avoid the question, Cloudflare's Workers static assets are free (static asset requests are
+"free and unlimited" on the free plan, per developers.cloudflare.com/workers/static-assets/billing-and-limitations).
 
 The public site is purely static: `pnpm build` writes `apps/web/dist/` (including the exported, redacted evidence under
 `dist/evidence/`). Any static host works; no Worker, no D1 and no secrets are required.
@@ -11,7 +17,7 @@ When the owner authorizes it:
 
 ```bash
 pnpm build
-cd apps/web && pnpm exec wrangler deploy   # requires the owner's own Cloudflare login
+cd apps/web && npx wrangler@4 deploy   # wrangler is not a repo dependency; requires the owner's own Cloudflare login
 ```
 
 Vercel Hobby is for personal/non-commercial use only; confirm eligibility for a prize-bearing event before using it.
