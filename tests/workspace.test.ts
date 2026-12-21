@@ -1,6 +1,7 @@
 // Operator workspace (takeover §18): served only by the private loopback API; the page carries no data.
+import { Script } from 'node:vm';
 import { afterEach, describe, expect, it } from 'vitest';
-import { startOperatorServer, type OperatorServer } from '@shortpaid/runner';
+import { WORKSPACE_ASSETS, startOperatorServer, type OperatorServer } from '@shortpaid/runner';
 import { World } from './helpers/world.ts';
 
 const tok = 'o'.repeat(32);
@@ -13,6 +14,10 @@ afterEach(async () => {
 });
 
 describe('operator workspace', () => {
+  it('the served script parses (a syntax error would make the sign-in form submit the token as a URL)', () => {
+    expect(() => new Script(WORKSPACE_ASSETS['/workspace.js']!.body)).not.toThrow();
+  });
+
   it('serves a data-free page with a strict CSP; data routes still need the token', async () => {
     w = await World.create();
     const s = await w.createIntent('2.0000000');

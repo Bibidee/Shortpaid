@@ -71,6 +71,46 @@ describe('operator API (R11)', () => {
     expect(text).not.toMatch(/stack|node_modules|\/home\/|S[A-Z2-7]{55}/);
   });
 
+  it('opens cases of independent providers (scoped ids with ":") and closes a review only with a note', async () => {
+    w = await World.create();
+    const id = await missed(w);
+    await w.recon.propose(id);
+    await w.recon.approve(id, 'operator');
+    w.newReconciler((p) => {
+      if (p === 'afterProviderClaim') throw new Error('crash');
+    });
+    await w.recon.execute(id).catch(() => undefined);
+    w.newReconciler();
+    await w.advance(16 * 60_000);
+    expect((await w.recon.execute(id)).status).toBe('REVIEW');
+    // a scoped id as an imported provider would produce it
+    w.store.upsertIntentSnapshot({
+      providerScope: 'import:acme-pay',
+      intent: { ...w.store.getIntent(id)!, id: 'import:acme-pay:r1', externalId: 'r1' },
+      providerState: 'pending_sender',
+      providerVersion: 1,
+      claimKey: null,
+    });
+    srv = await startOperatorServer(w.recon, { token: tok });
+    const scoped = await call(srv.url, `/api/cases/${encodeURIComponent('import:acme-pay:r1')}`);
+    expect(scoped.status).toBe(200);
+    expect((await scoped.json()).intent.id).toBe('import:acme-pay:r1');
+    const close = (body: string) =>
+      call(srv!.url, `/api/cases/${id}/close-review`, {
+        method: 'POST',
+        body,
+        headers: { 'content-type': 'application/json' },
+      });
+    expect((await close('{}')).status).toBe(400);
+    expect((await close('not json')).status).toBe(400);
+    const ok = await close(JSON.stringify({ note: 'refunded by the provider' }));
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ ok: true, providerClaimRetained: true });
+    expect(w.store.getRecovery(id)?.state).toBe('REVOKED');
+    expect((await close(JSON.stringify({ note: 'again' }))).status).toBe(409);
+    expect(w.payoutsOnLedger()).toBe(0);
+  });
+
   it('approves through the API exactly once and exposes no secrets or envelope', async () => {
     w = await World.create();
     const id = await missed(w);

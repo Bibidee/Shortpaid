@@ -103,6 +103,56 @@ try {
     'keyboard: first Tab lands on the skip link',
     (await kb.evaluate(() => document.activeElement?.className)) === 'skip',
   );
+  // an approval that ended after the provider claim, before anything was signed: the case is in REVIEW
+  const s2 = await w.createIntent('3.0000000');
+  await w.drop(s2);
+  w.customerPays(s2);
+  await w.runPastGrace();
+  await w.recon.scan();
+  await w.recon.propose(s2.intent.id);
+  await w.recon.approve(s2.intent.id, 'operator');
+  const crashing = w.newReconciler((p) => {
+    if (p === 'afterProviderClaim') throw new Error('crash');
+  });
+  await crashing.execute(s2.intent.id).catch(() => undefined);
+  const live = w.newReconciler();
+  await w.advance(16 * 60_000);
+  await live.execute(s2.intent.id);
+  await srv.close();
+  const srvB = await startOperatorServer(live, { token: TOKEN });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(srvB.url + '/');
+  await page.fill('#token', TOKEN);
+  await page.click('button[type=submit]');
+  await page.waitForSelector(`button[aria-label="Open case ${s2.intent.id}"]`);
+  rec(
+    'health shows dead letters and where the ledger history starts',
+    /Ledger history starts at[\s\S]*account creation/.test(await page.locator('#health').innerText()),
+  );
+  await page.click(`button[aria-label="Open case ${s2.intent.id}"]`);
+  await page.waitForSelector('button:has-text("Renew the approval")');
+  const renew = page.locator('button:has-text("Renew the approval")');
+  const close = page.locator('button:has-text("Close as no payout")');
+  rec(
+    'expired approval: renew and close are offered, both disabled until confirmed',
+    (await renew.isDisabled()) && (await close.isDisabled()),
+  );
+  const axe2 = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  rec(
+    'axe wcag2a/aa on a REVIEW case with renew and close controls',
+    axe2.violations.length === 0,
+    axe2.violations.map((v) => v.id).join(', ') || '0 violations',
+  );
+  await page.fill('#close-note', 'checking');
+  rec('close stays disabled with a note but without the typed id', await close.isDisabled());
+  await page.fill('#confirm-renew', s2.intent.id);
+  await renew.click();
+  await page.waitForSelector('#status:has-text("renew")');
+  rec(
+    'renewal accepted after its re-checks',
+    /"renewed":true/.test(await page.locator('#status').innerText()),
+  );
+  await srvB.close();
   rec(
     'no script or console errors (expected 401/404 answers excluded)',
     errors.length === 0,
@@ -110,7 +160,7 @@ try {
   );
 } finally {
   await browser.close();
-  await srv.close();
+  await srv.close().catch(() => undefined);
 }
 
 // a review-mode runner on the same data never offers approval

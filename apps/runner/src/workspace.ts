@@ -79,8 +79,10 @@ let token = '';
 let mode = 'observe';
 const $ = (id) => document.getElementById(id);
 const status = (t, bad) => { const s = $('status'); s.textContent = t; s.className = bad ? 'bad' : ''; };
-async function api(path, method) {
-  const r = await fetch(path, { method: method || 'GET', headers: { authorization: 'Bearer ' + token } });
+async function api(path, method, payload) {
+  const headers = { authorization: 'Bearer ' + token };
+  if (payload !== undefined) headers['content-type'] = 'application/json';
+  const r = await fetch(path, { method: method || 'GET', headers, body: payload === undefined ? undefined : JSON.stringify(payload) });
   const body = await r.json().catch(() => null);
   if (r.status === 401) throw new Error('The token was not accepted.');
   return { status: r.status, body };
@@ -99,7 +101,10 @@ async function loadHealth() {
     ['Provider last refreshed', h.provider.lastRefresh], ['Ledger coverage', c ? (c.complete ? 'complete to ledger ' + c.latestLedger : 'INCOMPLETE') : 'never scanned'],
     ['Policy', h.policy.name + (h.policy.supportsRecovery ? '' : ' — cannot support recovery: ' + h.policy.refusal)],
     ['Outcomes not settled', h.outcomes.unresolved], ['In review', h.outcomes.review], ['Awaiting provider acknowledgement', h.outcomes.pendingProviderAcknowledgement],
-    ['Approved, not started', h.outcomes.authorizedNotStarted], ['Revision', h.revision],
+    ['Approved, not started', h.outcomes.authorizedNotStarted],
+    ['Acknowledgements dead-lettered', h.outcomes.acknowledgementDeadLetter],
+    ['Ledger history starts at', !h.ledger.historyOrigin ? 'not probed yet' : h.ledger.historyOrigin.kind === 'creation' ? 'account creation (complete)' : 'a retention boundary, ' + h.ledger.historyOrigin.at + ' (older payments cannot be matched)'],
+    ['Revision', h.revision],
   ]);
 }
 async function loadCases() {
@@ -133,6 +138,8 @@ async function openCase(id) {
     const b = el('button', 'Record a proposal'); b.type = 'button'; b.addEventListener('click', () => act(id, 'propose')); a.append(b);
   }
   const rs = r.resolution.recoveryState;
+  const cv = (await api('/api/cases/' + encodeURIComponent(id))).body || {};
+  const rec = cv.recovery || null;
   if (mode === 'resolve' && (rs === 'PROPOSED' || rs === 'AUTHORIZED' || rs === 'SUBMISSION_PENDING' || rs === 'UNKNOWN_OUTCOME' || rs === 'RECONCILE')) {
     const l = el('label', 'To approve, type the intent id exactly'); l.htmlFor = 'confirm';
     const i = el('input'); i.id = 'confirm'; i.autocomplete = 'off';
@@ -141,15 +148,40 @@ async function openCase(id) {
     b.addEventListener('click', () => act(id, 'approve'));
     const res = el('button', 'Resume an approved recovery', 'secondary'); res.type = 'button'; res.addEventListener('click', () => act(id, 'resume'));
     a.append(l, i, b, res);
+  } else if (mode === 'resolve' && rs === 'REVIEW' && rec && !rec.signedEnvelopeHash && String(rec.lastError || '').startsWith('APPROVAL_EXPIRED')) {
+    a.append(el('p', 'The approval ended after the provider claim and before anything was signed. Renewing re-checks the ledger, the payout history and the provider first; the approved payout does not change.', 'note'));
+    const l = el('label', 'To renew, type the intent id exactly'); l.htmlFor = 'confirm-renew';
+    const i = el('input'); i.id = 'confirm-renew'; i.autocomplete = 'off';
+    const b = el('button', 'Renew the approval'); b.type = 'button'; b.disabled = true;
+    i.addEventListener('input', () => { b.disabled = i.value !== id; });
+    b.addEventListener('click', () => act(id, 'renew'));
+    a.append(l, i, b);
   } else if (mode !== 'resolve') a.append(el('p', 'This runner is in ' + mode + ' mode: it cannot approve or send anything.', 'note'));
-  else if (rs) a.append(el('p', 'Recovery state ' + rs + ': no action is available here.', 'note'));
+  else if (rs === 'FINAL_CONFIRMED' && rec && !rec.providerCompletedAt) {
+    a.append(el('p', 'The payout is confirmed on the ledger; the provider has not acknowledged it yet.', 'note'));
+    const b = el('button', 'Ask the provider to acknowledge again', 'secondary'); b.type = 'button';
+    b.addEventListener('click', () => act(id, 'acknowledge')); a.append(b);
+  } else if (rs && rs !== 'REVIEW') a.append(el('p', 'Recovery state ' + rs + ': no action is available here.', 'note'));
+  if (rs === 'REVIEW' && mode !== 'observe') {
+    const h = el('h3', 'Close as no payout');
+    const p = el('p', 'Only when nothing was paid for this case. Refused while a stored envelope could still apply or is on the ledger. A provider claim stays with the provider.', 'note');
+    const nl = el('label', 'Why (recorded in the audit log)'); nl.htmlFor = 'close-note';
+    const n = el('input'); n.id = 'close-note'; n.autocomplete = 'off';
+    const cl = el('label', 'Type the intent id exactly'); cl.htmlFor = 'confirm-close';
+    const c = el('input'); c.id = 'confirm-close'; c.autocomplete = 'off';
+    const b = el('button', 'Close as no payout', 'secondary'); b.type = 'button'; b.disabled = true;
+    const upd = () => { b.disabled = c.value !== id || n.value.trim().length < 3; };
+    n.addEventListener('input', upd); c.addEventListener('input', upd);
+    b.addEventListener('click', () => act(id, 'close-review', { note: n.value }));
+    a.append(h, p, nl, n, cl, c, b);
+  }
   const rc = await api('/api/cases/' + encodeURIComponent(id) + '/receipt');
   $('receipt').textContent = rc.status === 200 ? JSON.stringify(rc.body, null, 2) : 'No recovery for this case.';
   $('detail-h').focus();
 }
-async function act(id, what) {
+async function act(id, what, body) {
   status('Working…');
-  const r = await api('/api/cases/' + encodeURIComponent(id) + '/' + what, 'POST');
+  const r = await api('/api/cases/' + encodeURIComponent(id) + '/' + what, 'POST', body);
   status(what + ': ' + JSON.stringify(r.body), r.status >= 400);
   await refresh(); await openCase(id);
 }

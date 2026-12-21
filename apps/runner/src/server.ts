@@ -16,7 +16,17 @@ export interface OperatorServer {
   close(): Promise<void>;
 }
 
-const ID = /^[\w-]{1,64}$/;
+/** intent ids: the fixture's ext-…, and scoped ids of independent providers (import:<name>:<id>, sep24:<uuid>) */
+const ID = /^[\w.:-]{1,160}$/;
+/** the id segment of a case path, decoded (clients encode ':' as %3A); null if it is not a valid id */
+const caseId = (seg: string): string | null => {
+  try {
+    const id = decodeURIComponent(seg);
+    return ID.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+};
 
 export function safeEqual(a: string, b: string): boolean {
   const x = Buffer.from(a);
@@ -64,12 +74,15 @@ export async function startOperatorServer(
     res.end(JSON.stringify(body, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)));
   };
   let selfOrigin = '';
-  const readBody = async (req: IncomingMessage): Promise<void> => {
+  const readBody = async (req: IncomingMessage): Promise<string> => {
+    const parts: Buffer[] = [];
     let n = 0;
     for await (const c of req) {
       n += (c as Buffer).length;
       if (n > 4096) throw Object.assign(new Error('too large'), { code: 'BODY_TOO_LARGE' });
+      parts.push(c as Buffer);
     }
+    return Buffer.concat(parts).toString('utf8');
   };
 
   const server: Server = createServer((req, res) => {
@@ -108,7 +121,7 @@ export async function startOperatorServer(
         const h = req.headers.authorization ?? '';
         const token = h.startsWith('Bearer ') ? h.slice(7) : '';
         if (!safeEqual(token, opts.token)) return send(res, 401, { code: 'UNAUTHORIZED' });
-        await readBody(req);
+        const body = await readBody(req);
         const url = new URL(req.url ?? '/', 'http://localhost');
         const path = url.pathname;
         const actor = 'operator';
@@ -144,14 +157,17 @@ export async function startOperatorServer(
             })),
           });
         }
-        let m = /^\/api\/cases\/([\w-]{1,64})$/.exec(path);
+        let m = /^\/api\/cases\/([^/]{1,480})$/.exec(path);
         if (req.method === 'GET' && m) {
-          const v = caseView(r, m[1] as string);
+          const cid = caseId(m[1] as string);
+          if (!cid) return send(res, 404, { code: 'NOT_FOUND' });
+          const v = caseView(r, cid);
           return v ? send(res, 200, v) : send(res, 404, { code: 'NOT_FOUND' });
         }
-        m = /^\/api\/cases\/([\w-]{1,64})\/(report|shared-report|receipt)$/.exec(path);
+        m = /^\/api\/cases\/([^/]{1,480})\/(report|shared-report|receipt)$/.exec(path);
         if (req.method === 'GET' && m) {
-          const id = m[1] as string;
+          const id = caseId(m[1] as string);
+          if (!id) return send(res, 404, { code: 'NOT_FOUND' });
           if (m[2] === 'receipt') {
             const rc = r.receipt(id);
             return rc ? send(res, 200, rc) : send(res, 404, { code: 'NO_RECOVERY' });
@@ -161,10 +177,24 @@ export async function startOperatorServer(
           // the shared view only: the salts that open its commitments are not sent anywhere
           return send(res, 200, m[2] === 'report' ? rep : shareReport(rep).shared);
         }
-        m = /^\/api\/cases\/([\w-]{1,64})\/(propose|approve|renew|acknowledge|resume)$/.exec(path);
-        if (req.method === 'POST' && m && ID.test(m[1] as string)) {
-          const id = m[1] as string;
+        m = /^\/api\/cases\/([^/]{1,480})\/(propose|approve|renew|acknowledge|resume|close-review)$/.exec(
+          path,
+        );
+        const pid = m ? caseId(m[1] as string) : null;
+        if (req.method === 'POST' && m && pid) {
+          const id = pid;
           if (!r.store.getIntent(id)) return send(res, 404, { code: 'NOT_FOUND' });
+          if (m[2] === 'close-review') {
+            let note = '';
+            try {
+              note = String((JSON.parse(body || '{}') as { note?: unknown }).note ?? '').trim();
+            } catch {
+              return send(res, 400, { code: 'BAD_JSON' });
+            }
+            if (note.length < 3) return send(res, 400, { code: 'NOTE_REQUIRED' });
+            const out = await r.resolveReview(id, actor, note.slice(0, 500));
+            return send(res, out.ok ? 200 : 409, out);
+          }
           if (m[2] === 'propose') {
             try {
               const out = await r.propose(id);
