@@ -52,6 +52,8 @@ export interface RecoveryRow {
   fence: number;
   providerClaimedAt: string | null;
   providerCompletedAt: string | null;
+  /** the provider's signed acknowledgement (JSON), when it gave a valid one */
+  providerAckAttestation: string | null;
   attempts: number;
   lastError: string | null;
   createdAt: string;
@@ -614,6 +616,7 @@ export class Store {
       fence: num(r.fence),
       providerClaimedAt: strOrNull(r.provider_claimed_at),
       providerCompletedAt: strOrNull(r.provider_completed_at),
+      providerAckAttestation: strOrNull(r.provider_ack_attestation),
       attempts: num(r.attempts),
       lastError: strOrNull(r.last_error),
       createdAt: str(r.created_at),
@@ -777,11 +780,12 @@ export class Store {
    * only on FINAL_CONFIRMED, so it cannot be used to move money or change any other field. Returns true if this
    * call recorded it, false if it was already recorded (or the recovery is not confirmed).
    */
-  recordProviderAcknowledgement(intentId: string): boolean {
+  recordProviderAcknowledgement(intentId: string, attestationJson: string | null = null): boolean {
     const r = this.db.run(
-      `UPDATE recoveries SET provider_completed_at=?, last_error=NULL, updated_at=?
+      `UPDATE recoveries SET provider_completed_at=?, provider_ack_attestation=?, last_error=NULL, updated_at=?
        WHERE intent_id=? AND state='FINAL_CONFIRMED' AND provider_completed_at IS NULL`,
       this.now(),
+      attestationJson,
       this.now(),
       intentId,
     );

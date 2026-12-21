@@ -1,0 +1,14 @@
+{
+  "name": "@shortpaid/receipts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Canonical Shortpaid exception reports, resolution receipts and signed statements (no signing authority over funds)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@shortpaid/core": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}

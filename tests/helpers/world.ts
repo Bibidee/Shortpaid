@@ -27,6 +27,8 @@ export class World {
   customer = generateWallet();
   payout = generateWallet();
   recipient = generateWallet();
+  /** signs receipts only; never funded (key separation from the payout account) */
+  issuer = generateWallet();
   dbPath = tmpPath('runner.sqlite');
   config!: RunnerConfig;
   store!: Store;
@@ -65,6 +67,8 @@ export class World {
       graceMs: opts.graceMs ?? 30_000,
       payoutCapStroops: opts.payoutCap ?? 100_000_000n,
       validWindowSeconds: opts.validWindowSeconds ?? 600,
+      providerSigningKey: w.provider.signingKey,
+      issuerSecret: w.issuer.secret,
     };
     w.recon = w.newReconciler();
     return w;

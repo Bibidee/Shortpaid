@@ -10,6 +10,8 @@
     "@shortpaid/core": "workspace:*",
     "@shortpaid/stellar": "workspace:*",
     "zod": "^4.0.0",
-    "@shortpaid/store": "workspace:*"
+    "@shortpaid/store": "workspace:*",
+    "@shortpaid/receipts": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0"
   }
 }

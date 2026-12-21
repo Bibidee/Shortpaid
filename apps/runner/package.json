@@ -8,6 +8,7 @@
     "@shortpaid/store": "workspace:*",
     "@shortpaid/stellar": "workspace:*",
     "@shortpaid/provider": "workspace:*",
+    "@shortpaid/receipts": "workspace:*",
     "zod": "^4.0.0"
   },
   "exports": {

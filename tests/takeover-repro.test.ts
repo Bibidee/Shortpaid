@@ -80,6 +80,7 @@ describe('H3 provider listing completeness', () => {
     // the provider's listing endpoint now truncates and omits s
     const truncated: ProviderPort = {
       scope: real.scope,
+      capabilities: real.capabilities,
       listIntents: async () => (await real.listIntents()).filter((x) => x.intent.id === healthy.intent.id),
       getIntent: async (id) => {
         if (!getIntentWorks) throw new Error('record endpoint unavailable');
@@ -249,6 +250,7 @@ describe('H5 duplicate protection that survives losing the database', () => {
     };
     const amnesiac: ProviderPort = {
       scope: real.scope,
+      capabilities: real.capabilities,
       listIntents: async () => Promise.all((await real.listIntents()).map((x) => pending(x.intent.id))),
       getIntent: pending,
       claimRecovery: async (id) => ({ ok: true, idempotent: false, snapshot: await pending(id) }),

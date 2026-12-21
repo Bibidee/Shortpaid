@@ -182,9 +182,18 @@ CREATE TRIGGER ledger_coverage_no_delete BEFORE DELETE ON ledger_coverage BEGIN 
 ALTER TABLE intents ADD COLUMN provider_observed_at TEXT;
 `;
 
+/** Migration 3: the provider's signed completion acknowledgement, kept verbatim for resolution receipts. */
+const MIGRATION_3 = `
+ALTER TABLE recoveries ADD COLUMN provider_ack_attestation TEXT;
+CREATE TRIGGER recoveries_ack_immutable BEFORE UPDATE OF provider_ack_attestation ON recoveries
+WHEN OLD.provider_ack_attestation IS NOT NULL AND NEW.provider_ack_attestation IS NOT OLD.provider_ack_attestation
+BEGIN SELECT RAISE(ABORT, 'immutable recovery field'); END;
+`;
+
 export const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
   { version: 1, sql: MIGRATION_1 },
   { version: 2, sql: MIGRATION_2 },
+  { version: 3, sql: MIGRATION_3 },
 ];
 
 export function migrate(db: Db, now: () => string = () => new Date().toISOString()): number[] {

@@ -33,6 +33,20 @@ import {
   type Store,
   type StoredIntent,
 } from '@shortpaid/store';
+import {
+  DOMAINS,
+  RECEIPT_SCHEMA,
+  REPORT_SCHEMA,
+  buildExceptionReport,
+  finalizeReceipt,
+  signReceipt,
+  verifyAttestation,
+  type Attestation,
+  type Disposition,
+  type ExceptionReport,
+  type ProviderAcknowledgementStatement,
+  type SignedReceipt,
+} from '@shortpaid/receipts';
 import { fixturePolicy, type RunnerConfig } from './config.ts';
 
 export type CrashPoint =
@@ -158,6 +172,7 @@ export class Reconciler {
       }
       if (omitted.length > 0)
         this.store.audit('system', 'PROVIDER_LISTING_INCOMPLETE', null, { omitted: omitted.length });
+      this.store.setCheckpoint(`provider-refresh:${this.provider.scope}`, startedAt);
       return startedAt;
     } catch (e) {
       this.store.audit('system', 'PROVIDER_UNAVAILABLE', null, { error: (e as Error).message });
@@ -947,9 +962,237 @@ export class Reconciler {
       return { status: 'CONFIRMED', txHash, providerCompleted: false };
     }
     this.store.upsertIntentSnapshot(res.snapshot);
-    if (this.store.recordProviderAcknowledgement(rec.intentId))
-      this.store.audit('system', 'PROVIDER_COMPLETED', rec.intentId, { txHash });
+    const ack = this.checkAcknowledgement(rec, txHash, res.acknowledgement);
+    if (
+      this.store.recordProviderAcknowledgement(
+        rec.intentId,
+        ack.valid ? JSON.stringify(ack.attestation) : null,
+      )
+    )
+      this.store.audit('system', 'PROVIDER_COMPLETED', rec.intentId, {
+        txHash,
+        signedAcknowledgement: ack.valid ? ack.attestation.signer : ack.reason,
+      });
     return { status: 'CONFIRMED', txHash, providerCompleted: true };
+  }
+
+  /**
+   * Accept a provider's signed acknowledgement only if the signature is valid for the acknowledgement domain, the
+   * signer is the provider key this runner was configured with (when one is pinned) and the statement is about exactly
+   * this intent, claim and payout. A signature proves who made the statement, not that it is true; the chain facts in a
+   * receipt are verified separately.
+   */
+  private checkAcknowledgement(
+    rec: RecoveryRow,
+    txHash: string,
+    a: Attestation<ProviderAcknowledgementStatement> | undefined,
+  ):
+    | { valid: true; attestation: Attestation<ProviderAcknowledgementStatement> }
+    | { valid: false; reason: string } {
+    if (!a) return { valid: false, reason: 'UNSIGNED' };
+    if (!verifyAttestation(a, DOMAINS.providerAcknowledgement))
+      return { valid: false, reason: 'SIGNATURE_INVALID' };
+    const pinned = this.config.providerSigningKey;
+    if (pinned && a.signer !== pinned) return { valid: false, reason: 'UNEXPECTED_SIGNER' };
+    const st = a.statement;
+    if (
+      st.intentId !== rec.intentId ||
+      st.claimKey !== rec.idempotencyKey ||
+      st.payoutTxHash !== txHash ||
+      st.state !== 'completed' ||
+      st.providerScope !== this.provider.scope
+    )
+      return { valid: false, reason: 'STATEMENT_MISMATCH' };
+    return { valid: true, attestation: a };
+  }
+
+  // -------------------------------------------------------------- reports and receipts
+
+  /**
+   * The canonical exception report for one intent, from what this runner has stored: the provider record, the
+   * candidate ledger operations, the last coverage record, the stored finding and the detection policy. It reads the
+   * store only; run `scan` first for current evidence. Null if the intent was never observed.
+   */
+  report(intentId: string, generatedAt: string = this.store.now()): ExceptionReport | null {
+    const { store, config } = this;
+    const intent = store.getIntent(intentId);
+    if (!intent) return null;
+    const m = store.getMatch(intentId);
+    const lastRefresh = store.getCheckpoint(`provider-refresh:${this.provider.scope}`);
+    const coverage = store.latestCoverage(checkpointName(config.receivingAccount));
+    const candidates = (m?.operationIds ?? [])
+      .map((id) => store.getOperation(config.network, id))
+      .filter((o): o is NonNullable<typeof o> => o !== undefined);
+    return buildExceptionReport({
+      providerScope: intent.providerScope,
+      network: config.network,
+      privateRefs: { intentId: intent.id, externalId: intent.externalId, recipient: intent.recipient },
+      expected: {
+        asset: intent.asset,
+        amountStroops: intent.amountStroops,
+        destination: intent.destination,
+        memo: intent.memo,
+        createdAt: intent.createdAt,
+        expiryAt: intent.expiryAt,
+      },
+      provider: {
+        state: intent.providerState,
+        version: intent.providerVersion,
+        observedAt: intent.providerObservedAt,
+        currentInThisRefresh:
+          lastRefresh !== null &&
+          intent.providerObservedAt !== null &&
+          intent.providerObservedAt >= lastRefresh,
+      },
+      verdict: m
+        ? {
+            classification: m.classification,
+            reason: m.reason as Verdict['reason'],
+            hold: m.hold as Verdict['hold'],
+            proposal: m.proposal,
+            operationIds: m.operationIds,
+            evidenceDigest: m.evidenceDigest,
+            policyVersion: m.policyVersion,
+          }
+        : {
+            classification: 'INCONCLUSIVE',
+            reason: null,
+            hold: null,
+            proposal: false,
+            operationIds: [],
+            evidenceDigest: null,
+            policyVersion: matcherPolicy(this.policy).version,
+          },
+      candidates,
+      coverage,
+      policy: this.policy,
+      capabilities: [...this.provider.capabilities],
+      generatedAt,
+    });
+  }
+
+  /**
+   * The resolution receipt for one recovery: ledger facts (re-checkable by anyone), the provider's signed
+   * acknowledgement if it gave a valid one (origin, not truth), and this runner's own records as issuer assertions.
+   * Signed with the configured issuer key, or unsigned when there is none. Null if no recovery exists.
+   */
+  receipt(intentId: string, issuedAt: string = this.store.now()): SignedReceipt | null {
+    const rec = this.store.getRecovery(intentId);
+    if (!rec) return null;
+    const payload = rec.immutablePayload ? (JSON.parse(rec.immutablePayload) as PayoutPayload) : null;
+    const proposal = JSON.parse(rec.proposalPayload) as {
+      incoming?: { txHash: string } | null;
+      policyDigest?: string;
+      policyVersion?: string;
+    };
+    const inboundTx =
+      payload?.incomingTxHash ??
+      proposal.incoming?.txHash ??
+      this.store.getOperation(rec.network, rec.operationId)?.txHash ??
+      null;
+    const intent = this.store.getIntent(intentId) as StoredIntent;
+    const report = this.report(intentId, issuedAt);
+    const uncertainty: string[] = [];
+    let disposition: Disposition;
+    switch (rec.state) {
+      case 'FINAL_CONFIRMED':
+        disposition = rec.providerCompletedAt ? 'RESOLVED' : 'CHAIN_CONFIRMED_ACK_PENDING';
+        if (!rec.providerCompletedAt) uncertainty.push('the provider has not acknowledged the payout yet');
+        break;
+      case 'SUBMISSION_PENDING':
+      case 'UNKNOWN_OUTCOME':
+      case 'RECONCILE':
+        disposition = 'OUTCOME_UNRESOLVED';
+        uncertainty.push(
+          'a signed payout exists and its outcome is not established; no second payout will be built',
+        );
+        break;
+      case 'REVIEW':
+        disposition = 'REVIEW';
+        uncertainty.push(
+          rec.signedEnvelopeHash
+            ? 'stopped for review after a payout was signed; whether it applied must be read from the ledger'
+            : 'stopped for review before any payout was signed',
+        );
+        break;
+      case 'REVOKED':
+        disposition = 'NOT_EXECUTED';
+        break;
+      default:
+        disposition = 'PENDING';
+    }
+    let ack: Attestation<ProviderAcknowledgementStatement> | null = null;
+    if (rec.providerAckAttestation)
+      ack = JSON.parse(rec.providerAckAttestation) as Attestation<ProviderAcknowledgementStatement>;
+    else if (rec.providerCompletedAt)
+      uncertainty.push('the provider acknowledged without a valid signed statement');
+    if (this.provider.scope === 'fixture')
+      uncertainty.push(
+        'the provider is the controlled fixture: its acknowledgement shows the workflow, not a real provider',
+      );
+    uncertainty.push(
+      'the payout is a testnet XLM transfer standing in for a provider payout; it is not fiat delivery',
+    );
+    const outbound =
+      rec.state === 'FINAL_CONFIRMED' && payload && rec.outboundTxHash
+        ? {
+            txHash: rec.outboundTxHash,
+            from: payload.from,
+            to: payload.to,
+            asset: payload.asset,
+            amountStroops: BigInt(payload.amountStroops),
+            memoText: payload.memoText,
+          }
+        : null;
+    const r = finalizeReceipt({
+      schema: RECEIPT_SCHEMA,
+      scope: {
+        network: this.config.network,
+        providerScope: this.provider.scope,
+        providerKind: this.provider.scope === 'fixture' ? 'controlled-fixture' : 'independent',
+        payoutKind: 'testnet-xlm-proxy',
+      },
+      exceptionReportId: report?.reportId ?? null,
+      obligation: {
+        amountStroops: intent.amountStroops,
+        asset: intent.asset,
+        destination: intent.destination,
+        memo: intent.memo.value,
+      },
+      chainFacts: {
+        inbound: { operationId: rec.operationId, txHash: inboundTx },
+        outbound,
+      },
+      issuerAssertions: {
+        recoveryState: rec.state,
+        idempotencyKey: rec.idempotencyKey,
+        evidenceDigest: payload?.evidenceDigest ?? null,
+        policyDigest: payload?.policyDigest ?? proposal.policyDigest ?? null,
+        policyVersion: proposal.policyVersion ?? null,
+        coverage: payload?.coverage
+          ? {
+              complete: payload.coverage.complete,
+              latestLedger: payload.coverage.latestLedger,
+              observedAt: payload.coverage.observedAt,
+            }
+          : null,
+        approvedBy: rec.approvalActor,
+        approvedAt: rec.approvedAt,
+        approvalNotAfter: payload?.notAfter ?? null,
+      },
+      providerAcknowledgement: ack,
+      disposition,
+      uncertainty,
+      verification:
+        'node scripts/receipt-verify.ts <receipt.json>: checks the ids and signatures offline, then re-reads every ' +
+        'chain fact from Horizon and searches the full payout history for this memo',
+      source: {
+        revision: process.env.SHORTPAID_REVISION ?? 'unrecorded',
+        schemas: [RECEIPT_SCHEMA, REPORT_SCHEMA],
+      },
+      issuedAt,
+    });
+    return signReceipt(r, this.config.issuerSecret ?? null);
   }
 
   /** `resume`: execute every recovery that is not terminal. */

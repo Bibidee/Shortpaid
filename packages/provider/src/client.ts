@@ -1,3 +1,4 @@
+import type { Attestation, ProviderAcknowledgementStatement } from '@shortpaid/receipts';
 import { parseStroops, type IntentRecord } from '@shortpaid/core';
 import type { ProviderIntentSnapshot } from '@shortpaid/store';
 import type { ClaimResult, CompleteResult, ProviderPort } from './port.ts';
@@ -43,6 +44,14 @@ export function toSnapshot(scope: string, r: ProviderRecordJson): ProviderIntent
 /** ProviderPort implementation for the controlled fixture (HTTP, bearer token, loopback). */
 export class FixtureProviderClient implements ProviderPort {
   readonly scope: string;
+  readonly capabilities = [
+    'observe.list',
+    'observe.get',
+    'observe.version',
+    'resolve.claim',
+    'resolve.acknowledge',
+    'resolve.signed-acknowledgement',
+  ] as const;
   private readonly baseUrl: string;
   private readonly token: string;
   private readonly timeoutMs: number;
@@ -82,6 +91,18 @@ export class FixtureProviderClient implements ProviderPort {
     if (status === 404) return null;
     if (status !== 200) throw new Error(`provider get failed: HTTP ${status}`);
     return toSnapshot(this.scope, json as ProviderRecordJson);
+  }
+
+  /** The fixture's declared identity: scope, kind and acknowledgement signing key (to pin in the runner). */
+  async identity(): Promise<{
+    scope: string;
+    kind: string;
+    signingKey: string;
+    acknowledgementDomain: string;
+  }> {
+    const { status, json } = await this.call('GET', '/identity');
+    if (status !== 200) throw new Error(`provider identity failed: HTTP ${status}`);
+    return json as { scope: string; kind: string; signingKey: string; acknowledgementDomain: string };
   }
 
   /** Raw provider record incl. callback attempts and history, for evidence export. */
@@ -132,8 +153,17 @@ export class FixtureProviderClient implements ProviderPort {
         claim_key: claimKey,
         payout_tx_hash: payoutTxHash,
       });
-      const j = json as { record?: ProviderRecordJson; code?: string } | null;
-      if (status === 200 && j?.record) return { ok: true, snapshot: toSnapshot(this.scope, j.record) };
+      const j = json as {
+        record?: ProviderRecordJson;
+        code?: string;
+        acknowledgement?: Attestation<ProviderAcknowledgementStatement>;
+      } | null;
+      if (status === 200 && j?.record)
+        return {
+          ok: true,
+          snapshot: toSnapshot(this.scope, j.record),
+          ...(j.acknowledgement ? { acknowledgement: j.acknowledgement } : {}),
+        };
       return { ok: false, code: j?.code ?? `HTTP_${status}` };
     } catch {
       return { ok: false, code: 'PROVIDER_UNAVAILABLE' };

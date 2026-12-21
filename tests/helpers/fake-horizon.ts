@@ -177,12 +177,34 @@ export class FakeHorizon {
     if (req.method === 'GET' && m) {
       const t = this.applied.get(m[1] as string);
       if (!t) return this.json(res, 404, { status: 404 });
+      const recs = this.records.filter((r) => r.txHash === m![1]);
+      const first = recs[0];
       return this.json(res, 200, {
         hash: m[1],
         ledger: t.ledger,
         successful: t.successful,
         created_at: this.nowIso(),
+        ...(first
+          ? {
+              source_account: first.from,
+              memo_type: first.memoType,
+              ...(first.memoType === 'none' ? {} : { memo: first.memo }),
+              operation_count: recs.length,
+            }
+          : {}),
       });
+    }
+    m = /^\/transactions\/([0-9a-f]{64})\/operations$/.exec(path);
+    if (req.method === 'GET' && m) {
+      if (!this.applied.has(m[1] as string)) return this.json(res, 404, { status: 404 });
+      const recs = this.records.filter((r) => r.txHash === m![1]);
+      return this.json(res, 200, { _embedded: { records: recs.map((r) => this.toHorizon(r)) } });
+    }
+    m = /^\/operations\/(\d+)$/.exec(path);
+    if (req.method === 'GET' && m) {
+      const r = this.records.find((x) => x.id === m![1]);
+      if (!r) return this.json(res, 404, { status: 404 });
+      return this.json(res, 200, this.toHorizon(r));
     }
     if (req.method === 'POST' && path === '/transactions') {
       let body = '';

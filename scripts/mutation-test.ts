@@ -143,6 +143,41 @@ const MUTANTS: Mutant[] = [
       ],
     ],
   },
+  {
+    id: 'M16',
+    guard: 'provider acknowledgement signer pinning (takeover §13)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [["if (pinned && a.signer !== pinned) return { valid: false, reason: 'UNEXPECTED_SIGNER' };", '']],
+  },
+  {
+    id: 'M17',
+    guard: 'verifier: duplicate payout in the history (takeover §14)',
+    file: 'scripts/receipt-verify.ts',
+    edits: [['    else if (hits.length > 1)\n', '    else if (hits.length > 99)\n']],
+  },
+  {
+    id: 'M18',
+    guard: 'verifier: incomplete history is not a pass (takeover §14)',
+    file: 'scripts/receipt-verify.ts',
+    edits: [['    else if (!reachedEnd)\n', '    else if (false)\n']],
+  },
+  {
+    id: 'M19',
+    guard: 'verifier: issuer key pinning (takeover §14)',
+    file: 'scripts/receipt-verify.ts',
+    edits: [['else if (o.issuerKey && o.issuerKey !== signed.issuer.signer)', 'else if (false)']],
+  },
+  {
+    id: 'M20',
+    guard: 'shared report allowlist (takeover §15)',
+    file: 'packages/receipts/src/report.ts',
+    edits: [
+      [
+        '        privateRefCommitments: commitments,',
+        '        privateRefCommitments: { ...commitments, ...r.obligation.privateRefs },',
+      ],
+    ],
+  },
 ];
 
 const OUT_DIR = mkdtempSync(join(tmpdir(), 'shortpaid-mut-'));

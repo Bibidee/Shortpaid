@@ -1,7 +1,8 @@
 // Shortpaid private runner CLI. Writes are testnet-only and fail closed.
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { formatStroops } from '@shortpaid/core';
+import { canonicalJson, formatStroops } from '@shortpaid/core';
+import { shareReport } from '@shortpaid/receipts';
 import { FixtureProviderClient } from '@shortpaid/provider';
 import { HorizonClient } from '@shortpaid/stellar';
 import { Store, migrate, openDb } from '@shortpaid/store';
@@ -16,6 +17,9 @@ const USAGE = `usage: shortpaid <command> [args]
   propose <intent-id>             record the reviewable proposal (read-only for the provider)
   approve <intent-id> --confirm <intent-id> --network testnet --operator-token <token>
                                   one-time approval, then execute
+  report <intent-id> [--shared]   canonical exception report (--shared: allowlisted projection, salts to stderr)
+  receipt <intent-id>             resolution receipt, signed when RECEIPT_ISSUER_SECRET is set
+                                  (check it with: node scripts/receipt-verify.ts <file>)
   resume                          continue any approved, unfinished recovery (never builds a second envelope)
   serve                           private operator API on 127.0.0.1 (token required)`;
 
@@ -124,6 +128,25 @@ async function main(argv: string[]): Promise<number> {
       const a = await r.approve(id, 'operator');
       if (!a.ok) return (json(a), 4);
       json(await r.execute(id));
+      return 0;
+    }
+    case 'report': {
+      if (!id) return (console.error(USAGE), 2);
+      const rep = r.report(id);
+      if (!rep) return (console.error('unknown intent'), 1);
+      if (rest.includes('--shared')) {
+        const { shared, salts } = shareReport(rep);
+        console.log(canonicalJson(shared));
+        // the salts open the commitments; they go to the operator, never into the shared file
+        console.error(`salts (keep private): ${JSON.stringify(salts)}`);
+      } else console.log(canonicalJson(rep));
+      return 0;
+    }
+    case 'receipt': {
+      if (!id) return (console.error(USAGE), 2);
+      const rc = r.receipt(id);
+      if (!rc) return (console.error('no recovery for this intent'), 1);
+      console.log(canonicalJson(rc));
       return 0;
     }
     case 'resume': {

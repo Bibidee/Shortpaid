@@ -26,6 +26,16 @@ const schema = z.object({
   /** testnet-only per-payout cap in stroops (default 10 XLM) */
   PAYOUT_CAP_STROOPS: z.coerce.bigint().min(1n).max(1_000_000_000n).default(100_000_000n),
   VALID_WINDOW_SECONDS: z.coerce.number().int().min(30).max(3600).default(600),
+  /** public key the fixture provider signs acknowledgements with (pinned; see GET /identity on the fixture) */
+  PROVIDER_SIGNING_KEY: z
+    .string()
+    .regex(/^G[A-Z2-7]{55}$/)
+    .optional(),
+  /** receipt issuer signing secret; signs receipts only and must never be a funded account's key */
+  RECEIPT_ISSUER_SECRET: z
+    .string()
+    .regex(/^S[A-Z2-7]{55}$/)
+    .optional(),
   /** tests only: allow a loopback Horizon (the fake) */
   SHORTPAID_ALLOW_LOOPBACK: z.enum(['0', '1']).default('0'),
 });
@@ -45,6 +55,10 @@ export type RunnerConfig = {
   validWindowSeconds: number;
   /** the detection policy for the configured provider; defaults to the controlled-fixture policy */
   policy?: DetectionPolicy;
+  /** pinned public key (G...) the provider signs acknowledgements with; other signers are not accepted */
+  providerSigningKey?: string;
+  /** secret (S...) the runner signs resolution receipts with; it only signs statements and never holds funds */
+  issuerSecret?: string;
 };
 
 /**
@@ -88,6 +102,10 @@ export function parseConfig(env: Record<string, string | undefined>): RunnerConf
     throw new Error(
       'invalid configuration: DEMO_PROVIDER_URL must be a loopback URL (the controlled fixture never leaves the session)',
     );
+  if (c.RECEIPT_ISSUER_SECRET && c.RECEIPT_ISSUER_SECRET === c.TEST_PAYOUT_SECRET)
+    throw new Error(
+      'invalid configuration: RECEIPT_ISSUER_SECRET must not be the payout key (keys are separated)',
+    );
   return {
     network: 'testnet',
     passphrase: TESTNET_PASSPHRASE,
@@ -101,5 +119,7 @@ export function parseConfig(env: Record<string, string | undefined>): RunnerConf
     graceMs: c.GRACE_MS,
     payoutCapStroops: c.PAYOUT_CAP_STROOPS,
     validWindowSeconds: c.VALID_WINDOW_SECONDS,
+    ...(c.PROVIDER_SIGNING_KEY ? { providerSigningKey: c.PROVIDER_SIGNING_KEY } : {}),
+    ...(c.RECEIPT_ISSUER_SECRET ? { issuerSecret: c.RECEIPT_ISSUER_SECRET } : {}),
   };
 }

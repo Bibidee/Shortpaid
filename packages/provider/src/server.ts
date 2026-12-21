@@ -5,6 +5,8 @@ import { formatStroops, parseStroops, type Network } from '@shortpaid/core';
 import { HorizonError, fetchPaymentsPage, type HorizonClient } from '@shortpaid/stellar';
 import { migrate, openDb, type Db } from '@shortpaid/store';
 import { z } from 'zod';
+import { DOMAINS, attest, type ProviderAcknowledgementStatement } from '@shortpaid/receipts';
+import { Keypair } from '@stellar/stellar-sdk';
 import { migrateProvider } from './db.ts';
 
 export interface ProviderOptions {
@@ -24,6 +26,11 @@ export interface ProviderOptions {
   autoTick?: boolean;
   now?: () => number;
   port?: number;
+  /**
+   * ed25519 secret (Stellar S... form) the fixture signs its completion acknowledgements with. It authenticates the
+   * fixture's statements only and never controls funds. Generated per process when absent.
+   */
+  signingSecret?: string;
 }
 
 export interface FaultRule {
@@ -74,6 +81,8 @@ export interface ProviderHandle {
   /** drive one observer poll + due deliveries + completions (tests and manual stepping) */
   tick(): Promise<void>;
   faults: FaultRule[];
+  /** public key the fixture signs acknowledgements with (also served at GET /identity) */
+  signingKey: string;
   close(): Promise<void>;
 }
 
@@ -83,6 +92,20 @@ export async function startProvider(o: ProviderOptions): Promise<ProviderHandle>
   migrateProvider(db);
   const network = o.network ?? 'testnet';
   const providerToken = o.providerToken ?? randomBytes(24).toString('hex');
+  const signer = o.signingSecret ? Keypair.fromSecret(o.signingSecret) : Keypair.random();
+  /** signed statement that this intent was completed with this payout under this claim (origin, not truth) */
+  function acknowledge(r: IntentRow) {
+    const statement: ProviderAcknowledgementStatement = {
+      providerScope: 'fixture',
+      intentId: String(r.id),
+      claimKey: String(r.claim_key),
+      payoutTxHash: String(r.payout_tx_hash),
+      state: String(r.state),
+      version: Number(r.version),
+      acknowledgedAt: String(r.updated_at),
+    };
+    return attest(DOMAINS.providerAcknowledgement, statement, signer.secret());
+  }
   const adminToken = o.adminToken ?? randomBytes(24).toString('hex');
   const schedule = o.retryScheduleMs ?? DEFAULT_SCHEDULE;
   const completionMs = o.completionMs ?? 3000;
@@ -343,6 +366,14 @@ export async function startProvider(o: ProviderOptions): Promise<ProviderHandle>
           history(id, 1, 'pending_sender', 'intent created');
           return send(res, 201, record(getRow(id) as IntentRow));
         }
+        if (req.method === 'GET' && path === '/identity') {
+          return send(res, 200, {
+            scope: 'fixture',
+            kind: 'controlled-fixture',
+            signingKey: signer.publicKey(),
+            acknowledgementDomain: DOMAINS.providerAcknowledgement,
+          });
+        }
         if (req.method === 'GET' && path === '/intents') {
           return send(res, 200, {
             intents: db.all('SELECT * FROM provider_intents ORDER BY created_at, id').map(record),
@@ -386,7 +417,7 @@ export async function startProvider(o: ProviderOptions): Promise<ProviderHandle>
             return send(res, 409, { code: 'CLAIM_MISMATCH', record: record(r) });
           if (r.state === 'completed') {
             return r.payout_tx_hash === b.payout_tx_hash
-              ? send(res, 200, { idempotent: true, record: record(r) })
+              ? send(res, 200, { idempotent: true, record: record(r), acknowledgement: acknowledge(r) })
               : send(res, 409, { code: 'ALREADY_COMPLETED_WITH_OTHER_HASH', record: record(r) });
           }
           const u = db.run(
@@ -403,7 +434,11 @@ export async function startProvider(o: ProviderOptions): Promise<ProviderHandle>
             });
           const row = getRow(id) as IntentRow;
           history(id, Number(row.version), 'completed', `recovery completed with payout ${b.payout_tx_hash}`);
-          return send(res, 200, { idempotent: false, record: record(row) });
+          return send(res, 200, {
+            idempotent: false,
+            record: record(row),
+            acknowledgement: acknowledge(row),
+          });
         }
         // ----- admin (fault injection) -----
         if (req.method === 'POST' && path === '/admin/faults') {
@@ -441,6 +476,7 @@ export async function startProvider(o: ProviderOptions): Promise<ProviderHandle>
     db,
     tick,
     faults,
+    signingKey: signer.publicKey(),
     close: async () => {
       if (timer) clearInterval(timer);
       server.closeAllConnections();
