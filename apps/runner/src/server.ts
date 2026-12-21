@@ -115,7 +115,9 @@ export async function startOperatorServer(
           });
         if (req.method === 'POST' && path === '/api/scan') {
           const s = await r.scan();
+          const blocker = r.proposalBlocker();
           return send(res, 200, {
+            proposalBlocker: blocker,
             ledger: s.ledger,
             providerOk: s.providerOk,
             pages: s.pages,
@@ -124,7 +126,8 @@ export async function startOperatorServer(
               intentId: v.intentId,
               classification: v.classification,
               reason: v.reason,
-              proposal: v.proposal,
+              proposal: v.proposal && blocker === null,
+              ...(v.proposal && blocker ? { escalate: blocker } : {}),
               hold: v.hold,
             })),
           });

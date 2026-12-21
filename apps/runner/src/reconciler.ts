@@ -193,6 +193,15 @@ export class Reconciler {
     });
   }
 
+  /**
+   * Why this runner cannot record proposals at all, or null if it can. A matcher verdict's `proposal` says the
+   * evidence would support one; this says whether this runner (its mode, its provider's policy) may act on that.
+   */
+  proposalBlocker(): string | null {
+    if (this.mode === 'observe') return 'MODE_OBSERVE';
+    return this.policyRefusal();
+  }
+
   // ------------------------------------------------------------------ scan
 
   /**
@@ -1342,6 +1351,14 @@ export class Reconciler {
       ledger: {
         coverage: store.latestCoverage(checkpointName(config.receivingAccount)),
         highestLedgerSeen: Number(store.getCheckpoint(`latest-ledger:${config.network}`) ?? 0) || null,
+        /**
+         * where the receiving account's readable history starts: 'creation' (complete), 'boundary' (older records
+         * are gone, so older intents cannot be matched), or null (not probed yet: nothing older is concluded)
+         */
+        historyOrigin: ((): unknown => {
+          const raw = store.getCheckpoint(`history-origin:${checkpointName(config.receivingAccount)}`);
+          return raw ? (JSON.parse(raw) as unknown) : null;
+        })(),
       },
       policy: {
         name: this.policy.name,

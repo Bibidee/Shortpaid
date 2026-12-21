@@ -26,6 +26,26 @@ import { buildExceptionReport, shareReport } from '@shortpaid/receipts';
 import { ImportedObservationPort } from '@shortpaid/provider'; // observe from an export
 ```
 
+**Run it against your own provider records** (no source changes). Pick where provider records come from:
+
+| `SHORTPAID_PROVIDER` | Records from                                              | Can resolve                    |
+| -------------------- | --------------------------------------------------------- | ------------------------------ |
+| `fixture` (default)  | the controlled loopback fixture                           | yes, testnet only              |
+| `sep24`              | an allowlisted anchor's SEP-24 records, read after SEP-10 | no: observation and escalation |
+| `import`             | a provider export file (JSON or CSV)                      | no: observation and escalation |
+
+```sh
+pnpm shortpaid init --provider import   # writes .env.local (mode 600): generated token, blank keys
+$EDITOR .env.local                      # receiving account, export file
+pnpm shortpaid doctor                   # read-only checks: network, Horizon, account history, provider, mode, policy
+pnpm shortpaid scan                     # findings; `escalate` says why this runner will not propose
+pnpm shortpaid report <id>              # the canonical exception report to send to the provider
+```
+
+For SEP-24, `TEST_DESTINATION` is the anchor's withdrawal account, and `SEP24_TRACKED_IDS` lists the transactions
+you opened with that anchor. `SEP24_AUTH_SECRET` is your own testnet login key; it must differ from every other key.
+An independent provider is never acted on: the configuration refuses `resolve` and a payout key for it.
+
 **Runner modes.** Set `SHORTPAID_MODE=observe|review|resolve`. Outside `resolve`, do not set `TEST_PAYOUT_SECRET`;
 the runner refuses it. Useful commands:
 

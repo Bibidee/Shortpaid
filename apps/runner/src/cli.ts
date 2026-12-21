@@ -3,14 +3,18 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { canonicalJson, formatStroops } from '@shortpaid/core';
 import { shareReport } from '@shortpaid/receipts';
-import { FixtureProviderClient } from '@shortpaid/provider';
 import { HorizonClient } from '@shortpaid/stellar';
 import { Store, migrate, openDb } from '@shortpaid/store';
 import { loadEnvFile, parseConfig } from './config.ts';
+import { doctor, writeEnvTemplate, type ProviderKind } from './onboarding.ts';
+import { openProvider } from './providers.ts';
 import { Reconciler } from './reconciler.ts';
 import { caseView, startOperatorServer } from './server.ts';
 
 const USAGE = `usage: shortpaid <command> [args]
+  init [--provider fixture|sep24|import] [--file .env.local]
+                                  write a configuration template (never overwrites; tokens generated, keys blank)
+  doctor                          check the configuration against Horizon, the account and the provider (read-only)
   migrate                         create/upgrade the SQLite schema
   scan                            read the provider and the ledger, evaluate every intent
   inspect [intent-id]             show cases (or one case with its evidence and audit trail)
@@ -37,8 +41,31 @@ async function main(argv: string[]): Promise<number> {
     console.log(USAGE);
     return cmd ? 0 : 2;
   }
+  const flag = (name: string) => {
+    const i = rest.indexOf(`--${name}`);
+    return i >= 0 ? rest[i + 1] : undefined;
+  };
+  if (cmd === 'init') {
+    const kind = (flag('provider') ?? 'fixture') as ProviderKind;
+    if (!['fixture', 'sep24', 'import'].includes(kind)) return (console.error(USAGE), 2);
+    const file = flag('file') ?? '.env.local';
+    writeEnvTemplate(file, kind);
+    console.log(`wrote ${file} (${kind}); fill in the blank values, then run: pnpm shortpaid doctor`);
+    return 0;
+  }
   loadEnvFile();
-  const config = parseConfig(process.env);
+  if (cmd === 'doctor') {
+    let checks;
+    try {
+      checks = await doctor(parseConfig(process.env), { envFile: '.env.local' });
+    } catch (e) {
+      checks = [{ name: 'configuration', status: 'FAIL' as const, detail: (e as Error).message }];
+    }
+    for (const c of checks) console.log(`${c.status.padEnd(4)}  ${c.name}: ${c.detail}`);
+    return checks.some((c) => c.status === 'FAIL') ? 1 : 0;
+  }
+  const parsed = parseConfig(process.env);
+  const config = parsed;
   mkdirSync(dirname(config.dbPath), { recursive: true });
   const db = openDb(config.dbPath);
   migrate(db);
@@ -47,13 +74,14 @@ async function main(argv: string[]): Promise<number> {
     console.log(`schema ready at ${config.dbPath}`);
     return 0;
   }
+  const { port, policy } = await openProvider(parsed);
   const crashAt =
     process.env.SHORTPAID_ALLOW_FAULT_INJECTION === '1' ? process.env.SHORTPAID_CRASH_AT : undefined;
   const r = new Reconciler({
     store,
     horizon: new HorizonClient({ baseUrl: config.horizonUrl }),
-    provider: new FixtureProviderClient(config.providerUrl, config.providerToken),
-    config,
+    provider: port,
+    config: { ...config, policy },
     ...(crashAt
       ? {
           crash: (p) => {
@@ -65,16 +93,15 @@ async function main(argv: string[]): Promise<number> {
         }
       : {}),
   });
-  const flag = (name: string) => {
-    const i = rest.indexOf(`--${name}`);
-    return i >= 0 ? rest[i + 1] : undefined;
-  };
   const id = rest.find((a) => !a.startsWith('--') && rest[rest.indexOf(a) - 1]?.startsWith('--') !== true);
 
   switch (cmd) {
     case 'scan': {
       const s = await r.scan();
+      const blocker = r.proposalBlocker();
       json({
+        // set when this runner may not propose (observe mode, or a provider policy that supports no recovery)
+        proposalBlocker: blocker,
         ledger: s.ledger,
         ledgerDetail: s.ledgerDetail,
         providerOk: s.providerOk,
@@ -84,7 +111,9 @@ async function main(argv: string[]): Promise<number> {
           intent: v.intentId,
           classification: v.classification,
           reason: v.reason,
-          proposal: v.proposal,
+          // the evidence supports a proposal AND this runner may record it; otherwise `escalate` says why not
+          proposal: v.proposal && blocker === null,
+          ...(v.proposal && blocker ? { escalate: blocker } : {}),
           hold: v.hold,
           operations: v.operationIds,
         })),

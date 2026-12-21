@@ -4,11 +4,13 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@shortpaid/anchor": "workspace:*",
     "@shortpaid/core": "workspace:*",
     "@shortpaid/store": "workspace:*",
     "@shortpaid/stellar": "workspace:*",
     "@shortpaid/provider": "workspace:*",
     "@shortpaid/receipts": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0",
     "zod": "^4.0.0"
   },
   "exports": {
