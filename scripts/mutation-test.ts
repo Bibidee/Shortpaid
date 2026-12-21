@@ -372,6 +372,22 @@ const MUTANTS: Mutant[] = [
     ],
   },
   {
+    id: 'M47',
+    guard:
+      'both payout-history guards (before the claim AND before the first submission) removed together: the invariant model (tests/invariants.test.ts) must see a second payout when the provider does not enforce claims',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        "    if (prior.status === 'found') {\n      store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVOKED', {",
+        "    if (prior.status === ('never' as string)) {\n      store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVOKED', {",
+      ],
+      [
+        "    if (prior.status === 'found') {\n      store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'REVIEW', {",
+        "    if (false) {\n      store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'REVIEW', {",
+      ],
+    ],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',
@@ -398,12 +414,26 @@ const bail = () => {
 process.on('SIGINT', bail);
 process.on('SIGTERM', bail);
 
+// --only M1,M6: run just these mutants; --tests <file>: run only this test file (a focused probe, e.g. to show that
+// one test model catches a guard on its own). A focused run never writes the committed results file.
+const argValue = (flag: string) => {
+  const i = process.argv.indexOf(flag);
+  return i > 0 ? process.argv[i + 1] : undefined;
+};
+const only = argValue('--only')?.split(',');
+const testFiles = argValue('--tests') ? [argValue('--tests') as string] : [];
+const focused = only !== undefined || testFiles.length > 0;
+
 function runSuite(): { exit: number; failed: string[]; total: number } {
   const out = join(OUT_DIR, 'mutant.json');
-  const r = spawnSync('pnpm', ['exec', 'vitest', 'run', '--reporter=json', `--outputFile=${out}`], {
-    encoding: 'utf8',
-    stdio: 'ignore',
-  });
+  const r = spawnSync(
+    'pnpm',
+    ['exec', 'vitest', 'run', ...testFiles, '--reporter=json', `--outputFile=${out}`],
+    {
+      encoding: 'utf8',
+      stdio: 'ignore',
+    },
+  );
   let failed: string[] = [];
   let total = 0;
   try {
@@ -445,7 +475,7 @@ console.log(`baseline: ${baseline.total} tests green at ${commit}`);
 const results: Record<string, unknown>[] = [];
 let survived = 0;
 try {
-  for (const m of MUTANTS) {
+  for (const m of MUTANTS.filter((x) => !only || only.includes(x.id))) {
     let src = readFileSync(m.file, 'utf8');
     for (const [from, to] of m.edits) {
       if (src.split(from).length !== 2) {
@@ -472,6 +502,12 @@ try {
 const clean = git('status', '--porcelain') === '';
 const after = runSuite();
 console.log(`after revert: tree clean=${clean}, suite exit=${after.exit} (${after.total} tests)`);
+if (focused) {
+  console.log(
+    `focused run: ${results.length - survived}/${results.length} caught (results file not written)`,
+  );
+  process.exit(survived > 0 || !clean || after.exit !== 0 ? 1 : 0);
+}
 mkdirSync('evidence/mutation', { recursive: true });
 writeFileSync(
   'evidence/mutation/results.json',

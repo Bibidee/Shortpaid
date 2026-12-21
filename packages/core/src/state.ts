@@ -6,7 +6,12 @@
  *   SUBMISSION_PENDING -> UNKNOWN_OUTCOME -> RECONCILE -> FINAL_CONFIRMED | REVIEW
  *   RECONCILE -> SUBMISSION_PENDING   (same stored envelope only, while its time bounds are valid)
  *   PROPOSED | AUTHORIZED -> REVOKED  (stale evidence; before any submission)
+ *   AUTHORIZED -> REVIEW              (the approval ended after the provider claim, before anything was signed)
+ *   REVIEW -> AUTHORIZED              (audited renewal; database-enforced: only if nothing was ever signed)
+ *   REVIEW -> FINAL_CONFIRMED         (the stored envelope was found applied; database-enforced: only with one)
  *   REVIEW -> REVOKED                 (explicit operator resolution; never a new payout)
+ *
+ * The invariants this table serves are in docs/invariants.md.
  */
 export type RecoveryState =
   | 'PROPOSED'
