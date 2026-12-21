@@ -1,0 +1,70 @@
+{
+  "claims": [
+    {
+      "claim": "receipt id",
+      "class": "CONTRADICTED",
+      "detail": "the receipt was changed after it was issued"
+    },
+    {
+      "claim": "issuer signature",
+      "class": "CONTRADICTED",
+      "detail": "signature does not match the receipt and signer"
+    },
+    {
+      "claim": "provider acknowledgement",
+      "class": "SIGNATURE_VERIFIED",
+      "detail": "fixture says \"completed\" for this payout, signed by GCQUC3TPKONNXJN6AWOUMUISTR6BTK5CGIN36KGYYFETIU6OBUEZFFRY (pinned); scope kind: controlled-fixture"
+    },
+    {
+      "claim": "acknowledgement refers to this payout",
+      "class": "INTERNALLY_CONSISTENT",
+      "detail": "claim key, payout hash and scope agree"
+    },
+    {
+      "claim": "issuer: recoveryState",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"FINAL_CONFIRMED\""
+    },
+    {
+      "claim": "issuer: approvedBy",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"operator\""
+    },
+    {
+      "claim": "issuer: approvedAt",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"2026-12-21T08:36:25.444Z\""
+    },
+    {
+      "claim": "issuer: policyDigest",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8\""
+    },
+    {
+      "claim": "issuer: evidenceDigest",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"c790e52f790e41e5209b8a5778f3c079c9230f9bef0163d36a1f62d753368ba2\""
+    },
+    {
+      "claim": "issuer: coverage",
+      "class": "ISSUER_ASSERTION",
+      "detail": "{\"complete\":true,\"latestLedger\":6363705,\"observedAt\":\"2026-12-21T08:36:25.442Z\"}"
+    },
+    {
+      "claim": "inbound payment",
+      "class": "CHAIN_VERIFIED",
+      "detail": "operation 27331879086600193: 2.0000000 XLM to the provider with memo \"sp-4057a8c5a2\""
+    },
+    {
+      "claim": "payout",
+      "class": "CONTRADICTED",
+      "detail": "amount 2.0000000"
+    },
+    {
+      "claim": "no duplicate payout",
+      "class": "CHAIN_VERIFIED",
+      "detail": "the full payout history (1 page(s)) has exactly this one payout with the memo"
+    }
+  ],
+  "exitCode": 1
+}

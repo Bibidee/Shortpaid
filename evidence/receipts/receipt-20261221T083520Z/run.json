@@ -1,0 +1,47 @@
+{
+  "schema": "shortpaid.receipt-run/1",
+  "run_id": "receipt-20261221T083520Z",
+  "kind": "SP-RECEIPT-1",
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "git_revision": "681221e735f465c6a877a7eb757861c58faea597",
+  "started_utc": "2026-12-21T08:35:20.865Z",
+  "finished_utc": "2026-12-21T08:36:34.525Z",
+  "disclosure": [
+    "The provider is the controlled fixture in this repository, not an independent provider.",
+    "The payout is a testnet XLM transfer standing in for a provider payout; it is not fiat delivery.",
+    "The issuer and provider signing keys are unfunded statement keys generated for this run."
+  ],
+  "accounts": {
+    "customer": "GBVBQGEKCYLPWDE6HAYB2GHKGIRMBCZ4QQUTGC7HBM4FDKMCVBQ4BGRD",
+    "receiving": "GAFMV5JI5JDONPI3IKIQOFTF6N5NWTOWRHGPPZTACZYCYADOG4TJF7RK",
+    "payout": "GBFCYD3PXJ7YMKB6EJOQXNXZKBSN24Y3J2QLNQQIH5NT4WZMJVGG7KBQ",
+    "recipient": "GAIUR3H2PPLHEJXNSJ5GSVSGHLY7D75W72IS35YO3OAWYROSZGVTHOZ6"
+  },
+  "keys": {
+    "receipt_issuer": "GBIR6RFHOX5K75PWXSLZOTF65R7UPX33RH2VUM56VQHPUAAESHMXKR5N",
+    "provider_acknowledgement": "GCQUC3TPKONNXJN6AWOUMUISTR6BTK5CGIN36KGYYFETIU6OBUEZFFRY"
+  },
+  "policy": {
+    "name": "fixture-controlled",
+    "digest": "a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8"
+  },
+  "obligation": {
+    "amount": "2.0000000",
+    "memo": "sp-4057a8c5a2"
+  },
+  "customer_tx": {
+    "txHash": "2d3f705651f4b23af872133a8e8ea50d1032916a9883cc35b0f67655cabd2a90",
+    "ledger": 6363699,
+    "closedAt": "2026-12-21T08:35:51Z"
+  },
+  "outcome": {
+    "status": "CONFIRMED",
+    "txHash": "5d22a3958b0ae9ee1d092862003f241b01022515ad678134c0ce6243d7f8126a",
+    "providerCompleted": true
+  },
+  "verification_exit_code": 0,
+  "doctored_copy_exit_code": 1,
+  "pass": true,
+  "how_to_check": "node scripts/receipt-verify.ts evidence/receipts/receipt-20261221T083520Z/receipt.json --issuer-key GBIR6RFHOX5K75PWXSLZOTF65R7UPX33RH2VUM56VQHPUAAESHMXKR5N --provider-key GCQUC3TPKONNXJN6AWOUMUISTR6BTK5CGIN36KGYYFETIU6OBUEZFFRY"
+}
