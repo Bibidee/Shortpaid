@@ -74,6 +74,28 @@ describe('resolution receipt from the runner', () => {
     expect(reportIdValid(report)).toBe(true);
   });
 
+  it('the receipt binds the obligation as proposed, not the intent record as it is now', async () => {
+    w = await World.create();
+    const s = await recovered(w);
+    await w.recon.execute(s.intent.id);
+    const before = w.recon.receipt(s.intent.id)!.receipt;
+    // the local copy of the provider record changes after the fact (a later refresh, an edit, a bad restore)
+    w.store.db.run(
+      'UPDATE intents SET expected_stroops = ?, destination = ? WHERE id = ?',
+      99n,
+      w.customer.publicKey,
+      s.intent.id,
+    );
+    const after = w.recon.receipt(s.intent.id)!.receipt;
+    expect(after.obligation).toEqual(before.obligation);
+    expect(after.obligation.amountStroops).toBe(25_000_000n);
+    expect(after.bindings).toEqual(before.bindings);
+    const rec = w.store.getRecovery(s.intent.id)!;
+    expect(after.bindings.approvalDigest).toMatch(/^[0-9a-f]{64}$/);
+    expect(after.chainFacts.inbound.ledger).toBeGreaterThan(0);
+    expect(rec.proposalPayload).toContain(after.obligation.recipient);
+  });
+
   it('an acknowledgement from an unpinned signer is not stored and the receipt says so', async () => {
     w = await World.create();
     w.config = { ...w.config, providerSigningKey: generateWallet().publicKey };

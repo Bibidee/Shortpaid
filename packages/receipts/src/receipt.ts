@@ -1,11 +1,19 @@
-// The resolution receipt (schema shortpaid.resolution-receipt/1): what can be verified about one recovery, with
-// every claim labelled by how it can be checked. Ledger facts can be re-read by anyone; provider statements are
-// signed (origin, not truth); Shortpaid's own records (approval, policy) are assertions of the issuer.
-import { canonicalJson, sha256Hex, type Asset, type Network } from '@shortpaid/core';
+// The resolution receipt: what can be verified about one recovery, with every claim labelled by how it can be checked.
+// Ledger facts can be re-read by anyone; provider statements are signed (origin, not truth); Shortpaid's own records
+// (approval, policy) are assertions of the issuer.
+//
+// Schema history:
+//   shortpaid.resolution-receipt/1  (2026-12-21, SP-RECEIPT-1) obligation read from the current intent row, memo value
+//                                   only, no bindings to the stored proposal/approval. Still verifiable.
+//   shortpaid.resolution-receipt/2  obligation taken from the immutable proposal snapshot, memo type and recipient
+//                                   declared, digests of the stored proposal and approval, settlement ledgers, and the
+//                                   signed-but-unsettled envelope when the outcome is open.
+import { canonicalJson, sha256Hex, type Asset, type Memo, type Network } from '@shortpaid/core';
 import { DOMAINS, signingPayload, type Attestation } from './attest.ts';
 import { Keypair } from '@stellar/stellar-sdk';
 
-export const RECEIPT_SCHEMA = 'shortpaid.resolution-receipt/1';
+export const RECEIPT_SCHEMA = 'shortpaid.resolution-receipt/2';
+export const RECEIPT_SCHEMA_V1 = 'shortpaid.resolution-receipt/1';
 const RECEIPT_ID_DOMAIN = 'shortpaid:resolution-receipt:v1';
 
 export type Disposition =
@@ -32,8 +40,9 @@ export interface ProviderAcknowledgementStatement {
   acknowledgedAt: string;
 }
 
-export interface Receipt {
-  schema: typeof RECEIPT_SCHEMA;
+/** Version 1, kept so historical receipts (evidence/receipts/receipt-20261221T083520Z) can still be read. */
+export interface ReceiptV1 {
+  schema: typeof RECEIPT_SCHEMA_V1;
   receiptId: string;
   /** what kind of system produced this: never mistake a fixture or a testnet proxy for a real provider or payout */
   scope: {
@@ -77,8 +86,69 @@ export interface Receipt {
   issuedAt: string;
 }
 
-export interface SignedReceipt {
-  receipt: Receipt;
+/** The state of the recovery a disposition may be issued for (the verifier checks the same table). */
+export const DISPOSITION_STATES: Record<Disposition, readonly string[]> = {
+  RESOLVED: ['FINAL_CONFIRMED'],
+  CHAIN_CONFIRMED_ACK_PENDING: ['FINAL_CONFIRMED'],
+  OUTCOME_UNRESOLVED: ['SUBMISSION_PENDING', 'UNKNOWN_OUTCOME', 'RECONCILE'],
+  REVIEW: ['REVIEW'],
+  NOT_EXECUTED: ['REVOKED'],
+  PENDING: ['PROPOSED', 'AUTHORIZED'],
+};
+
+export interface Receipt {
+  schema: typeof RECEIPT_SCHEMA;
+  receiptId: string;
+  scope: {
+    network: Network;
+    providerScope: string;
+    providerKind: 'controlled-fixture' | 'independent';
+    payoutKind: 'testnet-xlm-proxy';
+  };
+  exceptionReportId: string | null;
+  /** the obligation as recorded in the proposal when it was made; later provider edits do not change it */
+  obligation: {
+    intentId: string;
+    externalId: string;
+    amountStroops: bigint;
+    asset: Asset;
+    destination: string;
+    memo: Memo;
+    /** who the recovery pays */
+    recipient: string;
+    providerVersion: number;
+  };
+  /** sha256 of the stored, immutable records this receipt was derived from */
+  bindings: {
+    proposalDigest: string;
+    approvalDigest: string | null;
+  };
+  chainFacts: {
+    inbound: { operationId: string; txHash: string | null; ledger: number | null };
+    outbound: {
+      txHash: string;
+      from: string;
+      to: string;
+      asset: Asset;
+      amountStroops: bigint;
+      memoText: string;
+    } | null;
+    /** a signed envelope whose outcome is not established when the receipt is issued */
+    openEnvelope: { txHash: string; validUntil: string | null } | null;
+  };
+  issuerAssertions: ReceiptV1['issuerAssertions'];
+  providerAcknowledgement: Attestation<ProviderAcknowledgementStatement> | null;
+  disposition: Disposition;
+  uncertainty: string[];
+  verification: string;
+  source: { revision: string; schemas: string[] };
+  issuedAt: string;
+}
+
+export const digestOf = (storedJson: string): string => sha256Hex(storedJson);
+
+export interface SignedReceipt<R extends Receipt | ReceiptV1 = Receipt> {
+  receipt: R;
   /** ed25519 signature of the issuer over signingPayload(receiptIssuer domain, receipt); null = unsigned */
   issuer: { signer: string; signature: string } | null;
 }
@@ -87,16 +157,19 @@ function idOf(body: unknown): string {
   return sha256Hex(`${RECEIPT_ID_DOMAIN}\n${canonicalJson(body)}`);
 }
 
-export function finalizeReceipt(body: Omit<Receipt, 'receiptId'>): Receipt {
-  return { receiptId: idOf(body), ...body };
+export function finalizeReceipt<R extends Receipt | ReceiptV1 = Receipt>(body: Omit<R, 'receiptId'>): R {
+  return { receiptId: idOf(body), ...body } as R;
 }
 
-export function receiptIdValid(r: Receipt): boolean {
+export function receiptIdValid(r: Receipt | ReceiptV1): boolean {
   const { receiptId, ...body } = r;
   return idOf(body) === receiptId;
 }
 
-export function signReceipt(r: Receipt, issuerSecret: string | null): SignedReceipt {
+export function signReceipt<R extends Receipt | ReceiptV1>(
+  r: R,
+  issuerSecret: string | null,
+): SignedReceipt<R> {
   if (!issuerSecret) return { receipt: r, issuer: null };
   const kp = Keypair.fromSecret(issuerSecret);
   return {
@@ -108,7 +181,7 @@ export function signReceipt(r: Receipt, issuerSecret: string | null): SignedRece
   };
 }
 
-export function verifyReceiptSignature(s: SignedReceipt): boolean {
+export function verifyReceiptSignature(s: SignedReceipt<Receipt | ReceiptV1>): boolean {
   if (!s.issuer) return false;
   try {
     return Keypair.fromPublicKey(s.issuer.signer).verify(

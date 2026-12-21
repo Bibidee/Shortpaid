@@ -205,6 +205,58 @@ const MUTANTS: Mutant[] = [
     edits: [['    } else if (d.config.payoutSecret) {', '    } else if (false) {']],
   },
   {
+    id: 'M26',
+    guard: 'verifier: declared asset compared exactly with the ledger (post-takeover R1)',
+    file: 'scripts/receipt-verify.ts',
+    edits: [['  return actual === want ? null :', '  return actual === actual ? null :']],
+  },
+  {
+    id: 'M27',
+    guard: 'verifier: RESOLVED needs a completed provider statement (post-takeover R2)',
+    file: 'scripts/receipt-verify.ts',
+    edits: [["  else if (r.disposition === 'RESOLVED' && !ackCompleted)", '  else if (false)']],
+  },
+  {
+    id: 'M28',
+    guard: 'verifier: disposition allowed by the recorded recovery state (post-takeover R3)',
+    file: 'scripts/receipt-verify.ts',
+    edits: [['  if (!DISPOSITION_STATES[r.disposition]!.includes(state))', '  if (false)']],
+  },
+  {
+    id: 'M29',
+    guard: 'verifier: payment operation source is the payout account (post-takeover R4)',
+    file: 'scripts/receipt-verify.ts',
+    edits: [['if (opSource !== outb.from || p.from !== outb.from)', 'if (false)']],
+  },
+  {
+    id: 'M30',
+    guard: 'verifier: structure validated before any value is trusted',
+    file: 'scripts/receipt-verify.ts',
+    edits: [['  if (malformed.length) {', '  if (false) {']],
+  },
+  {
+    id: 'M31',
+    guard: 'verifier: payout bound to obligation and recovery key',
+    file: 'scripts/receipt-verify.ts',
+    edits: [['    if (out.memoText !== `sp:${key.slice(0, 16)}`)', '    if (false)']],
+  },
+  {
+    id: 'M32',
+    guard: 'verifier: an open envelope that already settled contradicts the receipt',
+    file: 'scripts/receipt-verify.ts',
+    edits: [
+      ["        closed <= Date.parse(r.issuedAt) ? 'CONTRADICTED' : 'INCOMPLETE',", "        'INCOMPLETE',"],
+    ],
+  },
+  {
+    id: 'M33',
+    guard: 'receipt obligation from the immutable proposal snapshot, not the current intent row',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      ['    let expected = proposal.expected;', '    let expected = undefined as typeof proposal.expected;'],
+    ],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',

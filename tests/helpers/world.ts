@@ -34,6 +34,8 @@ export class World {
   recipient = generateWallet();
   /** signs receipts only; never funded (key separation from the payout account) */
   issuer = generateWallet();
+  /** the provider fixture's acknowledgement signing key */
+  providerSigner = generateWallet();
   dbPath = tmpPath('runner.sqlite');
   config!: RunnerConfig;
   store!: Store;
@@ -59,6 +61,7 @@ export class World {
       autoTick: false,
       now: () => w.t,
       completionMs: 3000,
+      signingSecret: w.providerSigner.secret,
     });
     w.client = new FixtureProviderClient(w.provider.url, w.provider.providerToken);
     w.config = {

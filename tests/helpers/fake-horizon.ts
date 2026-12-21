@@ -14,6 +14,8 @@ export interface FakeRecord {
   id: string;
   type: 'payment' | 'create_account' | 'path_payment_strict_receive';
   from: string;
+  /** transaction source when it differs from the operation source (`from`) */
+  txSource?: string;
   to: string;
   asset_type: string;
   asset_code?: string;
@@ -83,7 +85,7 @@ export class FakeHorizon {
       type: 'payment',
       asset_type: 'native',
       success: true,
-      txHash: `fakehash${id}`,
+      txHash: id.padStart(64, 'e'),
       memoType: 'none',
       memo: '',
       ledger: this.ledger,
@@ -186,7 +188,7 @@ export class FakeHorizon {
         created_at: this.nowIso(),
         ...(first
           ? {
-              source_account: first.from,
+              source_account: first.txSource ?? first.from,
               memo_type: first.memoType,
               ...(first.memoType === 'none' ? {} : { memo: first.memo }),
               operation_count: recs.length,

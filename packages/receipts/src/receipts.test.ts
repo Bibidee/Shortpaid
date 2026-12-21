@@ -16,7 +16,7 @@ import {
   verifyAttestation,
   verifyReceiptSignature,
   type ReportInput,
-  type Receipt,
+  type ReceiptV1,
 } from './index.ts';
 
 // Test-only keys derived from fixed seeds. They never hold funds on any network.
@@ -88,7 +88,7 @@ function input(over: Partial<ReportInput> = {}): ReportInput {
   };
 }
 
-function receiptBody(): Omit<Receipt, 'receiptId'> {
+function receiptBody(): Omit<ReceiptV1, 'receiptId'> {
   return {
     schema: 'shortpaid.resolution-receipt/1',
     scope: {
@@ -262,9 +262,9 @@ describe('exception report (shortpaid.exception-report/1)', () => {
   });
 });
 
-describe('resolution receipt (shortpaid.resolution-receipt/1)', () => {
+describe('resolution receipt, historical schema shortpaid.resolution-receipt/1', () => {
   it('has a content-derived id and an issuer signature that both detect tampering', () => {
-    const r = finalizeReceipt(receiptBody());
+    const r = finalizeReceipt<ReceiptV1>(receiptBody());
     expect(receiptIdValid(r)).toBe(true);
     expect(r.receiptId).toMatchInlineSnapshot(
       `"fb11cecfb61f9a527337369d4cb7a40dbbaa93a8de163f863e7eb4a401cda5e0"`,
@@ -286,7 +286,7 @@ describe('resolution receipt (shortpaid.resolution-receipt/1)', () => {
   });
 
   it('an unsigned receipt is reported as unsigned, never as verified', () => {
-    const s = signReceipt(finalizeReceipt(receiptBody()), null);
+    const s = signReceipt(finalizeReceipt<ReceiptV1>(receiptBody()), null);
     expect(s.issuer).toBeNull();
     expect(verifyReceiptSignature(s)).toBe(false);
   });
@@ -305,7 +305,11 @@ describe('resolution receipt (shortpaid.resolution-receipt/1)', () => {
       },
       PROVIDER.secret(),
     );
-    const r = finalizeReceipt({ ...receiptBody(), providerAcknowledgement: ack, disposition: 'RESOLVED' });
+    const r = finalizeReceipt<ReceiptV1>({
+      ...receiptBody(),
+      providerAcknowledgement: ack,
+      disposition: 'RESOLVED',
+    });
     expect(receiptIdValid(r)).toBe(true);
     expect(verifyAttestation(r.providerAcknowledgement!, DOMAINS.providerAcknowledgement)).toBe(true);
   });

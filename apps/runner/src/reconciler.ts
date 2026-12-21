@@ -6,9 +6,11 @@ import {
   memoIdentity,
   policyDigest,
   recoveryEligibility,
+  type Asset,
   type DetectionPolicy,
   type IntentRecord,
   type LedgerStatus,
+  type Memo,
   type Verdict,
 } from '@shortpaid/core';
 import { canResolve, type ObservationPort, type ResolutionPort } from '@shortpaid/provider';
@@ -38,6 +40,7 @@ import {
   RECEIPT_SCHEMA,
   REPORT_SCHEMA,
   buildExceptionReport,
+  digestOf,
   finalizeReceipt,
   signReceipt,
   verifyAttestation,
@@ -45,6 +48,7 @@ import {
   type Disposition,
   type ExceptionReport,
   type ProviderAcknowledgementStatement,
+  type Receipt,
   type SignedReceipt,
 } from '@shortpaid/receipts';
 import { fixturePolicy, type RunnerConfig } from './config.ts';
@@ -1183,7 +1187,17 @@ export class Reconciler {
     if (!rec) return null;
     const payload = rec.immutablePayload ? (JSON.parse(rec.immutablePayload) as PayoutPayload) : null;
     const proposal = JSON.parse(rec.proposalPayload) as {
-      incoming?: { txHash: string } | null;
+      intentId?: string;
+      externalId?: string;
+      incoming?: { txHash: string; ledger: number } | null;
+      expected?: {
+        asset: Asset;
+        amountStroops: string | number | bigint;
+        destination: string;
+        memo: Memo;
+        recipient: string;
+      };
+      provider?: { version: number };
       policyDigest?: string;
       policyVersion?: string;
     };
@@ -1192,13 +1206,31 @@ export class Reconciler {
       proposal.incoming?.txHash ??
       this.store.getOperation(rec.network, rec.operationId)?.txHash ??
       null;
-    const intent = this.store.getIntent(intentId) as StoredIntent;
     const report = this.report(intentId, issuedAt);
     const uncertainty: string[] = [];
+    // The obligation comes from the proposal snapshot (immutable once recorded), never from the provider's current
+    // record, which may have been edited since. Proposals written before the snapshot carried every field fall back to
+    // the stored intent and say so.
+    let expected = proposal.expected;
+    if (!expected) {
+      const intent = this.store.getIntent(intentId) as StoredIntent;
+      expected = {
+        asset: intent.asset,
+        amountStroops: intent.amountStroops,
+        destination: intent.destination,
+        memo: intent.memo,
+        recipient: intent.recipient,
+      };
+      uncertainty.push(
+        'the proposal predates obligation snapshots: the obligation is the current intent record',
+      );
+    }
+    const externalId = proposal.externalId ?? (this.store.getIntent(intentId) as StoredIntent).externalId;
     let disposition: Disposition;
     switch (rec.state) {
       case 'FINAL_CONFIRMED':
-        disposition = rec.providerCompletedAt ? 'RESOLVED' : 'CHAIN_CONFIRMED_ACK_PENDING';
+        disposition =
+          rec.providerCompletedAt && rec.providerAckAttestation ? 'RESOLVED' : 'CHAIN_CONFIRMED_ACK_PENDING';
         if (!rec.providerCompletedAt) uncertainty.push('the provider has not acknowledged the payout yet');
         break;
       case 'SUBMISSION_PENDING':
@@ -1246,7 +1278,11 @@ export class Reconciler {
             memoText: payload.memoText,
           }
         : null;
-    const r = finalizeReceipt({
+    const openEnvelope =
+      !outbound && rec.signedEnvelopeHash && rec.state !== 'REVOKED'
+        ? { txHash: rec.signedEnvelopeHash, validUntil: rec.validUntil }
+        : null;
+    const r = finalizeReceipt<Receipt>({
       schema: RECEIPT_SCHEMA,
       scope: {
         network: this.config.network,
@@ -1256,14 +1292,27 @@ export class Reconciler {
       },
       exceptionReportId: report?.reportId ?? null,
       obligation: {
-        amountStroops: intent.amountStroops,
-        asset: intent.asset,
-        destination: intent.destination,
-        memo: intent.memo.value,
+        intentId,
+        externalId,
+        amountStroops: BigInt(expected.amountStroops),
+        asset: expected.asset,
+        destination: expected.destination,
+        memo: expected.memo,
+        recipient: expected.recipient,
+        providerVersion: proposal.provider?.version ?? payload?.providerVersion ?? 0,
+      },
+      bindings: {
+        proposalDigest: digestOf(rec.proposalPayload),
+        approvalDigest: rec.immutablePayload ? digestOf(rec.immutablePayload) : null,
       },
       chainFacts: {
-        inbound: { operationId: rec.operationId, txHash: inboundTx },
+        inbound: {
+          operationId: rec.operationId,
+          txHash: inboundTx,
+          ledger: proposal.incoming?.ledger ?? null,
+        },
         outbound,
+        openEnvelope,
       },
       issuerAssertions: {
         recoveryState: rec.state,
@@ -1286,8 +1335,9 @@ export class Reconciler {
       disposition,
       uncertainty,
       verification:
-        'node scripts/receipt-verify.ts <receipt.json>: checks the ids and signatures offline, then re-reads every ' +
-        'chain fact from Horizon and searches the full payout history for this memo',
+        'node scripts/receipt-verify.ts <receipt.json> --issuer-key <G..> --provider-key <G..>: checks ids, ' +
+        'signatures and cross-field consistency offline, then re-reads every chain fact from Horizon and searches ' +
+        'the full payout history for this memo',
       source: {
         revision: process.env.SHORTPAID_REVISION ?? 'unrecorded',
         schemas: [RECEIPT_SCHEMA, REPORT_SCHEMA],
