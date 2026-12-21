@@ -14,8 +14,9 @@
   have proposed a recovery for a healthy payment (a regression test shows this). SP-ANCHOR-1 itself used `policy-1`
   with a reading ≥ 60 s after payment, as pre-registered, and is reported that way. Since 2026-12-19 the adapter
   provides `policyForAnchor()`: 120 s for this anchor (about 3× the largest observed latency, from four samples) and
-  no policy at all for an anchor whose latency has not been measured. 120 s is a judgement, not a guarantee. No
-  running path uses it yet: the runner reconciles only the fixture provider, and SP-ANCHOR-1 stays frozen on `policy-1`.
+  no policy at all for an anchor whose latency has not been measured. 120 s is a judgement, not a guarantee.
+  SP-ANCHOR-1 stays frozen on `policy-1`. _Update 2026-12-21:_ the runner now observes a SEP-24 anchor or an import
+  (`SHORTPAID_PROVIDER`) with this policy, read-only (`evidence/independent/sep24-observe-20261221T133829Z`).
 - **Payout is a testnet proxy.** A native XLM payment from a dedicated payout account to a dedicated recipient account.
   Not bank delivery, not fiat, no KYC, no compliance.
 - **Testnet only.** Mainnet is refused in configuration. Testnet can reset; saved evidence is then a historical snapshot.
@@ -28,14 +29,17 @@
 - **Matching scope**: native XLM and issued assets by exact issuer; text/id/hash memos; muxed destinations are flagged
   unsupported; path payments are not treated as satisfying.
 - **Replica lag** of 1–3 ledgers is tolerated (found live in Batch F); larger regressions are refused.
-- **Audit risks (2026-12-19, not fixed)**: the 60 s execution lease is not renewed during a long submit loop (a second
-  worker can take over, but can only resubmit the same stored envelope); the outbound `sp:` memo is not read back from
-  the ledger, so duplicate protection depends on the SQLite file surviving; a provider claim is not released when a
-  recovery ends in REVIEW; `resolveReview` does not check envelope expiry (it is not exposed by the CLI or API).
+- **Audit risks (2026-12-19)**: the 60 s execution lease is not renewed during a long submit loop (a second
+  worker can take over, but can only resubmit the same stored envelope) — still open; the outbound `sp:` memo is not
+  read back from the ledger, so duplicate protection depends on the SQLite file surviving — _fixed later_ (H5, R8,
+  R10: the payout account's complete history is searched for the obligation memo before the claim and before the first
+  submission); a provider claim is not released when a recovery ends in REVIEW — still open (needs a provider release
+  capability); `resolveReview` does not check envelope expiry — _fixed later_ (H6: refused while a stored envelope
+  could still apply; exposed as `close-review` since R18).
 - **Second review risks (2026-12-19, disclosed, not changed)**: on `/provider`, a case with no payment to read (N1)
   shows ✓ because there is nothing to contradict; neither the page nor the verifier looks for _undeclared_ payments
   from the run's user account. The verifier's payout-account count reads one page of 200 plain payments (the runs
-  made far fewer). The operator CLI takes its token as an argument, so it can appear in shell history and process
+  made far fewer). _Both fixed later (H8): complete paged histories and an undeclared-payment check._ The operator CLI takes its token as an argument, so it can appear in shell history and process
   lists. Evidence checksums detect accidental edits only: anyone can recompute them, which is why the verifier
   re-reads the ledger instead of trusting them.
 - **Security**: the private API is token-protected on loopback; this is not a penetration-tested system and the repo

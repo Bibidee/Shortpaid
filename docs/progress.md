@@ -80,7 +80,29 @@ At `1034bef`: `pnpm check` pass (242 tests), mutation test 24/24 caught. At `f53
 mutation test 24/24 caught. The fixture remains a controlled fixture and
 every payout is a testnet XLM stand-in. These are automated tests and an agent review, not an independent audit.
 
-## Verified at the last checkpoint
+## Continuation round (2026-12-21, continuation brief; `main` at `0afb5b0` after the authorized merge, work on the branch)
+
+| Slice                                                      | Outcome                                                                                                                | Evidence                                                                                                  |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Verifier false verifications (R1–R6)                       | Exact asset, operation source, disposition and acknowledgement checks; receipt `/2` bound to the proposal snapshot     | `afaa0a2`, M26–M33                                                                                        |
+| Approval expiry after claim (R7)                           | Nothing signed past the window; audited renewal; DB-enforced                                                           | `72be990`, M34–M36                                                                                        |
+| Obligation identity (R8), concurrent deployments (R9, R10) | Memo from the inbound operation; per-approval claim key; payout history re-read before first submission                | `5f9dc95`, `0e27ea5`, M37–M39                                                                             |
+| REVIEW settlement and acknowledgements (R11, R12)          | Settled envelopes are confirmed; append-only acknowledgement log with backoff and dead letters                         | `92b9dec`, M40–M43                                                                                        |
+| History completeness (R13)                                 | Absence concluded only from a history that starts at account creation                                                  | `67747ff`, M44–M46                                                                                        |
+| Financial invariants                                       | `docs/invariants.md`; 40-seed adversarial model; M47                                                                   | `af7c66a`                                                                                                 |
+| Independent providers and onboarding                       | SEP-24 and import in runner configuration; `init` / `doctor`; live read-only SEP-24 observation of SDF's test anchor   | `6fdc97a`, `7c30c4d`                                                                                      |
+| Operations and security                                    | Backup/restore, rollback guard, `/readyz`, close-review; DB mode 0600; constant-time CLI token compare (R14–R19)       | `804502f`, `docs/operations.md`, `docs/security.md`                                                       |
+| SDK                                                        | Packed ESM + types; an outside project verifies the real receipt                                                       | `3ee6a52`                                                                                                 |
+| Testnet validation                                         | v2 receipt plus three refusals on the real ledger                                                                      | `fdb0103`, `evidence/receipts/receipt-20261221T134650Z/`                                                  |
+| Workspace and public site                                  | Renew, close-review, ack retry, dead letters, scoped ids; receipts on the Verify page                                  | `b38d2ff`, `f46a7ac`, `bd3fd25`                                                                           |
+| Mutation suite                                             | 46/46 caught at `f454d97`; suite green after revert (334 tests)                                                        | `68e0e70`, `evidence/mutation/results.json`                                                               |
+| Benchmarks                                                 | Full lifecycle, refusal and crash-resume timings (offline; network time excluded and stated)                           | `docs/benchmarks.md`, `evidence/bench/lifecycle-20261221T141251Z.json`                                    |
+| Commercial, review, handover                               | Pilot package (nothing sent), founder review, continuation-brief matrix, updated handover; stale limitations annotated | `docs/commercial/pilot-package.md`, `docs/takeover/founder-review.md`, `docs/takeover/evidence-matrix.md` |
+
+Branch work is not merged or deployed; that needs the owner. These are automated tests and an agent review, not an
+independent audit.
+
+## Verified at the 2026-12-19 checkpoint
 
 - `pnpm check` (format, lint, typecheck, 186 tests, build): pass locally (2026-12-19).
 - `pnpm verify:judge`: 37 passed, 0 failed, 0 skipped (live Horizon reachable).

@@ -6,6 +6,7 @@ Everything here runs offline unless marked "testnet".
 pnpm install --frozen-lockfile
 pnpm check                      # format, lint, typecheck, tests, build
 pnpm bench -- --no-write        # matcher and store timings on this machine
+pnpm bench:lifecycle -- --no-write   # full recoveries, refusals and crash-resume (offline)
 ```
 
 **Check a receipt without Shortpaid's code** (testnet read). `scripts/receipt-verify.ts` imports nothing from this

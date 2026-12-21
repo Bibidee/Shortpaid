@@ -1,0 +1,144 @@
+{
+  "schema": "shortpaid.bench-lifecycle/1",
+  "at": "2026-12-21T14:12:51.566Z",
+  "revision": "68e0e70ff1",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "memoryGiB": 16,
+    "node": "v22.23.5"
+  },
+  "environment": "offline: real runner, SQLite files, provider fixture and fake Horizon over loopback HTTP on one shared cloud container",
+  "excludes": "Stellar network latency (ledger close, Horizon round trips) and any real provider latency",
+  "note": "single run; expect run-to-run variance; measurements, not targets",
+  "lifecycle": [
+    {
+      "cases": 1,
+      "scanMs": 14.5,
+      "perRecoveryMs": {
+        "propose": {
+          "n": 1,
+          "median": 7.2,
+          "p95": 7.2,
+          "max": 7.2
+        },
+        "approve": {
+          "n": 1,
+          "median": 7.5,
+          "p95": 7.5,
+          "max": 7.5
+        },
+        "execute": {
+          "n": 1,
+          "median": 48.9,
+          "p95": 48.9,
+          "max": 48.9
+        },
+        "proposeApproveExecute": {
+          "n": 1,
+          "median": 63.6,
+          "p95": 63.6,
+          "max": 63.6
+        }
+      },
+      "checks": {
+        "payoutsOnLedger": 1,
+        "acknowledged": 1
+      }
+    },
+    {
+      "cases": 10,
+      "scanMs": 20.8,
+      "perRecoveryMs": {
+        "propose": {
+          "n": 10,
+          "median": 7.3,
+          "p95": 9.8,
+          "max": 9.8
+        },
+        "approve": {
+          "n": 10,
+          "median": 6.2,
+          "p95": 7.8,
+          "max": 7.8
+        },
+        "execute": {
+          "n": 10,
+          "median": 32,
+          "p95": 37,
+          "max": 37
+        },
+        "proposeApproveExecute": {
+          "n": 10,
+          "median": 45.1,
+          "p95": 50.9,
+          "max": 50.9
+        }
+      },
+      "checks": {
+        "payoutsOnLedger": 10,
+        "acknowledged": 10
+      }
+    },
+    {
+      "cases": 50,
+      "scanMs": 33.2,
+      "perRecoveryMs": {
+        "propose": {
+          "n": 50,
+          "median": 10.2,
+          "p95": 11.8,
+          "max": 12.1
+        },
+        "approve": {
+          "n": 50,
+          "median": 10.2,
+          "p95": 11.6,
+          "max": 12.6
+        },
+        "execute": {
+          "n": 50,
+          "median": 33.4,
+          "p95": 38.8,
+          "max": 39.1
+        },
+        "proposeApproveExecute": {
+          "n": 50,
+          "median": 53.9,
+          "p95": 60.8,
+          "max": 61.9
+        }
+      },
+      "checks": {
+        "payoutsOnLedger": 50,
+        "acknowledged": 50
+      }
+    }
+  ],
+  "refusal": {
+    "reps": 10,
+    "scanMs": {
+      "n": 10,
+      "median": 6.8,
+      "p95": 10.6,
+      "max": 10.6
+    },
+    "proposeRefusedMs": {
+      "n": 10,
+      "median": 3.3,
+      "p95": 3.6,
+      "max": 3.6
+    }
+  },
+  "crashResume": {
+    "reps": 10,
+    "crashPoint": "afterSubmitBeforeRecord",
+    "simulation": "the crash is an exception thrown at the hook inside the process; its finally block releases the execution lease. A killed process leaves the lease held, so a real resume first waits up to the 60 s lease (docs/limitations.md); that wait is excluded",
+    "resumeMs": {
+      "n": 10,
+      "median": 8.3,
+      "p95": 11.2,
+      "max": 11.2
+    }
+  }
+}

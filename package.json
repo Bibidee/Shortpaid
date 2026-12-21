@@ -24,6 +24,7 @@
     "demo:testnet": "node --disable-warning=ExperimentalWarning scripts/demo-testnet.ts",
     "evidence:export": "node --disable-warning=ExperimentalWarning scripts/evidence-export.ts",
     "bench": "node --disable-warning=ExperimentalWarning scripts/bench.ts",
+    "bench:lifecycle": "node --disable-warning=ExperimentalWarning scripts/bench-lifecycle.ts",
     "receipt:verify": "node --disable-warning=ExperimentalWarning scripts/receipt-verify.ts",
     "evidence:verify": "node --disable-warning=ExperimentalWarning scripts/evidence-verify.ts",
     "verify:workspace": "node --disable-warning=ExperimentalWarning scripts/verify-workspace.ts",

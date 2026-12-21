@@ -1,0 +1,54 @@
+{
+  "schema": "shortpaid.bench/1",
+  "at": "2026-12-21T14:12:54.422Z",
+  "revision": "68e0e70ff1",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "memoryGiB": 16,
+    "node": "v22.23.5"
+  },
+  "note": "single run per size on a shared cloud container; expect run-to-run variance",
+  "results": [
+    {
+      "operations": 10000,
+      "intents": 1000,
+      "ms": {
+        "ingestIntents": 239.1,
+        "ingestOperations": 87.8,
+        "loadFromStore": 54.6,
+        "evaluate": 45.4,
+        "saveVerdicts": 14.8,
+        "evaluationCycle": 114.8
+      },
+      "classifications": {
+        "REVIEW": 138,
+        "WAITING": 570,
+        "MATCHED": 292
+      },
+      "operationLookupPlan": [
+        "SEARCH ledger_operations USING INDEX sqlite_autoindex_ledger_operations_1 (network=? AND operation_id=?)"
+      ]
+    },
+    {
+      "operations": 100000,
+      "intents": 1000,
+      "ms": {
+        "ingestIntents": 157.3,
+        "ingestOperations": 829.2,
+        "loadFromStore": 670.5,
+        "evaluate": 193.4,
+        "saveVerdicts": 17.6,
+        "evaluationCycle": 881.5
+      },
+      "classifications": {
+        "MATCHED": 322,
+        "WAITING": 548,
+        "REVIEW": 130
+      },
+      "operationLookupPlan": [
+        "SEARCH ledger_operations USING INDEX sqlite_autoindex_ledger_operations_1 (network=? AND operation_id=?)"
+      ]
+    }
+  ]
+}

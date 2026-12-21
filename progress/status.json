@@ -2,14 +2,18 @@
   "schema_version": 1,
   "project": "Shortpaid",
   "status": "READY_FOR_OWNER_REVIEW",
-  "revision": "f53106e",
-  "updated_at_utc": "2026-12-21T08:50:00Z",
+  "revision": "68e0e70",
+  "updated_at_utc": "2026-12-21T14:20:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
-  "next_action": "Owner: review branch claude/busy-hamilton-2f955g (docs/takeover/handover.md) and decide on merging into main (deploys production). Remaining engineering: SEP-24 port in the CLI, callback dead-letter handling, published SDK.",
+  "next_action": "Owner: review branch claude/busy-hamilton-2f955g (docs/takeover/handover.md, evidence-matrix.md continuation section, defects.md R1-R20) and decide on merging into main (deploys production). Next product step is an Observe pilot with a real team (docs/commercial/pilot-package.md), which needs the owner.",
   "blockers": [
     {
       "id": "owner-actions",
-      "detail": "Merging the takeover branch into main (which deploys production), submission, external contact and any paid service need the owner."
+      "detail": "Merging into main (deploys production), submission, contacting providers or prospects, publishing the SDK, allowing read-only mainnet observation and any paid service need the owner."
+    },
+    {
+      "id": "no-real-provider-claim-port",
+      "detail": "Resolve needs an atomic claim and acknowledgement port; no real provider offers one. Resolve stays fixture-only."
     }
   ],
   "checks": [
@@ -158,6 +162,52 @@
         "docs/takeover/img/operator-workspace.png"
       ],
       "note": "Offline Chromium check 16/16 incl. axe wcag2a/aa; served only on 127.0.0.1 behind the operator token."
+    },
+    {
+      "id": "continuation-defects",
+      "status": "passed",
+      "evidence": ["docs/takeover/defects.md", "evidence/mutation/results.json"],
+      "note": "R1-R20 reproduced before fixing; mutation suite 46/46 caught at f454d97, suite green after revert (334 tests)."
+    },
+    {
+      "id": "continuation-invariants",
+      "status": "passed",
+      "evidence": ["docs/invariants.md", "tests/invariants.test.ts"],
+      "note": "40 seeded adversarial schedules; composite mutant M47 caught by the model alone."
+    },
+    {
+      "id": "continuation-independent-provider",
+      "status": "partial",
+      "evidence": ["evidence/independent/sep24-observe-20261221T133829Z/run.json"],
+      "note": "Configured runner observed SDF public testnet anchor read-only; no commercial provider used."
+    },
+    {
+      "id": "continuation-testnet-validation",
+      "status": "passed",
+      "evidence": ["evidence/receipts/receipt-20261221T134650Z/run.json"],
+      "note": "v2 receipt verified live (exit 0), doctored copy exit 1; underpaid, paid-twice and restored-database refusals; one payout."
+    },
+    {
+      "id": "continuation-benchmarks",
+      "status": "passed",
+      "evidence": [
+        "docs/benchmarks.md",
+        "evidence/bench/lifecycle-20261221T141251Z.json",
+        "evidence/bench/bench-20261221T141254Z.json"
+      ],
+      "note": "Offline single runs; network time excluded and stated."
+    },
+    {
+      "id": "continuation-sdk",
+      "status": "partial",
+      "evidence": ["scripts/sdk-consumer-test.ts", "evidence/sdk/"],
+      "note": "Outside consumer test passes; not published (owner)."
+    },
+    {
+      "id": "continuation-deployment",
+      "status": "blocked_on_owner",
+      "evidence": ["docs/takeover/handover.md"],
+      "note": "Branch work not merged or deployed; production remains 0afb5b0."
     }
   ]
 }
