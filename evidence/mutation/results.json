@@ -1,8 +1,8 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "42f71b1d91",
-  "ran_utc": "2026-12-21T08:33:34.051Z",
-  "baseline_tests": 242,
+  "commit": "f53106e327",
+  "ran_utc": "2026-12-21T08:47:53.940Z",
+  "baseline_tests": 244,
   "mutants": [
     {
       "id": "M1",
@@ -205,6 +205,7 @@
       "caught": true,
       "failing_tests": [
         "exception report from the runner reports a missed payment with its candidate, coverage and recommended action; the shared view hides references",
+        "operator workspace report, shared report and receipt routes",
         "exception report (shortpaid.exception-report/1) shares an allowlisted projection: private references become salted commitments",
         "exception report (shortpaid.exception-report/1) uses fresh random salts, so equal values do not produce linkable commitments"
       ]

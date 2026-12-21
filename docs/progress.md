@@ -72,7 +72,11 @@ Defect hypotheses were reproduced before being called defects (`docs/takeover/de
 | Performance                  | Matcher indexed: 100k operations × 1,000 intents 11.8 s → 0.3 s on this container; identical verdicts on 5,000 random worlds versus the frozen previous matcher              | `844fd60`, `evidence/bench/`, `tests/differential-matcher.test.ts`, M25 |
 | SP-RECEIPT-1 (testnet)       | One 2 XLM recovery: customer tx `2d3f7056…`, payout tx `5d22a395…`, signed receipt verified live by the independent verifier (exit 0), doctored copy rejected (exit 1)       | `evidence/receipts/receipt-20261221T083520Z/`                           |
 
-At `1034bef`: `pnpm check` pass (242 tests), mutation test 24/24 caught. The fixture remains a controlled fixture and
+| Audit documents | Assessment, evidence matrix, ADR-0001..0004, privacy model, positioning, quickstart, handover | `docs/takeover/` |
+| Operator workspace | Loopback-only page: health, inbox, case detail, typed-id approval in resolve mode, receipt; reports no longer recommend a second proposal once a recovery exists | `f53106e`; `pnpm verify:workspace` 16/16 |
+
+At `1034bef`: `pnpm check` pass (242 tests), mutation test 24/24 caught. At `f53106e`: `pnpm check` pass (244 tests),
+mutation test 24/24 caught. The fixture remains a controlled fixture and
 every payout is a testnet XLM stand-in. These are automated tests and an agent review, not an independent audit.
 
 ## Verified at the last checkpoint

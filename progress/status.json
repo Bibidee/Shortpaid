@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "project": "Shortpaid",
-  "status": "TAKEOVER_IN_PROGRESS",
-  "revision": "1034bef",
-  "updated_at_utc": "2026-12-21T08:40:00Z",
+  "status": "READY_FOR_OWNER_REVIEW",
+  "revision": "f53106e",
+  "updated_at_utc": "2026-12-21T08:50:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
-  "next_action": "Takeover: architecture assessment, ADRs, evidence matrix, privacy threat model, SDK/quickstart, operator workspace, handover (docs/takeover/). main stays at 6abc491 until the owner authorizes a merge.",
+  "next_action": "Owner: review branch claude/busy-hamilton-2f955g (docs/takeover/handover.md) and decide on merging into main (deploys production). Remaining engineering: SEP-24 port in the CLI, callback dead-letter handling, published SDK.",
   "blockers": [
     {
       "id": "owner-actions",
@@ -147,6 +147,17 @@
         "tests/differential-matcher.test.ts"
       ],
       "note": "Single-run measurements on a shared 4-core container; not a capacity guarantee."
+    },
+    {
+      "id": "takeover-workspace",
+      "status": "passed",
+      "evidence": [
+        "apps/runner/src/workspace.ts",
+        "scripts/verify-workspace.ts",
+        "tests/workspace.test.ts",
+        "docs/takeover/img/operator-workspace.png"
+      ],
+      "note": "Offline Chromium check 16/16 incl. axe wcag2a/aa; served only on 127.0.0.1 behind the operator token."
     }
   ]
 }
