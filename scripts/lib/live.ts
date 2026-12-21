@@ -112,6 +112,8 @@ export interface ProviderProcess {
   url: string;
   providerToken: string;
   adminToken: string;
+  /** public key of the fixture's acknowledgement signer */
+  signingKey: string;
   child: ChildProcess;
   stop(): Promise<void>;
 }
@@ -121,6 +123,7 @@ export async function startProviderProcess(opts: {
   receivingAccount: string;
   dbPath: string;
   horizonUrl?: string;
+  signingSecret?: string;
 }): Promise<ProviderProcess> {
   mkdirSync(dirname(opts.dbPath), { recursive: true });
   const child = spawn(
@@ -134,29 +137,33 @@ export async function startProviderProcess(opts: {
         STELLAR_HORIZON_URL: opts.horizonUrl ?? TESTNET_HORIZON,
         PROVIDER_POLL_MS: '2000',
         PROVIDER_COMPLETION_MS: '3000',
+        ...(opts.signingSecret ? { PROVIDER_SIGNING_SECRET: opts.signingSecret } : {}),
       },
       stdio: ['ignore', 'pipe', 'inherit'],
     },
   );
-  const creds = await new Promise<{ url: string; providerToken: string; adminToken: string }>(
-    (resolve, reject) => {
-      let buf = '';
-      const timer = setTimeout(() => reject(new Error('provider did not start in 20 s')), 20_000);
-      child.stdout?.on('data', (d: Buffer) => {
-        buf += d.toString();
-        const nl = buf.indexOf('\n');
-        if (nl >= 0) {
-          clearTimeout(timer);
-          try {
-            resolve(JSON.parse(buf.slice(0, nl)));
-          } catch (e) {
-            reject(e);
-          }
+  const creds = await new Promise<{
+    url: string;
+    providerToken: string;
+    adminToken: string;
+    signingKey: string;
+  }>((resolve, reject) => {
+    let buf = '';
+    const timer = setTimeout(() => reject(new Error('provider did not start in 20 s')), 20_000);
+    child.stdout?.on('data', (d: Buffer) => {
+      buf += d.toString();
+      const nl = buf.indexOf('\n');
+      if (nl >= 0) {
+        clearTimeout(timer);
+        try {
+          resolve(JSON.parse(buf.slice(0, nl)));
+        } catch (e) {
+          reject(e);
         }
-      });
-      child.on('exit', (c) => reject(new Error(`provider exited early (${c})`)));
-    },
-  );
+      }
+    });
+    child.on('exit', (c) => reject(new Error(`provider exited early (${c})`)));
+  });
   return {
     ...creds,
     child,

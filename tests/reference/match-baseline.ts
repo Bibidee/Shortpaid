@@ -1,7 +1,6 @@
 // FROZEN REFERENCE: packages/core/src/match.ts exactly as at 86af794, before the indexing in takeover §21.
 // Used only by tests/differential-matcher.test.ts to prove the optimized matcher returns identical verdicts.
 // Do not edit; only the imports were redirected to the package.
-/* eslint-disable */
 import {
   canonicalJson,
   memoIdentity,

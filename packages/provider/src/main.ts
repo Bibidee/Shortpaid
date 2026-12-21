@@ -15,9 +15,16 @@ const handle = await startProvider({
   horizon: new HorizonClient({ baseUrl: horizonUrl }),
   pollMs: Number(process.env.PROVIDER_POLL_MS ?? 2000),
   completionMs: Number(process.env.PROVIDER_COMPLETION_MS ?? 3000),
+  // acknowledgement signing key (signs statements only, never funded); generated per process when unset
+  ...(process.env.PROVIDER_SIGNING_SECRET ? { signingSecret: process.env.PROVIDER_SIGNING_SECRET } : {}),
 });
 console.log(
-  JSON.stringify({ url: handle.url, providerToken: handle.providerToken, adminToken: handle.adminToken }),
+  JSON.stringify({
+    url: handle.url,
+    providerToken: handle.providerToken,
+    adminToken: handle.adminToken,
+    signingKey: handle.signingKey,
+  }),
 );
 const stop = () => void handle.close().then(() => process.exit(0));
 process.on('SIGTERM', stop);
