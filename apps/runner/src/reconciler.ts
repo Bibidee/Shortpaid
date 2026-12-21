@@ -4,6 +4,8 @@ import {
   formatStroops,
   matcherPolicy,
   memoIdentity,
+  obligationKey,
+  obligationMemo,
   policyDigest,
   recoveryEligibility,
   type Asset,
@@ -528,7 +530,8 @@ export class Reconciler {
       to: intent.recipient,
       asset: { type: 'native' },
       amountStroops: intent.amountStroops,
-      memoText: `sp:${rec.idempotencyKey.slice(0, 16)}`,
+      // derived from the inbound operation alone, so the ledger guard finds it whatever the provider calls the intent
+      memoText: obligationMemo(config.network, rec.operationId),
       intentId,
       operationId: rec.operationId,
       incomingTxHash: store.getOperation(rec.network, rec.operationId)?.txHash ?? null,
@@ -900,11 +903,18 @@ export class Reconciler {
    * Anything short of reading the whole history is 'unknown', and callers then send nothing.
    */
   async priorPayoutOnLedger(
-    payload: Pick<PayoutPayload, 'from' | 'memoText'>,
+    payload: Pick<PayoutPayload, 'from' | 'memoText' | 'operationId' | 'idempotencyKey'>,
     exceptTxHash: string | null,
   ): Promise<
     { status: 'none' } | { status: 'found'; txHash: string } | { status: 'unknown'; detail: string }
   > {
+    // Every memo a payout for this obligation could carry: the approved one, the obligation memo (derived from the
+    // inbound operation only) and the memo of approvals made before obligation memos existed (recovery key).
+    const memos = new Set([
+      payload.memoText,
+      obligationMemo(this.config.network, payload.operationId),
+      `sp:${payload.idempotencyKey.slice(0, 16)}`,
+    ]);
     let cursor: string | null = null;
     try {
       for (let page = 0; page < this.maxPages; page++) {
@@ -914,7 +924,7 @@ export class Reconciler {
             i.op.success &&
             i.op.source === payload.from &&
             i.op.memo.type === 'text' &&
-            i.op.memo.value === payload.memoText &&
+            memos.has(i.op.memo.value) &&
             i.op.txHash !== exceptTxHash,
         );
         if (hit) return { status: 'found', txHash: hit.op.txHash };
@@ -1379,6 +1389,7 @@ export class Reconciler {
       },
       exceptionReportId: report?.reportId ?? null,
       obligation: {
+        key: obligationKey(this.config.network, rec.operationId),
         intentId,
         externalId,
         amountStroops: BigInt(expected.amountStroops),
@@ -1389,6 +1400,10 @@ export class Reconciler {
         providerVersion: proposal.provider?.version ?? payload?.providerVersion ?? 0,
       },
       bindings: {
+        memoRule:
+          payload && payload.memoText !== obligationMemo(this.config.network, rec.operationId)
+            ? 'recovery-key-1'
+            : 'obligation-1',
         proposalDigest: digestOf(rec.proposalPayload),
         approvalDigest: rec.immutablePayload ? digestOf(rec.immutablePayload) : null,
       },

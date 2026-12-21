@@ -27,6 +27,9 @@ correct behaviour and fails at the baseline, then fixed, then guarded by a mutan
   the claim, retries of the same envelope are never blocked by new evidence, because the envelope may already be
   applied.
 - **Testnet resets** remain detected as ledger regression; saved evidence becomes a historical snapshot.
+- **Payouts made before R8** carry the recovery-key memo (which includes the provider's intent id). The ledger guard
+  still finds them for the same intent id, but not if the provider later reissues that obligation under a new id. No
+  such payout exists outside test and SP-RECEIPT-1 accounts.
 - These are automated tests and an agent-performed review, not an independent professional security audit.
 
 ## Post-takeover round (from 2026-12-21, baseline `0afb5b0`)
@@ -45,6 +48,7 @@ by a test that re-signs the lying receipt with the real issuer key (valid id, va
 | R6  | Malformed receipts were partly checked (found in review)                                                 | **Yes.** A missing `disposition` or a non-integer amount reached later checks                                           | Medium                                 | Structure validated before any value is trusted; malformed is `CONTRADICTED`, unknown versions `UNSUPPORTED`                                                                                                                      | M30   |
 
 | R7 | After the provider claim, a resume past the approval window built and submitted a payout under the expired approval | **Yes.** Crash at `afterProviderClaim`, clock +16 min, resume: an envelope was signed (`tests/lifecycle-authorization.test.ts`) | High (payout under expired authorization) | The window is checked again immediately before signing; past it the case moves AUTHORIZED -> REVIEW with nothing signed and the claim held. An operator may renew it (`renew` CLI / API): fresh complete coverage, no other payment, no payout in the payout account's history, unchanged policy and payout, and the provider re-confirming the same open claim. The approved payout never changes; renewals are append-only. The database refuses REVIEW -> AUTHORIZED once anything was signed (migration 4). Envelopes already signed are still settled after expiry, never replaced | M34–M36 |
+| R8 | A provider reissuing a paid obligation under a new intent id, plus a restored Shortpaid database, got the same inbound payment paid twice | **Yes.** `tests/obligation-identity.test.ts`: the second recovery was `CONFIRMED` (two payouts). The payout memo, and so the ledger guard, derived from the intent id | Critical (duplicate payout) | The obligation is the inbound payment: `obligationKey(network, operationId)` (`packages/core/src/obligation.ts`); the payout memo derives from it alone, the ledger guard searches it plus the approved and legacy memos, receipts v2 carry the key and memo rule and the verifier recomputes the key from the inbound operation id | M37 |
 
 Also added: the payout is checked against the obligation and the recovery key without the ledger (memo derives from the
 key; amount, asset, recipient and the acknowledgement's intent agree; M31), and an open envelope named in a v2 receipt is

@@ -108,6 +108,8 @@ export interface Receipt {
   exceptionReportId: string | null;
   /** the obligation as recorded in the proposal when it was made; later provider edits do not change it */
   obligation: {
+    /** sha256 of {v:'shortpaid-obligation-1', network, operationId}: the inbound payment this receipt is about */
+    key: string;
     intentId: string;
     externalId: string;
     amountStroops: bigint;
@@ -120,6 +122,8 @@ export interface Receipt {
   };
   /** sha256 of the stored, immutable records this receipt was derived from */
   bindings: {
+    /** how the payout memo is derived: from the obligation key, or (approvals before 2026-12-21) the recovery key */
+    memoRule: 'obligation-1' | 'recovery-key-1';
     proposalDigest: string;
     approvalDigest: string | null;
   };

@@ -6,3 +6,4 @@ export * from './sha256.ts';
 export * from './state.ts';
 export * from './types.ts';
 export * from './policy.ts';
+export * from './obligation.ts';

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { CrashPoint } from '@shortpaid/runner';
+import { obligationMemo } from '@shortpaid/core';
 import { World } from './helpers/world.ts';
 
 let w: World;
@@ -152,7 +153,8 @@ describe('recovery lifecycle', () => {
       amount: '10.0000000',
       txHash: rec.outboundTxHash,
     });
-    expect(payoutRecord.memo).toBe(`sp:${rec.idempotencyKey.slice(0, 16)}`);
+    // the payout memo derives from the inbound operation alone (post-takeover R8), not from the provider's intent id
+    expect(payoutRecord.memo).toBe(obligationMemo('testnet', rec.operationId));
     expect((await w.client.getIntent(id))?.providerState).toBe('completed');
 
     // replay: approve again, execute again, scan again, propose again

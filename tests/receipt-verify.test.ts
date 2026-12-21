@@ -297,7 +297,8 @@ describe('receipt-verify: structure, cross-field consistency and exact chain ide
     const { signed } = await resolvedWorld();
     const cases: [(b: any) => void, RegExp][] = [
       [(b) => (b.obligation.amountStroops = 30_000_000n), /differs from the obligation/],
-      [(b) => (b.issuerAssertions.idempotencyKey = '0'.repeat(64)), /not the recovery key's memo/],
+      [(b) => (b.bindings.memoRule = 'recovery-key-1'), /not the recovery key's memo/],
+      [(b) => (b.obligation.key = '0'.repeat(64)), /not the key of inbound operation/],
       [(b) => (b.obligation.recipient = w.customer.publicKey), /obligation's recipient/],
       [(b) => (b.obligation.intentId = 'another-intent'), /different intent/],
     ];

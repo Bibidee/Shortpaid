@@ -185,6 +185,8 @@ function structureProblems(r: any, v: 1 | 2): string[] {
   need(isG(ob?.destination), 'obligation.destination');
   if (v === 1) need(typeof ob?.memo === 'string', 'obligation.memo');
   else {
+    need(HEX64.test(ob?.key ?? ''), 'obligation.key');
+    need(['obligation-1', 'recovery-key-1'].includes(r.bindings?.memoRule), 'bindings.memoRule');
     need(typeof ob?.intentId === 'string' && ob.intentId.length > 0, 'obligation.intentId');
     need(typeof ob?.externalId === 'string', 'obligation.externalId');
     need(MEMO_TYPES.includes(ob?.memo?.type) && typeof ob?.memo?.value === 'string', 'obligation.memo');
@@ -273,9 +275,25 @@ function consistencyProblems(r: any, v: 1 | 2): { disposition: string[]; binding
   if (v === 2 && r.chainFacts.openEnvelope && paidOut) d.push('a settled payout cannot also be open');
 
   const key = r.issuerAssertions.idempotencyKey;
+  // the obligation is the inbound payment; its key is recomputed here, not taken from the receipt
+  const obligationKey = sha256(
+    canon({
+      v: 'shortpaid-obligation-1',
+      network: r.scope.network,
+      operationId: r.chainFacts.inbound.operationId,
+    }),
+  ).toString('hex');
+  if (v === 2 && r.obligation.key !== obligationKey)
+    b.push(
+      `obligation key ${r.obligation.key} is not the key of inbound operation ${r.chainFacts.inbound.operationId}`,
+    );
   if (out) {
-    if (out.memoText !== `sp:${key.slice(0, 16)}`)
-      b.push(`payout memo "${out.memoText}" is not the recovery key's memo "sp:${key.slice(0, 16)}"`);
+    const rule = v === 2 ? r.bindings.memoRule : 'recovery-key-1';
+    const want = rule === 'obligation-1' ? `sp:${obligationKey.slice(0, 16)}` : `sp:${key.slice(0, 16)}`;
+    if (out.memoText !== want)
+      b.push(
+        `payout memo "${out.memoText}" is not the ${rule === 'obligation-1' ? 'obligation' : "recovery key's"} memo "${want}"`,
+      );
     if (out.amountStroops !== r.obligation.amountStroops)
       b.push(`payout amount ${out.amountStroops} differs from the obligation ${r.obligation.amountStroops}`);
     if (canon(out.asset) !== canon(r.obligation.asset))
@@ -390,7 +408,7 @@ export async function verifyReceipt(signed: any, o: Options): Promise<Claim[]> {
     c.binding.length
       ? c.binding.join('; ')
       : r.chainFacts.outbound
-        ? 'memo derives from the recovery key; amount, asset' +
+        ? `memo derives from the ${v === 2 && r.bindings.memoRule === 'obligation-1' ? 'inbound operation' : 'recovery key'}; amount, asset` +
           (v === 2 ? ', recipient' : '') +
           (ack ? ' and the acknowledgement' : '') +
           ' agree'

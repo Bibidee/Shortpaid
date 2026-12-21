@@ -238,7 +238,7 @@ const MUTANTS: Mutant[] = [
     id: 'M31',
     guard: 'verifier: payout bound to obligation and recovery key',
     file: 'scripts/receipt-verify.ts',
-    edits: [['    if (out.memoText !== `sp:${key.slice(0, 16)}`)', '    if (false)']],
+    edits: [['    if (out.memoText !== want)', '    if (false)']],
   },
   {
     id: 'M32',
@@ -287,6 +287,17 @@ const MUTANTS: Mutant[] = [
       [
         "    if (others.length > 0) return deny('CONFLICTING_PAYMENT'",
         "    if (others.length < 0) return deny('CONFLICTING_PAYMENT'",
+      ],
+    ],
+  },
+  {
+    id: 'M37',
+    guard: 'payout memo derives from the inbound operation, not the provider intent id (post-takeover R8)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        '      memoText: obligationMemo(config.network, rec.operationId),',
+        '      memoText: `sp:${rec.idempotencyKey.slice(0, 16)}`,',
       ],
     ],
   },
