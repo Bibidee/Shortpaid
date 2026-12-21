@@ -86,6 +86,15 @@ describe('provider configuration', () => {
       /observation only/,
     );
     expect(() => parseConfig({ ...sep, SEP24_TRACKED_IDS: ' , ' })).toThrow(/SEP24_TRACKED_IDS/);
+    // a malformed key is reported by name, never echoed
+    let msg = '';
+    try {
+      parseConfig({ ...sep, SEP24_AUTH_SECRET: 'SNOTAKEY-but-private-text' });
+    } catch (e) {
+      msg = (e as Error).message;
+    }
+    expect(msg).toMatch(/SEP24_AUTH_SECRET/);
+    expect(msg).not.toContain('private-text');
     expect(() => parseConfig({ ...sep, SEP24_TRACKED_IDS: 'a1,../x' })).toThrow(/SEP24_TRACKED_IDS/);
     expect(() => parseConfig({ ...sep, RECEIPT_ISSUER_SECRET: sep.SEP24_AUTH_SECRET })).toThrow(
       /keys are separated/,

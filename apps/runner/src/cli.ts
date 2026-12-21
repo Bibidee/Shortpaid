@@ -4,18 +4,22 @@ import { dirname } from 'node:path';
 import { canonicalJson, formatStroops } from '@shortpaid/core';
 import { shareReport } from '@shortpaid/receipts';
 import { HorizonClient } from '@shortpaid/stellar';
-import { Store, migrate, openDb } from '@shortpaid/store';
+import { Store, backupDatabase, migrate, openDb, restoreDatabase } from '@shortpaid/store';
 import { loadEnvFile, parseConfig } from './config.ts';
 import { doctor, writeEnvTemplate, type ProviderKind } from './onboarding.ts';
 import { openProvider } from './providers.ts';
 import { Reconciler } from './reconciler.ts';
-import { caseView, startOperatorServer } from './server.ts';
+import { caseView, safeEqual, startOperatorServer } from './server.ts';
 
 const USAGE = `usage: shortpaid <command> [args]
   init [--provider fixture|sep24|import] [--file .env.local]
                                   write a configuration template (never overwrites; tokens generated, keys blank)
   doctor                          check the configuration against Horizon, the account and the provider (read-only)
-  migrate                         create/upgrade the SQLite schema
+  migrate                         create/upgrade the SQLite schema (refuses a database from a newer release)
+  backup <file>                   consistent online copy + manifest (<file>.json: schema version, sha256)
+  restore <file> --original-stopped
+                                  replace the database with a verified backup; the replaced file is kept.
+                                  Only after every process using the database has stopped (docs/operations.md)
   scan                            read the provider and the ledger, evaluate every intent
   inspect [intent-id]             show cases (or one case with its evidence and audit trail)
   propose <intent-id>             record the reviewable proposal (read-only for the provider)
@@ -24,6 +28,9 @@ const USAGE = `usage: shortpaid <command> [args]
   renew <intent-id> --confirm <intent-id> --network testnet --operator-token <token>
                                   renew an approval that expired after the provider claim and before
                                   anything was signed (fresh evidence is re-checked), then execute
+  close-review <intent-id> --confirm <intent-id> --note <text> --operator-token <token>
+                                  close a REVIEW case as "no payout" (refused while the stored envelope could
+                                  still apply or is on the ledger); a provider claim stays with the provider
   ack-retry <intent-id>           ask the provider again to acknowledge a confirmed payout (also after a dead letter)
   health                          mode, coverage watermark, provider freshness, unsettled outcomes
   report <intent-id> [--shared]   canonical exception report (--shared: allowlisted projection, salts to stderr)
@@ -67,11 +74,26 @@ async function main(argv: string[]): Promise<number> {
   const parsed = parseConfig(process.env);
   const config = parsed;
   mkdirSync(dirname(config.dbPath), { recursive: true });
+  if (cmd === 'restore') {
+    const file = rest.find((a) => !a.startsWith('--'));
+    if (!file) return (console.error(USAGE), 2);
+    const out = restoreDatabase(file, config.dbPath, {
+      originalStopped: rest.includes('--original-stopped'),
+    });
+    json({ restored: config.dbPath, from: file, ...out });
+    return 0;
+  }
   const db = openDb(config.dbPath);
   migrate(db);
   const store = new Store(db);
   if (cmd === 'migrate') {
     console.log(`schema ready at ${config.dbPath}`);
+    return 0;
+  }
+  if (cmd === 'backup') {
+    const file = rest.find((a) => !a.startsWith('--'));
+    if (!file) return (console.error(USAGE), 2);
+    json(backupDatabase(db, file));
     return 0;
   }
   const { port, policy } = await openProvider(parsed);
@@ -155,7 +177,7 @@ async function main(argv: string[]): Promise<number> {
       if (flag('confirm') !== id)
         return (console.error('refused: --confirm must repeat the intent id exactly'), 2);
       const tok = flag('operator-token') ?? '';
-      if (tok !== config.operatorToken) {
+      if (!safeEqual(tok, config.operatorToken)) {
         store.audit('unauthenticated', 'APPROVAL_DENIED', id, { denial: 'BAD_OPERATOR_TOKEN' });
         return (console.error('refused: operator token rejected'), 3);
       }
@@ -170,7 +192,7 @@ async function main(argv: string[]): Promise<number> {
         return (console.error('refused: pass --network testnet (writes are testnet-only)'), 2);
       if (flag('confirm') !== id)
         return (console.error('refused: --confirm must repeat the intent id exactly'), 2);
-      if ((flag('operator-token') ?? '') !== config.operatorToken) {
+      if (!safeEqual(flag('operator-token') ?? '', config.operatorToken)) {
         store.audit('unauthenticated', 'RENEWAL_DENIED', id, { denial: 'BAD_OPERATOR_TOKEN' });
         return (console.error('refused: operator token rejected'), 3);
       }
@@ -178,6 +200,20 @@ async function main(argv: string[]): Promise<number> {
       if (!n.ok) return (json(n), 4);
       json(await r.execute(id));
       return 0;
+    }
+    case 'close-review': {
+      if (!id) return (console.error(USAGE), 2);
+      if (flag('confirm') !== id)
+        return (console.error('refused: --confirm must repeat the intent id exactly'), 2);
+      const note = flag('note') ?? '';
+      if (note.trim().length < 3) return (console.error('refused: --note must say why (it is audited)'), 2);
+      if (!safeEqual(flag('operator-token') ?? '', config.operatorToken)) {
+        store.audit('unauthenticated', 'REVIEW_CLOSE_DENIED', id, { denial: 'BAD_OPERATOR_TOKEN' });
+        return (console.error('refused: operator token rejected'), 3);
+      }
+      const out = await r.resolveReview(id, 'operator', note.slice(0, 500));
+      json(out);
+      return out.ok ? 0 : 4;
     }
     case 'ack-retry': {
       if (!id) return (console.error(USAGE), 2);

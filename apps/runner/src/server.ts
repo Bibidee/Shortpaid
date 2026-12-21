@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { formatStroops } from '@shortpaid/core';
+import { schemaStatus } from '@shortpaid/store';
 import type { Reconciler } from './reconciler.ts';
 
 /**
@@ -17,7 +18,7 @@ export interface OperatorServer {
 
 const ID = /^[\w-]{1,64}$/;
 
-function safeEqual(a: string, b: string): boolean {
+export function safeEqual(a: string, b: string): boolean {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
@@ -92,6 +93,17 @@ export async function startOperatorServer(
             });
             return void res.end(asset.body);
           }
+        }
+        // readiness for a supervisor: no data, no counts; ready only with the database usable at this code's schema
+        if (req.method === 'GET' && new URL(req.url ?? '/', 'http://localhost').pathname === '/readyz') {
+          let ready = false;
+          try {
+            const st = schemaStatus(r.store.db);
+            ready = !st.ahead && !st.behind;
+          } catch {
+            ready = false;
+          }
+          return send(res, ready ? 200 : 503, { ready });
         }
         const h = req.headers.authorization ?? '';
         const token = h.startsWith('Bearer ') ? h.slice(7) : '';

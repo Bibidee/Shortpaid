@@ -1,3 +1,4 @@
+import { chmodSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type * as Sqlite from 'node:sqlite';
 import type { DatabaseSync as DatabaseSyncType, StatementSync } from 'node:sqlite';
@@ -80,8 +81,11 @@ export class Db {
   }
 }
 
+/** Opens (or creates) a database readable by its owner only: it holds approvals, evidence and the audit log. */
 export function openDb(path: string): Db {
-  return new Db(path);
+  const db = new Db(path);
+  if (path !== ':memory:' && !path.startsWith('file:')) chmodSync(path, 0o600);
+  return db;
 }
 
 export const num = (v: unknown): number => Number(v);

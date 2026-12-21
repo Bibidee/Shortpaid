@@ -147,6 +147,57 @@ describe('CLI refusals (R11)', () => {
     expect(w.store.listAudit(id).some((a) => a.event === 'APPROVAL_DENIED')).toBe(true);
   });
 
+  it('close-review closes an unsigned REVIEW case as no payout, only with confirm, a note and the token', async () => {
+    w = await World.create({ wallClockOffsetMs: -120_000 });
+    const id = await missed(w);
+    await w.recon.propose(id);
+    await w.recon.approve(id, 'operator');
+    // the claim succeeds, the process dies, and the approval window ends before anything is signed
+    w.newReconciler((p) => {
+      if (p === 'afterProviderClaim') throw new Error('crash');
+    });
+    await w.recon.execute(id).catch(() => undefined);
+    w.newReconciler();
+    await w.advance(16 * 60_000);
+    expect((await w.recon.execute(id)).status).toBe('REVIEW');
+    w.store.db.close();
+    (w as unknown as { store?: unknown }).store = undefined;
+    const env = {
+      STELLAR_NETWORK: 'testnet',
+      STELLAR_HORIZON_URL: w.fh.url,
+      SHORTPAID_ALLOW_LOOPBACK: '1',
+      DB_PATH: w.dbPath,
+      TEST_DESTINATION: w.receiving.publicKey,
+      TEST_PAYOUT_SECRET: w.payout.secret,
+      DEMO_PROVIDER_URL: w.provider.url,
+      DEMO_PROVIDER_TOKEN: w.provider.providerToken,
+      DEMO_OPERATOR_TOKEN: tok,
+    };
+    const base = [
+      'close-review',
+      id,
+      '--confirm',
+      id,
+      '--note',
+      'refunded by the provider',
+      '--operator-token',
+    ];
+    expect((await runCli(['close-review', id, '--note', 'x y z', '--operator-token', tok], env)).code).toBe(
+      2,
+    );
+    expect((await runCli(['close-review', id, '--confirm', id, '--operator-token', tok], env)).code).toBe(2);
+    expect((await runCli([...base, 'nope'], env)).code).toBe(3);
+    const ok = await runCli([...base, tok], env);
+    expect(ok.code, ok.err).toBe(0);
+    expect(JSON.parse(ok.out)).toEqual({ ok: true, providerClaimRetained: true });
+    w.newReconciler();
+    expect(w.store.getRecovery(id)?.state).toBe('REVOKED');
+    expect(w.store.listAudit(id).map((a) => a.event)).toEqual(
+      expect.arrayContaining(['REVIEW_CLOSE_DENIED', 'REVIEW_RESOLVED_NO_PAYOUT']),
+    );
+    expect(w.payoutsOnLedger()).toBe(0);
+  });
+
   it('a valid CLI approval executes exactly one payout (separate OS process)', async () => {
     w = await World.create({ wallClockOffsetMs: -120_000 });
     const id = await missed(w);

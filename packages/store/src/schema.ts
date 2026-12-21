@@ -260,10 +260,25 @@ export const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
   { version: 6, sql: MIGRATION_6 },
 ];
 
+export const LATEST_SCHEMA = Math.max(...MIGRATIONS.map((m) => m.version));
+
+/** The database's schema version against this code's. `ahead`: written by a newer Shortpaid than this one. */
+export function schemaStatus(db: Db): { current: number; latest: number; ahead: boolean; behind: boolean } {
+  const has = db.get("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'");
+  const current = has ? Number(db.get('SELECT MAX(version) AS v FROM schema_migrations')?.v ?? 0) : 0;
+  return { current, latest: LATEST_SCHEMA, ahead: current > LATEST_SCHEMA, behind: current < LATEST_SCHEMA };
+}
+
 export function migrate(db: Db, now: () => string = () => new Date().toISOString()): number[] {
   db.exec(
     'CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL) STRICT',
   );
+  // a rollback must not run old code on a database whose newer rules (triggers, constraints) it does not know
+  const st = schemaStatus(db);
+  if (st.ahead)
+    throw new Error(
+      `database schema ${st.current} is newer than this code (${st.latest}): run the newer release, or restore the backup taken before it`,
+    );
   const applied: number[] = [];
   for (const m of MIGRATIONS) {
     db.transaction(() => {

@@ -19,5 +19,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # every mutant still applies to exactly one place (the full mutation run is too long for each push);
+      # it runs first because it refuses a working tree that the build has touched
+      - run: node --disable-warning=ExperimentalWarning scripts/mutation-test.ts --preflight
       # format, lint, typecheck, unit + real-SQLite tests, build. No public network, no secrets, no payments.
       - run: pnpm check
+      # known vulnerabilities in production dependencies fail the build
+      - run: pnpm audit --prod --audit-level=high

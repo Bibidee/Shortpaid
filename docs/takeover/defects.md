@@ -30,7 +30,7 @@ correct behaviour and fails at the baseline, then fixed, then guarded by a mutan
 - **Two live copies of the same database** (restored after approval while the original still runs) share the claim
   key, so the provider cannot tell them apart; the payout-history re-read before the first submission (R10) narrows the
   window to the time between that read and the submission, but cannot close it. Operational rule: never start a
-  restored copy while the original may still run (`docs/operations.md`).
+  restored copy while the original may still run (`docs/operations.md`, Restore).
 - **Payouts made before R8** carry the recovery-key memo (which includes the provider's intent id). The ledger guard
   still finds them for the same intent id, but not if the provider later reissues that obligation under a new id. No
   such payout exists outside test and SP-RECEIPT-1 accounts.
