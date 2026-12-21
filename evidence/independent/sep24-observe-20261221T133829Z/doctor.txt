@@ -1,0 +1,7 @@
+PASS  network: testnet (writes are testnet-only)
+PASS  horizon: https://horizon-testnet.stellar.org at ledger 6367327
+PASS  receiving account history: history starts at the account creation (complete)
+PASS  provider: sep24 (sep24:testanchor.stellar.org): 8 record(s) readable
+PASS  mode: observe: no payout key is used
+PASS  detection policy: anchor-sdf-testnet-1 (measured)
+WARN  receipts: RECEIPT_ISSUER_SECRET is not set: receipts are unsigned

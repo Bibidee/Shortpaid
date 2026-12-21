@@ -1,0 +1,180 @@
+{
+  "schema": "shortpaid.independent-observe/1",
+  "kind": "read-only observation of an independent provider",
+  "provider": "SDF testnet reference anchor (testanchor.stellar.org), SEP-10 + SEP-24 GET only",
+  "network": "testnet",
+  "git_revision": "6fdc97a46134b4a1640658ee32faccd61c17d349",
+  "configuration": {
+    "SHORTPAID_PROVIDER": "sep24",
+    "SHORTPAID_MODE": "observe",
+    "SEP24_HOME_DOMAIN": "testanchor.stellar.org",
+    "TEST_DESTINATION": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF",
+    "SEP24_TRACKED_IDS": [
+      "5fc87a9f-045c-44d8-9b05-64ec9aac0606",
+      "6a13174c-f4b8-4b54-82a9-a571868a2774",
+      "7fc76c66-dd95-46e2-90e6-ae2945b3592c",
+      "7c14e074-3110-4026-8557-267cf2ad783b",
+      "0443f57d-8274-40d7-bae0-5436ea1e3612",
+      "a8a203cc-f48d-4355-ab44-e52663655c2c",
+      "9955150c-d028-4d81-9c19-a14c1bbb0e64",
+      "3f9909ca-8791-4b44-8724-e1cc8f37020d"
+    ],
+    "SEP24_AUTH_SECRET": "(the user key of evidence/anchor/anchor-20261219T090519Z; kept in var/, not published)"
+  },
+  "transactions_sent": 0,
+  "scans_until_complete_coverage": 8,
+  "coverage": "the first 7 scans stopped at the 50-page budget and every verdict was INCONCLUSIVE/LEDGER_COVERAGE_INCOMPLETE; the 8th reached the latest ledger",
+  "comparison": [
+    {
+      "case": "H1",
+      "intent": "sep24:5fc87a9f-045c-44d8-9b05-64ec9aac0606",
+      "original_2026-12-19": {
+        "reason": null,
+        "operations": [
+          "27185012679909377"
+        ]
+      },
+      "runner_by_config": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "operations": [
+          "27185012679909377"
+        ]
+      },
+      "same_reason_and_operations": true
+    },
+    {
+      "case": "H2",
+      "intent": "sep24:6a13174c-f4b8-4b54-82a9-a571868a2774",
+      "original_2026-12-19": {
+        "reason": null,
+        "operations": [
+          "27185016974880769"
+        ]
+      },
+      "runner_by_config": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "operations": [
+          "27185016974880769"
+        ]
+      },
+      "same_reason_and_operations": true
+    },
+    {
+      "case": "H3",
+      "intent": "sep24:7fc76c66-dd95-46e2-90e6-ae2945b3592c",
+      "original_2026-12-19": {
+        "reason": null,
+        "operations": [
+          "27185021269872641"
+        ]
+      },
+      "runner_by_config": {
+        "classification": "ALREADY_PROCESSED",
+        "reason": null,
+        "operations": [
+          "27185021269872641"
+        ]
+      },
+      "same_reason_and_operations": true
+    },
+    {
+      "case": "W1",
+      "intent": "sep24:7c14e074-3110-4026-8557-267cf2ad783b",
+      "original_2026-12-19": {
+        "reason": "MEMO_MISMATCH",
+        "operations": [
+          "27185025564839937",
+          "27185029859807233"
+        ]
+      },
+      "runner_by_config": {
+        "classification": "REVIEW",
+        "reason": "MEMO_MISMATCH",
+        "operations": [
+          "27185025564839937",
+          "27185029859807233"
+        ]
+      },
+      "same_reason_and_operations": true
+    },
+    {
+      "case": "W2",
+      "intent": "sep24:0443f57d-8274-40d7-bae0-5436ea1e3612",
+      "original_2026-12-19": {
+        "reason": "MEMO_MISMATCH",
+        "operations": [
+          "27185025564839937",
+          "27185029859807233"
+        ]
+      },
+      "runner_by_config": {
+        "classification": "REVIEW",
+        "reason": "MEMO_MISMATCH",
+        "operations": [
+          "27185025564839937",
+          "27185029859807233"
+        ]
+      },
+      "same_reason_and_operations": true
+    },
+    {
+      "case": "A1",
+      "intent": "sep24:a8a203cc-f48d-4355-ab44-e52663655c2c",
+      "original_2026-12-19": {
+        "reason": "AMOUNT_MISMATCH",
+        "operations": [
+          "27185034154741761"
+        ]
+      },
+      "runner_by_config": {
+        "classification": "REVIEW",
+        "reason": "AMOUNT_MISMATCH",
+        "operations": [
+          "27185034154741761"
+        ]
+      },
+      "same_reason_and_operations": true
+    },
+    {
+      "case": "D1",
+      "intent": "sep24:9955150c-d028-4d81-9c19-a14c1bbb0e64",
+      "original_2026-12-19": {
+        "reason": "AMBIGUOUS_ONE_TO_MANY",
+        "operations": [
+          "27185038449737729",
+          "27185042744676353"
+        ]
+      },
+      "runner_by_config": {
+        "classification": "REVIEW",
+        "reason": "AMBIGUOUS_ONE_TO_MANY",
+        "operations": [
+          "27185038449737729",
+          "27185042744676353"
+        ]
+      },
+      "same_reason_and_operations": true
+    },
+    {
+      "case": "N1",
+      "intent": "sep24:3f9909ca-8791-4b44-8724-e1cc8f37020d",
+      "original_2026-12-19": {
+        "reason": null,
+        "operations": []
+      },
+      "runner_by_config": {
+        "classification": "WAITING",
+        "reason": null,
+        "operations": []
+      },
+      "same_reason_and_operations": true
+    }
+  ],
+  "all_same": true,
+  "not_claimed": [
+    "that the anchor missed any payment (no genuine anchor miss was observed)",
+    "that Shortpaid can act on this anchor (it cannot; observe only)"
+  ]
+}

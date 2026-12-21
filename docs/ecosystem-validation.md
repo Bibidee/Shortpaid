@@ -90,6 +90,20 @@ fixture.
   30 s grace would produce false "missed" flags at that provider; a regression test shows it. The adapter's
   `policyForAnchor()` gives that anchor 120 s and refuses unmeasured anchors.
 
+**The configured runner against the same anchor (post-takeover §11,
+`evidence/independent/sep24-observe-20261221T133829Z`).** Two days after SP-ANCHOR-1, an unchanged runner was
+pointed at the SDF test anchor through configuration only: `SHORTPAID_PROVIDER=sep24`, `SHORTPAID_MODE=observe`,
+the eight tracked transaction ids, and the earlier run's SEP-10 user key.
+
+- `doctor` passed: network, Horizon, the account history starting at its creation, 8 readable records, observe mode,
+  and the anchor's measured policy.
+- The first seven scans stopped at the 50-page budget on the anchor's busy account. Every verdict was then
+  `INCONCLUSIVE / LEDGER_COVERAGE_INCOMPLETE`: nothing was concluded from a partial read.
+- The eighth scan reached the latest ledger. All eight cases came out with the same reason and the same ledger
+  operations as SP-ANCHOR-1: 3 already processed, 2 memo mismatches, 1 amount mismatch, 1 ambiguous duplicate,
+  and 1 waiting.
+- No transaction was sent. No anchor miss was observed, and none is claimed.
+
 ## 4. Positioning after the research
 
 We narrowed the claim. Shortpaid is an **evidence-first second opinion** that sits between a Stellar provider's

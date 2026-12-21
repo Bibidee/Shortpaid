@@ -1,0 +1,74 @@
+{
+  "proposalBlocker": "MODE_OBSERVE",
+  "ledger": "partial",
+  "ledgerDetail": "stopped after 50 page(s) with more of the feed unread",
+  "providerOk": true,
+  "pages": 50,
+  "inserted": 572,
+  "verdicts": [
+    {
+      "intent": "sep24:5fc87a9f-045c-44d8-9b05-64ec9aac0606",
+      "classification": "INCONCLUSIVE",
+      "reason": "LEDGER_COVERAGE_INCOMPLETE",
+      "proposal": false,
+      "hold": null,
+      "operations": []
+    },
+    {
+      "intent": "sep24:6a13174c-f4b8-4b54-82a9-a571868a2774",
+      "classification": "INCONCLUSIVE",
+      "reason": "LEDGER_COVERAGE_INCOMPLETE",
+      "proposal": false,
+      "hold": null,
+      "operations": []
+    },
+    {
+      "intent": "sep24:7fc76c66-dd95-46e2-90e6-ae2945b3592c",
+      "classification": "INCONCLUSIVE",
+      "reason": "LEDGER_COVERAGE_INCOMPLETE",
+      "proposal": false,
+      "hold": null,
+      "operations": []
+    },
+    {
+      "intent": "sep24:7c14e074-3110-4026-8557-267cf2ad783b",
+      "classification": "INCONCLUSIVE",
+      "reason": "LEDGER_COVERAGE_INCOMPLETE",
+      "proposal": false,
+      "hold": null,
+      "operations": []
+    },
+    {
+      "intent": "sep24:0443f57d-8274-40d7-bae0-5436ea1e3612",
+      "classification": "INCONCLUSIVE",
+      "reason": "LEDGER_COVERAGE_INCOMPLETE",
+      "proposal": false,
+      "hold": null,
+      "operations": []
+    },
+    {
+      "intent": "sep24:a8a203cc-f48d-4355-ab44-e52663655c2c",
+      "classification": "INCONCLUSIVE",
+      "reason": "LEDGER_COVERAGE_INCOMPLETE",
+      "proposal": false,
+      "hold": null,
+      "operations": []
+    },
+    {
+      "intent": "sep24:9955150c-d028-4d81-9c19-a14c1bbb0e64",
+      "classification": "INCONCLUSIVE",
+      "reason": "LEDGER_COVERAGE_INCOMPLETE",
+      "proposal": false,
+      "hold": null,
+      "operations": []
+    },
+    {
+      "intent": "sep24:3f9909ca-8791-4b44-8724-e1cc8f37020d",
+      "classification": "INCONCLUSIVE",
+      "reason": "LEDGER_COVERAGE_INCOMPLETE",
+      "proposal": false,
+      "hold": null,
+      "operations": []
+    }
+  ]
+}
