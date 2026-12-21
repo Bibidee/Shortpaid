@@ -143,8 +143,8 @@ const MUTANTS: Mutant[] = [
     file: 'apps/runner/src/reconciler.ts',
     edits: [
       [
-        'if (payload.notAfter && Date.parse(store.now()) > Date.parse(payload.notAfter))',
-        'if (payload.notAfter && false)',
+        '    if (notAfter && Date.parse(store.now()) > Date.parse(notAfter))\n      return revoke(',
+        '    if (false)\n      return revoke(',
       ],
     ],
   },
@@ -372,6 +372,20 @@ function runSuite(): { exit: number; failed: string[]; total: number } {
     /* a mutant can break loading entirely; that still counts as caught via exit code */
   }
   return { exit: r.status ?? 1, failed, total };
+}
+
+// preflight: every mutant must apply to exactly one place before anything runs
+for (const m of MUTANTS) {
+  const src = readFileSync(m.file, 'utf8');
+  for (const [from] of m.edits)
+    if (src.split(from).length !== 2) {
+      console.error(`${m.id}: pattern not found exactly once in ${m.file}: ${from.slice(0, 80)}`);
+      process.exit(2);
+    }
+}
+if (process.argv.includes('--preflight')) {
+  console.log(`preflight: all ${MUTANTS.length} mutants apply exactly once`);
+  process.exit(0);
 }
 
 const baseline = runSuite();
