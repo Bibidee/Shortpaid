@@ -508,9 +508,9 @@
     }
   ],
   "mutation": {
-    "commit": "a7ca08ff2c",
-    "mutants": 7,
-    "caught": 7,
+    "commit": "bed9cd39e7",
+    "mutants": 10,
+    "caught": 10,
     "survived": 0
   }
 }

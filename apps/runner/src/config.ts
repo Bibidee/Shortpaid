@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
+import { type DetectionPolicy } from '@shortpaid/core';
 import { TESTNET_HORIZON, TESTNET_PASSPHRASE } from '@shortpaid/stellar';
 
 /** Hosts a runner may talk to for ledger reads. Everything else fails closed. */
@@ -42,7 +43,29 @@ export type RunnerConfig = {
   graceMs: number;
   payoutCapStroops: bigint;
   validWindowSeconds: number;
+  /** the detection policy for the configured provider; defaults to the controlled-fixture policy */
+  policy?: DetectionPolicy;
 };
+
+/**
+ * The only provider this runner is wired to is the controlled fixture (DEMO_PROVIDER_URL must be loopback). Its
+ * callback timing is ours (delivery at detection, retries at +2 s and +4 s, then abandoned), so the policy is
+ * calibrated by construction, says so, and teaches nothing about any real provider's latency.
+ */
+export function fixturePolicy(graceMs: number): DetectionPolicy {
+  return {
+    schema: 'shortpaid.detection-policy/1',
+    name: 'fixture-controlled',
+    providerScope: 'fixture',
+    network: 'testnet',
+    graceMs,
+    calibration: {
+      method: 'controlled-fixture',
+      samplesMs: [],
+      source: 'packages/provider/src/server.ts DEFAULT_SCHEDULE [0, 2000, 4000]; timing set by the fixture',
+    },
+  };
+}
 
 export function loadEnvFile(path = '.env.local'): void {
   if (existsSync(path)) process.loadEnvFile(path);

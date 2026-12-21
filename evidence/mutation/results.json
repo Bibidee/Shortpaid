@@ -1,7 +1,7 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "59331b3c5a",
-  "ran_utc": "2026-12-21T07:46:10.956Z",
+  "commit": "bed9cd39e7",
+  "ran_utc": "2026-12-21T07:47:39.763Z",
   "baseline_tests": 190,
   "mutants": [
     {
@@ -79,6 +79,34 @@
         "recovery lifecycle refuses approval when nothing was proposed or the evidence is only held (no payout)",
         "frozen matcher over anchor records within grace the anchor is given time",
         "provider-specific grace (observed SDF anchor latency 31-40 s) the measured anchor policy holds the same reading within grace"
+      ]
+    },
+    {
+      "id": "M8",
+      "guard": "ledger coverage: an unfinished scan is not complete (takeover H1)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "H1 ledger coverage a scan that stops at its page budget is not reported as complete, and nothing is proposed from it"
+      ]
+    },
+    {
+      "id": "M9",
+      "guard": "durable provider acknowledgement after FINAL_CONFIRMED (takeover H2)",
+      "file": "packages/store/src/store.ts",
+      "caught": true,
+      "failing_tests": [
+        "recovery lifecycle happy path: propose -> approve once -> execute -> one payout -> replay changes nothing",
+        "H2 provider acknowledgement after FINAL_CONFIRMED a crash after ledger confirmation: the restarted runner persists the provider acknowledgement once"
+      ]
+    },
+    {
+      "id": "M10",
+      "guard": "per-record provider freshness (takeover H3)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "H3 provider listing completeness an intent omitted from a successful listing and not re-readable is PROVIDER_UNAVAILABLE, never proposed"
       ]
     }
   ],

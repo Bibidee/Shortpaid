@@ -2,6 +2,10 @@ import {
   canonicalJson,
   evaluate,
   formatStroops,
+  matcherPolicy,
+  policyDigest,
+  recoveryEligibility,
+  type DetectionPolicy,
   type IntentRecord,
   type LedgerStatus,
   type Verdict,
@@ -27,7 +31,7 @@ import {
   type Store,
   type StoredIntent,
 } from '@shortpaid/store';
-import type { RunnerConfig } from './config.ts';
+import { fixturePolicy, type RunnerConfig } from './config.ts';
 
 export type CrashPoint =
   | 'afterProviderClaim'
@@ -95,6 +99,7 @@ export class Reconciler {
   private pageSize: number;
   private staleLedgerMs: number;
   private maxSubmitAttempts: number;
+  readonly policy: DetectionPolicy;
 
   constructor(d: ReconcilerDeps) {
     this.store = d.store;
@@ -107,6 +112,15 @@ export class Reconciler {
     this.pageSize = d.pageSize ?? 50;
     this.staleLedgerMs = d.staleLedgerMs ?? 180_000;
     this.maxSubmitAttempts = d.maxSubmitAttempts ?? 5;
+    this.policy = d.config.policy ?? fixturePolicy(d.config.graceMs);
+  }
+
+  /** null if the configured policy may support a recovery for this provider; otherwise the refusal (takeover H7). */
+  policyRefusal(): string | null {
+    return recoveryEligibility(this.policy, {
+      providerScope: this.provider.scope,
+      network: this.config.network,
+    });
   }
 
   // ------------------------------------------------------------------ scan
@@ -275,7 +289,7 @@ export class Reconciler {
       provider,
       now: this.store.now(),
       ledger,
-      policy: { version: 'policy-1', graceMs: this.config.graceMs },
+      policy: matcherPolicy(this.policy),
     });
     this.store.saveVerdicts(verdicts, this.config.network);
     return verdicts;
@@ -325,7 +339,8 @@ export class Reconciler {
       provider: { state: intent.providerState, version: intent.providerVersion },
       evidenceDigest: match.evidenceDigest,
       policyVersion: match.policyVersion,
-      graceMs: this.config.graceMs,
+      policy: this.policy,
+      policyDigest: policyDigest(this.policy),
     };
   }
 
@@ -336,6 +351,8 @@ export class Reconciler {
       throw new Error(
         `evidence not fresh (ledger ${summary.ledger}, provider ${summary.providerOk ? 'ok' : 'unavailable'})`,
       );
+    const refusal = this.policyRefusal();
+    if (refusal) throw new Error(`policy refuses recovery for this provider: ${refusal}`);
     const intent = this.store.getIntent(intentId);
     const match = this.store.getMatch(intentId);
     if (!intent || !match) throw new Error('unknown intent');
@@ -452,6 +469,8 @@ export class Reconciler {
   /** Fail-closed testnet policy: recipient/asset/amount/network are what the provider intent says, and bounded. */
   private checkPolicy(intent: StoredIntent): string | null {
     if (this.config.network !== 'testnet' || intent.network !== 'testnet') return 'writes are testnet-only';
+    const refusal = this.policyRefusal();
+    if (refusal) return refusal;
     if (intent.asset.type !== 'native') return 'only native XLM payouts are supported';
     if (intent.amountStroops > this.config.payoutCapStroops)
       return `amount ${formatStroops(intent.amountStroops)} exceeds the testnet cap ${formatStroops(this.config.payoutCapStroops)}`;

@@ -112,3 +112,38 @@ describe('H3 provider listing completeness', () => {
     });
   });
 });
+
+describe('H7 per-provider detection policy in the runner', () => {
+  it('a runner configured with an uncalibrated policy observes but refuses to propose or approve', async () => {
+    w = await World.create();
+    w.config.policy = {
+      schema: 'shortpaid.detection-policy/1',
+      name: 'uncalibrated',
+      providerScope: 'fixture',
+      network: 'testnet',
+      graceMs: 30_000,
+      calibration: null,
+    };
+    w.newReconciler();
+    const s = await w.createIntent('2.0000000');
+    await w.drop(s);
+    w.customerPays(s);
+    await w.runPastGrace();
+    const sum = await w.recon.scan();
+    expect(sum.verdicts.find((x) => x.intentId === s.intent.id)).toMatchObject({ classification: 'MATCHED' });
+    await expect(w.recon.propose(s.intent.id)).rejects.toThrow(/POLICY_UNCALIBRATED/);
+  });
+
+  it('the proposal records the complete policy and its digest', async () => {
+    w = await World.create();
+    const s = await w.createIntent('2.0000000');
+    await w.drop(s);
+    w.customerPays(s);
+    await w.runPastGrace();
+    const { recovery } = await w.recon.propose(s.intent.id);
+    const p = JSON.parse(recovery.proposalPayload);
+    expect(p.policy.name).toBe('fixture-controlled');
+    expect(p.policyDigest).toMatch(/^[0-9a-f]{64}$/);
+    expect(p.policyVersion).toBe(`fixture-controlled#${p.policyDigest.slice(0, 16)}`);
+  });
+});

@@ -6,7 +6,7 @@
 // Testnet only, bounded amounts, no real funds. Secrets live in ignored var/ and are never printed or exported.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { formatStroops, parseStroops, sha256Hex, type Verdict } from '@shortpaid/core';
+import { formatStroops, parseStroops, policyDigest, sha256Hex, type Verdict } from '@shortpaid/core';
 import { FixtureProviderClient } from '@shortpaid/provider';
 import { Reconciler, startOperatorServer, type RunnerConfig } from '@shortpaid/runner';
 import {
@@ -463,7 +463,9 @@ async function main() {
         delayed_callback_s: DELAY_FAULT_MS / 1000,
         provider_retry_schedule_ms: [0, 2000, 4000],
         provider_poll_ms: 2000,
-        policy: 'policy-1',
+        // runs before 2026-12-21 recorded the bare label 'policy-1'; the policy is now bound by its full digest
+        policy: recon.policy,
+        policy_digest: policyDigest(recon.policy),
         payout_cap_xlm: '10.0000000',
         valid_window_s: 600,
       },

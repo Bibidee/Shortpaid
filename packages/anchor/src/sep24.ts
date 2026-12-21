@@ -7,7 +7,9 @@
  */
 import {
   assetEquals,
+  matcherPolicy,
   memoIdentity,
+  type DetectionPolicy,
   parseStroops,
   type Asset,
   type IntentRecord,
@@ -175,9 +177,33 @@ export function redactSep24(raw: Record<string, unknown>): Record<string, unknow
  *
  * SP-ANCHOR-1 itself was evaluated with `policy-1` at a reading >= 60 s after payment and is reported as such.
  */
-export const ANCHOR_POLICIES: Record<string, Policy> = {
-  'testanchor.stellar.org': { version: 'policy-anchor-sdf-testnet-1', graceMs: 120_000 },
+/** Measured detection policies, by anchor home domain (complete configuration, bound by digest). */
+export const ANCHOR_DETECTION_POLICIES: Record<string, DetectionPolicy> = {
+  'testanchor.stellar.org': {
+    schema: 'shortpaid.detection-policy/1',
+    name: 'anchor-sdf-testnet-1',
+    providerScope: 'sep24:testanchor.stellar.org',
+    network: 'testnet',
+    graceMs: 120_000,
+    calibration: {
+      method: 'measured',
+      samplesMs: [40452, 36510, 31569, 11029],
+      source: 'evidence/anchor/anchor-20261219T090519Z/run.json (H1, H2, H3, D1 latency, 3 s polling)',
+    },
+  },
 };
+
+/** Matcher view of the anchor policy; the version string carries the full policy digest. */
+export const ANCHOR_POLICIES: Record<string, Policy> = Object.fromEntries(
+  Object.entries(ANCHOR_DETECTION_POLICIES).map(([k, v]) => [k, matcherPolicy(v)]),
+);
+
+export function detectionPolicyForAnchor(homeDomain: string): DetectionPolicy {
+  const p = ANCHOR_DETECTION_POLICIES[homeDomain];
+  if (!p)
+    throw new RangeError(`no measured grace policy for anchor ${homeDomain}; measure its latency first`);
+  return p;
+}
 
 export function policyForAnchor(homeDomain: string): Policy {
   const p = ANCHOR_POLICIES[homeDomain];
