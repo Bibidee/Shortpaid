@@ -1,0 +1,92 @@
+{
+  "schema": "shortpaid.receipt-run/2",
+  "run_id": "receipt-20261221T134650Z",
+  "kind": "SP-RECEIPT-1",
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "git_revision": "62f9cee5a64066d32694d856c644462c7841440f",
+  "started_utc": "2026-12-21T13:46:50.755Z",
+  "finished_utc": "2026-12-21T13:48:15.965Z",
+  "disclosure": [
+    "The provider is the controlled fixture in this repository, not an independent provider.",
+    "The payout is a testnet XLM transfer standing in for a provider payout; it is not fiat delivery.",
+    "The issuer and provider signing keys are unfunded statement keys generated for this run."
+  ],
+  "accounts": {
+    "customer": "GCSCCBDTXL3B7OEGSRNSBLEW44KTUTOI7KWRDJBDTNTZKGAUDKNLSJIH",
+    "receiving": "GAKFAKQZRGDONDIEBXC7A2K72AOQTKDBD45QE44I2V7HB2P6T2B7D4BM",
+    "payout": "GBBS2STCRNS7UYAHHVUJU4A6B62R7LK3LCBWNS5YGW2BBQVEDAT5BD5Q",
+    "recipient": "GALGABYFPSIXKRBTKSTIZWKL4G5CC7QOGJGYN6CDEODVZPJXDW5JEV7A"
+  },
+  "keys": {
+    "receipt_issuer": "GD6ONPEZBYQY3JPDIBCSNBYGST3XMNQRIQ4BDNWP2HLQ6LIM6OPSWEN6",
+    "provider_acknowledgement": "GAMOIWLI5C7U3EI6MOBTWDEWYOJQ5VUGRJ4OJGVDTIQ7MYBJQGBZDAGT"
+  },
+  "policy": {
+    "name": "fixture-controlled",
+    "digest": "a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8"
+  },
+  "obligation": {
+    "amount": "2.0000000",
+    "memo": "sp-3b8d93ce4e"
+  },
+  "customer_tx": {
+    "txHash": "746e410ae8cb94854489a7e78d4a5a83f9330919f715af1fb9bd48d0d8f97de5",
+    "ledger": 6367436,
+    "closedAt": "2026-12-21T13:47:17Z"
+  },
+  "outcome": {
+    "status": "CONFIRMED",
+    "txHash": "26c720fb02e111c5b512638b2b788a49726dce84ff64ea393ce0d25871a7570a",
+    "providerCompleted": true
+  },
+  "receipt_schema": "shortpaid.resolution-receipt/2",
+  "verification_exit_code": 0,
+  "doctored_copy_exit_code": 1,
+  "refusals": [
+    {
+      "case": "R1 underpaid",
+      "intent": "ext-2adab228e2",
+      "customer_txs": [
+        "0ab6d324ecccb805150b270de45f9d7f1c7b1d9a2a75082f3eef44c60799b00b"
+      ],
+      "verdict": {
+        "classification": "REVIEW",
+        "reason": "AMOUNT_MISMATCH",
+        "proposal": false
+      },
+      "propose": "REFUSED: no proposal: REVIEW/AMOUNT_MISMATCH",
+      "pass": true
+    },
+    {
+      "case": "R2 paid twice",
+      "intent": "ext-5826673492",
+      "customer_txs": [
+        "4d63785ec7516b081b90b28b885d9e9f3e5c18e46237c05c06f33c3e8384b7ca",
+        "6499adeef20138af81f4cc6772b24586c5c7b0c12fd79073efc616e5dfe0f7b7"
+      ],
+      "verdict": {
+        "classification": "REVIEW",
+        "reason": "AMBIGUOUS_ONE_TO_MANY",
+        "proposal": false
+      },
+      "propose": "REFUSED: no proposal: REVIEW/AMBIGUOUS_ONE_TO_MANY",
+      "pass": true
+    },
+    {
+      "case": "R3 restored database (backup taken after approval, before the payout)",
+      "intent": "ext-b1b09bb4e8",
+      "restored_state_before": "AUTHORIZED",
+      "outcome": {
+        "status": "REFUSED",
+        "detail": "this obligation was already paid on the ledger (26c720fb02e111c5b512638b2b788a49726dce84ff64ea393ce0d25871a7570a); nothing was sent"
+      },
+      "state_after": "REVOKED",
+      "last_error": "PRIOR_PAYOUT_ON_LEDGER: 26c720fb02e111c5b512638b2b788a49726dce84ff64ea393ce0d25871a7570a",
+      "payouts_on_ledger_for_obligation_memo": 1,
+      "pass": true
+    }
+  ],
+  "pass": true,
+  "how_to_check": "node scripts/receipt-verify.ts evidence/receipts/receipt-20261221T134650Z/receipt.json --issuer-key GD6ONPEZBYQY3JPDIBCSNBYGST3XMNQRIQ4BDNWP2HLQ6LIM6OPSWEN6 --provider-key GAMOIWLI5C7U3EI6MOBTWDEWYOJQ5VUGRJ4OJGVDTIQ7MYBJQGBZDAGT"
+}

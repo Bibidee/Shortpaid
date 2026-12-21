@@ -1,0 +1,85 @@
+{
+  "claims": [
+    {
+      "claim": "schema",
+      "class": "INTERNALLY_CONSISTENT",
+      "detail": "shortpaid.resolution-receipt/2"
+    },
+    {
+      "claim": "receipt id",
+      "class": "CONTRADICTED",
+      "detail": "the receipt was changed after it was issued"
+    },
+    {
+      "claim": "issuer signature",
+      "class": "CONTRADICTED",
+      "detail": "signature does not match the receipt and signer"
+    },
+    {
+      "claim": "provider acknowledgement",
+      "class": "SIGNATURE_VERIFIED",
+      "detail": "fixture says \"completed\" for this payout, signed by GAMOIWLI5C7U3EI6MOBTWDEWYOJQ5VUGRJ4OJGVDTIQ7MYBJQGBZDAGT (pinned); scope kind: controlled-fixture"
+    },
+    {
+      "claim": "disposition",
+      "class": "INTERNALLY_CONSISTENT",
+      "detail": "RESOLVED is consistent with recovery state FINAL_CONFIRMED and the provider's \"completed\""
+    },
+    {
+      "claim": "payout bound to this obligation",
+      "class": "CONTRADICTED",
+      "detail": "payout amount 200000000 differs from the obligation 20000000"
+    },
+    {
+      "claim": "issuer: recoveryState",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"FINAL_CONFIRMED\""
+    },
+    {
+      "claim": "issuer: approvedBy",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"operator\""
+    },
+    {
+      "claim": "issuer: approvedAt",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"2026-12-21T13:47:50.381Z\""
+    },
+    {
+      "claim": "issuer: policyDigest",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8\""
+    },
+    {
+      "claim": "issuer: evidenceDigest",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"bc580511a8be26ebe058bd09998eee0053f5269ca569e1104719bc63437a4257\""
+    },
+    {
+      "claim": "issuer: coverage",
+      "class": "ISSUER_ASSERTION",
+      "detail": "{\"complete\":true,\"latestLedger\":6367442,\"observedAt\":\"2026-12-21T13:47:50.378Z\"}"
+    },
+    {
+      "claim": "issuer: stored records",
+      "class": "ISSUER_ASSERTION",
+      "detail": "proposal 61e193aa6a9431b67fe6ef97d6ca92b9f5e381cb3a9ec917beb412de76e8edf0, approval 5961eeea5f63b7fd9ee3bbc44d639031d05edb87ce1caaf3152cb655545d3d47 (digests of the issuer's records; only the issuer holds them)"
+    },
+    {
+      "claim": "inbound payment",
+      "class": "CHAIN_VERIFIED",
+      "detail": "operation 27347929379385345: 2.0000000 XLM to the provider with memo \"sp-3b8d93ce4e\""
+    },
+    {
+      "claim": "payout",
+      "class": "CONTRADICTED",
+      "detail": "amount 2.0000000"
+    },
+    {
+      "claim": "no duplicate payout",
+      "class": "CHAIN_VERIFIED",
+      "detail": "the full payout history (1 page(s)) has exactly this one payout with the memo"
+    }
+  ],
+  "exitCode": 1
+}

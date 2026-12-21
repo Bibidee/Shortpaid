@@ -1,0 +1,85 @@
+{
+  "claims": [
+    {
+      "claim": "schema",
+      "class": "INTERNALLY_CONSISTENT",
+      "detail": "shortpaid.resolution-receipt/2"
+    },
+    {
+      "claim": "receipt id",
+      "class": "INTERNALLY_CONSISTENT",
+      "detail": "content hashes to b22ae37395d9ab35cbf7037d2a92add71528d2387d9d374fac3dc49841ab94d9"
+    },
+    {
+      "claim": "issuer signature",
+      "class": "SIGNATURE_VERIFIED",
+      "detail": "signed by GD6ONPEZBYQY3JPDIBCSNBYGST3XMNQRIQ4BDNWP2HLQ6LIM6OPSWEN6 (pinned)"
+    },
+    {
+      "claim": "provider acknowledgement",
+      "class": "SIGNATURE_VERIFIED",
+      "detail": "fixture says \"completed\" for this payout, signed by GAMOIWLI5C7U3EI6MOBTWDEWYOJQ5VUGRJ4OJGVDTIQ7MYBJQGBZDAGT (pinned); scope kind: controlled-fixture"
+    },
+    {
+      "claim": "disposition",
+      "class": "INTERNALLY_CONSISTENT",
+      "detail": "RESOLVED is consistent with recovery state FINAL_CONFIRMED and the provider's \"completed\""
+    },
+    {
+      "claim": "payout bound to this obligation",
+      "class": "INTERNALLY_CONSISTENT",
+      "detail": "memo derives from the inbound operation; amount, asset, recipient and the acknowledgement agree"
+    },
+    {
+      "claim": "issuer: recoveryState",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"FINAL_CONFIRMED\""
+    },
+    {
+      "claim": "issuer: approvedBy",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"operator\""
+    },
+    {
+      "claim": "issuer: approvedAt",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"2026-12-21T13:47:50.381Z\""
+    },
+    {
+      "claim": "issuer: policyDigest",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8\""
+    },
+    {
+      "claim": "issuer: evidenceDigest",
+      "class": "ISSUER_ASSERTION",
+      "detail": "\"bc580511a8be26ebe058bd09998eee0053f5269ca569e1104719bc63437a4257\""
+    },
+    {
+      "claim": "issuer: coverage",
+      "class": "ISSUER_ASSERTION",
+      "detail": "{\"complete\":true,\"latestLedger\":6367442,\"observedAt\":\"2026-12-21T13:47:50.378Z\"}"
+    },
+    {
+      "claim": "issuer: stored records",
+      "class": "ISSUER_ASSERTION",
+      "detail": "proposal 61e193aa6a9431b67fe6ef97d6ca92b9f5e381cb3a9ec917beb412de76e8edf0, approval 5961eeea5f63b7fd9ee3bbc44d639031d05edb87ce1caaf3152cb655545d3d47 (digests of the issuer's records; only the issuer holds them)"
+    },
+    {
+      "claim": "inbound payment",
+      "class": "CHAIN_VERIFIED",
+      "detail": "operation 27347929379385345: 2.0000000 XLM to the provider with memo \"sp-3b8d93ce4e\""
+    },
+    {
+      "claim": "payout",
+      "class": "CHAIN_VERIFIED",
+      "detail": "2.0000000 XLM from GBBS2STCRNS7UYAHHVUJU4A6B62R7LK3LCBWNS5YGW2BBQVEDAT5BD5Q to GALGABYFPSIXKRBTKSTIZWKL4G5CC7QOGJGYN6CDEODVZPJXDW5JEV7A, memo \"sp:6aaaa146365bc602\""
+    },
+    {
+      "claim": "no duplicate payout",
+      "class": "CHAIN_VERIFIED",
+      "detail": "the full payout history (1 page(s)) has exactly this one payout with the memo"
+    }
+  ],
+  "exitCode": 0
+}
