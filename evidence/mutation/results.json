@@ -1,8 +1,8 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "79feb0c8d0",
-  "ran_utc": "2026-12-21T12:59:50.129Z",
-  "baseline_tests": 269,
+  "commit": "f454d977ab",
+  "ran_utc": "2026-12-21T14:12:23.714Z",
+  "baseline_tests": 334,
   "mutants": [
     {
       "id": "M1",
@@ -97,6 +97,7 @@
       "file": "packages/store/src/store.ts",
       "caught": true,
       "failing_tests": [
+        "provider acknowledgement processing an unavailable provider is retried with backoff, then acknowledged",
         "receipt-verify verifies a resolved recovery: chain facts re-read, signatures checked, issuer records only listed",
         "receipt-verify: reported false verifications R2: RESOLVED while the signed acknowledgement says the provider is not completed is contradicted",
         "receipt-verify: structure, cross-field consistency and exact chain identity unknown schema versions are UNSUPPORTED; malformed or missing fields are refused before any check",
@@ -105,8 +106,8 @@
         "receipt-verify: structure, cross-field consistency and exact chain identity unpinned signers are named as unpinned; a signature never upgrades an issuer assertion",
         "resolution receipt from the runner a completed recovery yields a signed receipt with ledger facts and the provider’s signed acknowledgement",
         "resolution receipt from the runner each approval claims the provider with its own random key, never the shared recovery key",
-        "resolution receipt from the runner an acknowledgement from an unpinned signer is not stored and the receipt says so",
         "resolution receipt from the runner a stored acknowledgement cannot be replaced afterwards",
+        "REVIEW cases whose envelope settles later the settled payout is confirmed and acknowledged, not left in REVIEW",
         "recovery lifecycle happy path: propose -> approve once -> execute -> one payout -> replay changes nothing",
         "H2 provider acknowledgement after FINAL_CONFIRMED a crash after ledger confirmation: the restarted runner persists the provider acknowledgement once"
       ]
@@ -330,7 +331,9 @@
         "renewing an approval that expired before anything was signed a renewal on fresh evidence authorizes exactly the approved payout, once",
         "renewing an approval that expired before anything was signed is refused when another payment for the obligation appeared, and nothing is signed",
         "renewing an approval that expired before anything was signed is refused when the payout account already shows a payout for this obligation (restored database)",
-        "renewing an approval that expired before anything was signed is refused when the ledger cannot be read completely"
+        "renewing an approval that expired before anything was signed is refused when the ledger cannot be read completely",
+        "operator API (R11) opens cases of independent providers (scoped ids with \":\") and closes a review only with a note",
+        "CLI refusals (R11) close-review closes an unsigned REVIEW case as no payout, only with confirm, a note and the token"
       ]
     },
     {
@@ -358,6 +361,31 @@
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
+        "financial invariants under random schedules (docs/invariants.md) seed 4",
+        "financial invariants under random schedules (docs/invariants.md) seed 5",
+        "financial invariants under random schedules (docs/invariants.md) seed 7",
+        "financial invariants under random schedules (docs/invariants.md) seed 8",
+        "financial invariants under random schedules (docs/invariants.md) seed 10",
+        "financial invariants under random schedules (docs/invariants.md) seed 13",
+        "financial invariants under random schedules (docs/invariants.md) seed 14",
+        "financial invariants under random schedules (docs/invariants.md) seed 15",
+        "financial invariants under random schedules (docs/invariants.md) seed 17",
+        "financial invariants under random schedules (docs/invariants.md) seed 18",
+        "financial invariants under random schedules (docs/invariants.md) seed 20",
+        "financial invariants under random schedules (docs/invariants.md) seed 21",
+        "financial invariants under random schedules (docs/invariants.md) seed 23",
+        "financial invariants under random schedules (docs/invariants.md) seed 24",
+        "financial invariants under random schedules (docs/invariants.md) seed 25",
+        "financial invariants under random schedules (docs/invariants.md) seed 28",
+        "financial invariants under random schedules (docs/invariants.md) seed 30",
+        "financial invariants under random schedules (docs/invariants.md) seed 31",
+        "financial invariants under random schedules (docs/invariants.md) seed 32",
+        "financial invariants under random schedules (docs/invariants.md) seed 33",
+        "financial invariants under random schedules (docs/invariants.md) seed 34",
+        "financial invariants under random schedules (docs/invariants.md) seed 36",
+        "financial invariants under random schedules (docs/invariants.md) seed 37",
+        "financial invariants under random schedules (docs/invariants.md) seed 40",
+        "financial invariants under random schedules (docs/invariants.md) the schedules reached payouts, crashes, refusals, restores and races (the model is not vacuous)",
         "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice",
         "receipt-verify: structure, cross-field consistency and exact chain identity the payout must be the one this obligation and recovery key call for",
         "recovery lifecycle happy path: propose -> approve once -> execute -> one payout -> replay changes nothing"
@@ -380,6 +408,85 @@
       "caught": true,
       "failing_tests": [
         "when the provider does not enforce claims the payout history is re-read before the first submission: the second instance stops in REVIEW"
+      ]
+    },
+    {
+      "id": "M40",
+      "guard": "a REVIEW case whose envelope settled is confirmed, not concealed (post-takeover R11)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "REVIEW cases whose envelope settles later the settled payout is confirmed and acknowledged, not left in REVIEW",
+        "REVIEW cases whose envelope settles later a REVIEW case whose envelope never applied stays in REVIEW and builds nothing new",
+        "crash, restart and unknown outcomes (R07, R17) R17: validity window ends with the hash absent -> REVIEW for the operator, never a second envelope"
+      ]
+    },
+    {
+      "id": "M41",
+      "guard": "database: only a recovery holding a signed envelope can be confirmed from review",
+      "file": "packages/store/src/schema.ts",
+      "caught": true,
+      "failing_tests": [
+        "schema constraints the DB transition trigger agrees with the core state machine for every state pair"
+      ]
+    },
+    {
+      "id": "M42",
+      "guard": "an invalid provider statement never marks the provider completed (post-takeover R12)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "provider acknowledgement processing a validly signed statement about a DIFFERENT payout does not mark the provider completed; it is dead-lettered",
+        "resolution receipt from the runner an acknowledgement from an unpinned signer is not stored and the receipt says so"
+      ]
+    },
+    {
+      "id": "M43",
+      "guard": "dead-lettered acknowledgements are not retried automatically",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "provider acknowledgement processing a definitive provider conflict is dead-lettered and not retried automatically"
+      ]
+    },
+    {
+      "id": "M44",
+      "guard": "matches older than the history boundary support no recovery (post-takeover R13)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "history that does not reach the account creation inbound: a duplicate hidden behind a retention boundary cannot make a pruned single candidate look unambiguous"
+      ]
+    },
+    {
+      "id": "M45",
+      "guard": "payout-history guard requires the history to reach the payout account creation",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "history that does not reach the account creation payout: a payout history that does not reach the payout account creation sends nothing"
+      ]
+    },
+    {
+      "id": "M46",
+      "guard": "verifier: a pruned payout history is INCOMPLETE, not \"no duplicate\"",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify: pruned payout history a payout history that does not start at the account creation is INCOMPLETE, never \"no duplicate\""
+      ]
+    },
+    {
+      "id": "M47",
+      "guard": "both payout-history guards (before the claim AND before the first submission) removed together: the invariant model (tests/invariants.test.ts) must see a second payout when the provider does not enforce claims",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "when the provider does not enforce claims the payout history is re-read before the first submission: the second instance stops in REVIEW",
+        "financial invariants under random schedules (docs/invariants.md) seed 7",
+        "financial invariants under random schedules (docs/invariants.md) seed 23",
+        "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice",
+        "H5 duplicate protection that survives losing the database a fresh database with an amnesiac provider still refuses to pay an obligation already paid on the ledger"
       ]
     },
     {
