@@ -133,3 +133,59 @@ export function buildMultiPayment(p: MultiPaymentSpec): BuiltPayout {
   const xdr = tx.toXDR();
   return { xdr, txHash: toHex(tx.hash()), envelopeHash: sha256Hex(xdr), maxTime, sequence: tx.sequence };
 }
+
+export interface EnvelopeExpectation {
+  passphrase: string;
+  source: string;
+  destination: string;
+  amountStroops: bigint;
+  memoText: string;
+  txHash: string;
+  envelopeHash: string;
+}
+
+/**
+ * Decode a stored envelope and check it is exactly the approved payout, on the expected network, with the recorded
+ * hashes (takeover review §11). Returns the list of differences; empty means it may be (re)submitted.
+ * Pure: no network access. A decoding failure is reported as a difference, never as a pass.
+ */
+export function inspectEnvelope(xdr: string, e: EnvelopeExpectation): string[] {
+  const bad: string[] = [];
+  if (sha256Hex(xdr) !== e.envelopeHash) bad.push('envelope bytes differ from the stored envelope hash');
+  let tx;
+  try {
+    tx = TransactionBuilder.fromXDR(xdr, e.passphrase);
+  } catch (err) {
+    return [...bad, `envelope does not decode for this network: ${(err as Error).message}`];
+  }
+  if (!('operations' in tx) || 'innerTransaction' in tx) return [...bad, 'not a plain transaction'];
+  if (toHex(tx.hash()) !== e.txHash)
+    bad.push('transaction hash differs (wrong network or altered transaction)');
+  if (tx.source !== e.source) bad.push('source account differs');
+  if (tx.operations.length !== 1) bad.push(`${tx.operations.length} operations, expected exactly 1`);
+  const op = tx.operations[0];
+  if (op?.type !== 'payment') bad.push('operation is not a payment');
+  else {
+    if (op.source !== undefined && op.source !== e.source) bad.push('operation source differs');
+    if (op.destination !== e.destination) bad.push('destination differs');
+    if (!op.asset.isNative()) bad.push('asset is not native XLM');
+    if (op.amount !== formatStroops(e.amountStroops)) bad.push(`amount ${op.amount} differs`);
+  }
+  const memo = tx.memo.value;
+  const memoText = memo instanceof Uint8Array ? Buffer.from(memo).toString('utf8') : String(memo);
+  if (tx.memo.type !== 'text' || memoText !== e.memoText) bad.push('memo differs');
+  const verified = tx.signatures.some((s) => {
+    try {
+      // the SDK decorates signatures differently across versions: an XDR struct (signature()), plain bytes, or a
+      // Signature wrapper holding its bytes in `value`
+      const raw = (s as unknown as { signature: unknown }).signature;
+      const v = typeof raw === 'function' ? (raw as () => unknown).call(s) : raw;
+      const sig = v instanceof Uint8Array ? v : (v as { value: Uint8Array }).value;
+      return Keypair.fromPublicKey(e.source).verify(tx.hash(), Buffer.from(sig));
+    } catch {
+      return false;
+    }
+  });
+  if (!verified) bad.push('no valid signature from the source account');
+  return bad;
+}

@@ -108,6 +108,41 @@ const MUTANTS: Mutant[] = [
       ],
     ],
   },
+  {
+    id: 'M11',
+    guard: 'evidence revalidated before the provider claim (takeover H4)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['      if (stale) return stale;', '      void stale;']],
+  },
+  {
+    id: 'M12',
+    guard: 'no first submission when another payment for the intent appeared (takeover H4)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['        if (blocked) return blocked;', '        void blocked;']],
+  },
+  {
+    id: 'M13',
+    guard: 'stored envelope checked against the approval before submission (takeover §11)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['      if (diff.length > 0) {', '      if (diff.length < 0) {']],
+  },
+  {
+    id: 'M14',
+    guard: 'prior payout on the ledger ends the obligation (takeover H5)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [["    if (prior.status === 'found') {", "    if (prior.status === ('never' as string)) {"]],
+  },
+  {
+    id: 'M15',
+    guard: 'approval validity window (takeover H4)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        'if (payload.notAfter && Date.parse(store.now()) > Date.parse(payload.notAfter))',
+        'if (payload.notAfter && false)',
+      ],
+    ],
+  },
 ];
 
 const OUT_DIR = mkdtempSync(join(tmpdir(), 'shortpaid-mut-'));

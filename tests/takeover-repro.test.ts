@@ -147,3 +147,121 @@ describe('H7 per-provider detection policy in the runner', () => {
     expect(p.policyVersion).toBe(`fixture-controlled#${p.policyDigest.slice(0, 16)}`);
   });
 });
+
+describe('H4 evidence revalidated between approval and every external effect', () => {
+  async function approved(amount = '3.0000000') {
+    const s = await w.createIntent(amount);
+    await w.drop(s);
+    w.customerPays(s);
+    await w.runPastGrace();
+    await w.recon.propose(s.intent.id);
+    expect((await w.recon.approve(s.intent.id, 'operator')).ok).toBe(true);
+    return s;
+  }
+
+  it('a second payment for the intent appearing after approval revokes it before the provider claim', async () => {
+    w = await World.create();
+    const s = await approved();
+    w.customerPays(s); // duplicate arrives after approval
+    const out = await w.recon.execute(s.intent.id);
+    expect(out).toMatchObject({ status: 'REFUSED' });
+    expect(w.store.getRecovery(s.intent.id)).toMatchObject({ state: 'REVOKED', providerClaimedAt: null });
+    expect(w.payoutsOnLedger()).toBe(0);
+  });
+
+  it('a second payment appearing after the claim stops the FIRST submission (REVIEW, envelope never sent)', async () => {
+    w = await World.create();
+    const s = await approved();
+    const dying = w.newReconciler((p) => {
+      if (p === 'afterEnvelopeStored') throw new Error('CRASH');
+    });
+    await expect(dying.execute(s.intent.id)).rejects.toThrow('CRASH');
+    w.customerPays(s); // duplicate lands while the runner is down
+    w.t += 61_000;
+    w.newReconciler();
+    const out = await w.recon.execute(s.intent.id);
+    expect(out).toMatchObject({ status: 'REVIEW' });
+    expect(w.store.getRecovery(s.intent.id)?.lastError).toMatch(/CONFLICTING_PAYMENT/);
+    expect(w.payoutsOnLedger()).toBe(0);
+  });
+
+  it('an approval not used within its validity window is revoked, not executed', async () => {
+    w = await World.create();
+    const s = await approved();
+    w.t += 16 * 60_000;
+    const out = await w.recon.execute(s.intent.id);
+    expect(out).toMatchObject({ status: 'REFUSED' });
+    expect(w.store.getRecovery(s.intent.id)?.lastError).toMatch(/validity window/);
+    expect(w.payoutsOnLedger()).toBe(0);
+  });
+
+  it('a stored envelope altered in the database is refused before submission', async () => {
+    w = await World.create();
+    const s = await approved();
+    const dying = w.newReconciler((p) => {
+      if (p === 'afterEnvelopeStored') throw new Error('CRASH');
+    });
+    await expect(dying.execute(s.intent.id)).rejects.toThrow('CRASH');
+    // an attacker with write access drops the immutability trigger and swaps the envelope for a different payout
+    const rec = w.store.getRecovery(s.intent.id)!;
+    const { buildPayout } = await import('@shortpaid/stellar');
+    const forged = buildPayout({
+      secret: w.payout.secret,
+      destination: w.customer.publicKey,
+      amountStroops: 30_000_000n,
+      memoText: JSON.parse(rec.immutablePayload!).memoText,
+      currentSequence: '1',
+      validForSeconds: 600,
+      nowSeconds: Math.floor(w.t / 1000),
+    });
+    w.store.db.exec('DROP TRIGGER recoveries_immutable');
+    w.store.db.run('UPDATE recoveries SET signed_envelope_xdr=? WHERE intent_id=?', forged.xdr, s.intent.id);
+    w.t += 61_000;
+    w.newReconciler();
+    const out = await w.recon.execute(s.intent.id);
+    expect(out).toMatchObject({ status: 'REVIEW' });
+    expect(w.store.getRecovery(s.intent.id)?.lastError).toMatch(/ENVELOPE_MISMATCH/);
+    expect(w.payoutsOnLedger()).toBe(0);
+    expect(w.fh.records.some((r) => r.to === w.customer.publicKey && r.from === w.payout.publicKey)).toBe(
+      false,
+    );
+  });
+});
+
+describe('H5 duplicate protection that survives losing the database', () => {
+  it('a fresh database with an amnesiac provider still refuses to pay an obligation already paid on the ledger', async () => {
+    w = await World.create();
+    const s = await w.createIntent('3.0000000');
+    await w.drop(s);
+    w.customerPays(s);
+    await w.runPastGrace();
+    await w.recon.propose(s.intent.id);
+    await w.recon.approve(s.intent.id, 'operator');
+    expect(await w.recon.execute(s.intent.id)).toMatchObject({ status: 'CONFIRMED' });
+    expect(w.payoutsOnLedger()).toBe(1);
+
+    // total loss of local state, and a provider restored from a backup that forgot the claim
+    w.dbPath = w.dbPath + '.restored';
+    const real = w.client;
+    const pending = async (id: string) => {
+      const x = (await real.getIntent(id))!;
+      return { ...x, providerState: 'pending_sender', claimKey: null };
+    };
+    const amnesiac: ProviderPort = {
+      scope: real.scope,
+      listIntents: async () => Promise.all((await real.listIntents()).map((x) => pending(x.intent.id))),
+      getIntent: pending,
+      claimRecovery: async (id) => ({ ok: true, idempotent: false, snapshot: await pending(id) }),
+      completeRecovery: (...a) => real.completeRecovery(...a),
+    };
+    w.newReconciler();
+    (w.recon as unknown as { provider: ProviderPort }).provider = amnesiac;
+    await w.recon.scan();
+    await w.recon.propose(s.intent.id);
+    expect((await w.recon.approve(s.intent.id, 'operator')).ok).toBe(true);
+    const out = await w.recon.execute(s.intent.id);
+    expect(out).toMatchObject({ status: 'REFUSED' });
+    expect(w.store.getRecovery(s.intent.id)?.lastError).toMatch(/PRIOR_PAYOUT_ON_LEDGER/);
+    expect(w.payoutsOnLedger()).toBe(1);
+  });
+});

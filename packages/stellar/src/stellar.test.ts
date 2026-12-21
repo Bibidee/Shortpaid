@@ -7,6 +7,8 @@ import {
   fetchLedgerHealth,
   fetchPaymentsPage,
   generateWallet,
+  inspectEnvelope,
+  TESTNET_PASSPHRASE,
   loadSequence,
   lookupTransaction,
   parsePaymentRecord,
@@ -199,5 +201,71 @@ describe('Horizon client against the fake', () => {
       t += 120_000;
       expect(await submitEnvelope(h, built.xdr)).toEqual({ status: 'rejected', codes: ['tx_too_late'] });
     });
+  });
+});
+
+describe('stored envelope inspection (takeover §11)', () => {
+  const kp = generateWallet();
+  const to = generateWallet().publicKey;
+  const built = buildPayout({
+    secret: kp.secret,
+    destination: to,
+    amountStroops: 15_000_000n,
+    memoText: 'sp:abc',
+    currentSequence: '100',
+    validForSeconds: 600,
+    nowSeconds: 1_800_000_000,
+  });
+  const expect0 = {
+    passphrase: TESTNET_PASSPHRASE,
+    source: kp.publicKey,
+    destination: to,
+    amountStroops: 15_000_000n,
+    memoText: 'sp:abc',
+    txHash: built.txHash,
+    envelopeHash: built.envelopeHash,
+  };
+  it('accepts exactly the approved envelope', () => {
+    expect(inspectEnvelope(built.xdr, expect0)).toEqual([]);
+  });
+  it('rejects a different amount, destination, memo, network or a swapped envelope', () => {
+    expect(inspectEnvelope(built.xdr, { ...expect0, amountStroops: 15_000_001n })).not.toEqual([]);
+    expect(inspectEnvelope(built.xdr, { ...expect0, destination: generateWallet().publicKey })).not.toEqual(
+      [],
+    );
+    expect(inspectEnvelope(built.xdr, { ...expect0, memoText: 'sp:abd' })).not.toEqual([]);
+    expect(
+      inspectEnvelope(built.xdr, {
+        ...expect0,
+        passphrase: 'Public Global Stellar Network ; September 2015',
+      }),
+    ).not.toEqual([]);
+    const other = buildPayout({
+      ...{
+        secret: kp.secret,
+        destination: to,
+        memoText: 'sp:abc',
+        currentSequence: '100',
+        validForSeconds: 600,
+        nowSeconds: 1_800_000_000,
+      },
+      amountStroops: 15_000_001n,
+    });
+    expect(inspectEnvelope(other.xdr, expect0)).not.toEqual([]);
+  });
+  it('rejects an envelope signed by another key and garbage bytes', () => {
+    const forged = buildPayout({
+      secret: generateWallet().secret,
+      destination: to,
+      amountStroops: 15_000_000n,
+      memoText: 'sp:abc',
+      currentSequence: '100',
+      validForSeconds: 600,
+      nowSeconds: 1_800_000_000,
+    });
+    expect(
+      inspectEnvelope(forged.xdr, { ...expect0, txHash: forged.txHash, envelopeHash: forged.envelopeHash }),
+    ).toContain('source account differs');
+    expect(inspectEnvelope('AAAA', expect0).length).toBeGreaterThan(0);
   });
 });

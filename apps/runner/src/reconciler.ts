@@ -3,6 +3,7 @@ import {
   evaluate,
   formatStroops,
   matcherPolicy,
+  memoIdentity,
   policyDigest,
   recoveryEligibility,
   type DetectionPolicy,
@@ -17,6 +18,7 @@ import {
   buildPayout,
   fetchLedgerHealth,
   fetchPaymentsPage,
+  inspectEnvelope,
   loadSequence,
   lookupTransaction,
   publicKeyOf,
@@ -55,6 +57,8 @@ export interface ReconcilerDeps {
   staleLedgerMs?: number;
   /** maximum resubmissions of the SAME envelope */
   maxSubmitAttempts?: number;
+  /** how long an approval may wait before its provider claim; afterwards it is revoked unused (default 15 min) */
+  approvalTtlMs?: number;
 }
 
 export interface ScanSummary {
@@ -100,6 +104,7 @@ export class Reconciler {
   private staleLedgerMs: number;
   private maxSubmitAttempts: number;
   readonly policy: DetectionPolicy;
+  private approvalTtlMs: number;
 
   constructor(d: ReconcilerDeps) {
     this.store = d.store;
@@ -113,6 +118,7 @@ export class Reconciler {
     this.staleLedgerMs = d.staleLedgerMs ?? 180_000;
     this.maxSubmitAttempts = d.maxSubmitAttempts ?? 5;
     this.policy = d.config.policy ?? fixturePolicy(d.config.graceMs);
+    this.approvalTtlMs = d.approvalTtlMs ?? 15 * 60_000;
   }
 
   /** null if the configured policy may support a recovery for this provider; otherwise the refusal (takeover H7). */
@@ -456,6 +462,11 @@ export class Reconciler {
       providerVersion: intent.providerVersion,
       evidenceDigest: proposal.evidenceDigest,
       approvedBy: actor,
+      // bound at approval (takeover H4): the complete policy, the ledger coverage the decision rested on, and a
+      // validity window after which an unused approval is revoked rather than executed on aging evidence
+      policyDigest: policyDigest(this.policy),
+      coverage: store.latestCoverage(checkpointName(config.receivingAccount)),
+      notAfter: new Date(Date.parse(store.now()) + this.approvalTtlMs).toISOString(),
     };
     const res = store.authorize({
       intentId,
@@ -539,8 +550,30 @@ export class Reconciler {
       return { status: 'REFUSED', detail: drift };
     }
 
+    // a payout for this exact obligation already on the ledger (e.g. this database was lost or restored) ends it
+    const prior = await this.priorPayoutOnLedger(payload, null);
+    if (prior.status === 'unknown') {
+      store.note(rec.intentId, fence, { lastError: `payout history unreadable: ${prior.detail}` });
+      return {
+        status: 'RETRY_LATER',
+        detail: 'cannot rule out an earlier payout on the ledger; nothing was sent',
+      };
+    }
+    if (prior.status === 'found') {
+      store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVOKED', {
+        lastError: `PRIOR_PAYOUT_ON_LEDGER: ${prior.txHash}`,
+      });
+      store.audit('system', 'PRIOR_PAYOUT_ON_LEDGER', rec.intentId, { txHash: prior.txHash });
+      return {
+        status: 'REFUSED',
+        detail: `this obligation was already paid on the ledger (${prior.txHash}); nothing was sent`,
+      };
+    }
+
     // atomic exclusion with the provider: claim the exact version the approval was based on
     if (!rec.providerClaimedAt) {
+      const stale = await this.revalidateBeforeClaim(rec, payload, fence);
+      if (stale) return stale;
       const claim = await this.provider.claimRecovery(
         rec.intentId,
         payload.providerVersion,
@@ -609,6 +642,129 @@ export class Reconciler {
     return null;
   }
 
+  /**
+   * Time-of-use check before the first externally visible effect (the provider claim): fresh, complete ledger
+   * coverage and a fresh provider record must still give exactly the approved decision (takeover H4).
+   * Uncertain evidence postpones; changed evidence revokes the unused approval. Nothing has been sent yet.
+   */
+  private async revalidateBeforeClaim(
+    rec: RecoveryRow,
+    payload: PayoutPayload,
+    fence: number,
+  ): Promise<ExecuteOutcome | null> {
+    const { store } = this;
+    const revoke = (why: string): ExecuteOutcome => {
+      store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVOKED', {
+        lastError: `EVIDENCE_CHANGED: ${why}`,
+      });
+      store.audit('system', 'EXECUTION_REFUSED', rec.intentId, { reason: 'EVIDENCE_CHANGED', why });
+      return { status: 'REFUSED', detail: `evidence changed after approval (${why}); nothing was sent` };
+    };
+    if (payload.notAfter && Date.parse(store.now()) > Date.parse(payload.notAfter))
+      return revoke('approval validity window ended before execution');
+    if (payload.policyDigest && payload.policyDigest !== policyDigest(this.policy))
+      return revoke('detection policy changed');
+    const summary = await this.scan();
+    if (summary.ledger !== 'ok' || !summary.providerOk) {
+      store.note(rec.intentId, fence, {
+        lastError: `evidence not fresh before claim (ledger ${summary.ledger}, provider ${summary.providerOk ? 'ok' : 'unavailable'})`,
+      });
+      return { status: 'RETRY_LATER', detail: 'evidence could not be refreshed; nothing was sent' };
+    }
+    const now = store.getRecovery(rec.intentId) as RecoveryRow;
+    if (now.state !== 'AUTHORIZED') {
+      // the refresh itself revoked the approval (the provider record changed after approval)
+      store.audit('system', 'EXECUTION_REFUSED', rec.intentId, {
+        reason: 'EVIDENCE_CHANGED',
+        state: now.state,
+      });
+      return {
+        status: 'REFUSED',
+        detail: `the provider record changed after approval (${now.lastError ?? now.state}); nothing was sent`,
+      };
+    }
+    const match = store.getMatch(rec.intentId);
+    if (!match || match.classification !== 'MATCHED' || !match.proposal)
+      return revoke(`${match?.classification ?? 'none'}${match?.reason ? '/' + match.reason : ''}`);
+    if (match.evidenceDigest !== payload.evidenceDigest) return revoke('evidence digest differs');
+    return null;
+  }
+
+  /**
+   * Before the FIRST submission only (attempts = 0, hash not on the ledger): re-read the ledger to its end and make
+   * sure no other successful payment for this intent appeared after the claim. Later submissions are retries of
+   * an envelope that may already be applied and are never blocked by new evidence (takeover H4).
+   */
+  private async revalidateBeforeFirstSubmit(rec: RecoveryRow, fence: number): Promise<ExecuteOutcome | null> {
+    const { store } = this;
+    const l = await this.scanLedger();
+    if (l.status !== 'ok') {
+      store.note(rec.intentId, fence, { lastError: `ledger coverage ${l.status} before first submission` });
+      return { status: 'RETRY_LATER', detail: 'ledger coverage incomplete; the envelope was not submitted' };
+    }
+    const intent = store.getIntent(rec.intentId) as StoredIntent;
+    const id = memoIdentity(intent.memo);
+    const others = store
+      .listOperations()
+      .filter(
+        (o) =>
+          o.success &&
+          o.operationId !== rec.operationId &&
+          o.destination === intent.destination &&
+          id !== null &&
+          memoIdentity(o.memo) === id,
+      );
+    if (others.length > 0) {
+      store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'REVIEW', {
+        lastError: `CONFLICTING_PAYMENT: ${others.map((o) => o.operationId).join(',')} appeared before submission`,
+      });
+      store.audit('system', 'EXECUTION_REFUSED', rec.intentId, {
+        reason: 'CONFLICTING_PAYMENT_BEFORE_SUBMIT',
+        operationIds: others.map((o) => o.operationId),
+      });
+      return {
+        status: 'REVIEW',
+        detail: 'another payment for this intent appeared after approval; the envelope was never submitted',
+      };
+    }
+    return null;
+  }
+
+  /**
+   * Search the payout account's complete payment history for a successful payment carrying this obligation's
+   * deterministic memo (takeover H5). The memo is derived from the idempotency key, which is derived from
+   * (network, incoming operation, intent), so a runner with a lost or restored database finds the same payout.
+   * Anything short of reading the whole history is 'unknown', and callers then send nothing.
+   */
+  async priorPayoutOnLedger(
+    payload: Pick<PayoutPayload, 'from' | 'memoText'>,
+    exceptTxHash: string | null,
+  ): Promise<
+    { status: 'none' } | { status: 'found'; txHash: string } | { status: 'unknown'; detail: string }
+  > {
+    let cursor: string | null = null;
+    try {
+      for (let page = 0; page < this.maxPages; page++) {
+        const p = await fetchPaymentsPage(this.horizon, payload.from, this.config.network, cursor, 200);
+        const hit = p.items.find(
+          (i) =>
+            i.op.success &&
+            i.op.source === payload.from &&
+            i.op.memo.type === 'text' &&
+            i.op.memo.value === payload.memoText &&
+            i.op.txHash !== exceptTxHash,
+        );
+        if (hit) return { status: 'found', txHash: hit.op.txHash };
+        if (p.rawCount < 200) return { status: 'none' };
+        if (p.nextCursor === cursor) return { status: 'unknown', detail: 'cursor did not advance' };
+        cursor = p.nextCursor;
+      }
+      return { status: 'unknown', detail: 'payout history longer than the scan budget' };
+    } catch (e) {
+      return { status: 'unknown', detail: (e as Error).message };
+    }
+  }
+
   private payloadDrift(p: PayoutPayload, i: StoredIntent, rec: RecoveryRow): string | null {
     if (p.network !== this.config.network || i.network !== this.config.network) return 'network changed';
     if (p.to !== i.recipient) return 'recipient changed';
@@ -660,6 +816,31 @@ export class Reconciler {
           detail:
             'validity window ended with no ledger record; operator resolution required (no second payout is built)',
         };
+      }
+
+      const payload = JSON.parse(rec.immutablePayload as string) as PayoutPayload;
+      const diff = inspectEnvelope(rec.signedEnvelopeXdr as string, {
+        passphrase: this.config.passphrase,
+        source: payload.from,
+        destination: payload.to,
+        amountStroops: BigInt(payload.amountStroops),
+        memoText: payload.memoText,
+        txHash: hash,
+        envelopeHash: rec.signedEnvelopeHash as string,
+      });
+      if (diff.length > 0) {
+        store.transition(rec.intentId, fence, ['SUBMISSION_PENDING', 'RECONCILE'], 'REVIEW', {
+          lastError: `ENVELOPE_MISMATCH: ${diff.join('; ')}`,
+        });
+        store.audit('system', 'ENVELOPE_MISMATCH', rec.intentId, { diff });
+        return {
+          status: 'REVIEW',
+          detail: `stored envelope does not match the approval: ${diff.join('; ')}`,
+        };
+      }
+      if (rec.attempts === 0 && rec.state === 'SUBMISSION_PENDING') {
+        const blocked = await this.revalidateBeforeFirstSubmit(rec, fence);
+        if (blocked) return blocked;
       }
 
       this.crash('beforeSubmit');
@@ -816,6 +997,10 @@ export interface PayoutPayload {
   providerVersion: number;
   evidenceDigest: string | null;
   approvedBy: string;
+  /** absent only in approvals written before 2026-12-21 */
+  policyDigest?: string;
+  coverage?: { complete: boolean; toCursor: string | null; latestLedger: number; observedAt: string } | null;
+  notAfter?: string;
 }
 
 export type { IntentRecord };
