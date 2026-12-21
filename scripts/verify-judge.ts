@@ -287,8 +287,9 @@ try {
   const falseOk = await op.locator('table .status.ok').count();
   rec(
     'testnet down: provider page reports unreachable, claims nothing',
-    warn === 7 && falseOk === 1,
-    `${warn} unreachable, ${falseOk} ok (N1 has no payment to read)`,
+    // N1 ("did not pay") is a checked absence: with testnet down it is unreachable too, never a bare ✓ (takeover H8)
+    warn === 8 && falseOk === 0,
+    `${warn} unreachable, ${falseOk} ok`,
   );
   await op.goto(`${BASE}/verify?tx=${'ab'.repeat(32)}`);
   await op.waitForSelector('text=/Could not confirm|unreachable/i', { timeout: 30000 });

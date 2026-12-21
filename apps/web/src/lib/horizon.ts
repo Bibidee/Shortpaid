@@ -75,3 +75,42 @@ export async function readTx(hash: string): Promise<LiveTx> {
     })),
   };
 }
+
+/**
+ * Every successful payment from `from` to `to` carrying an `id` memo equal to `memo`, from the COMPLETE history of
+ * `from`, read page by page to its end. If the history cannot be read to its end the answer is unavailable: absence
+ * is only reported when the whole history was seen.
+ */
+export async function paymentsWithMemo(
+  from: string,
+  to: string,
+  memo: string,
+  maxPages = 20,
+): Promise<{ hashes: string[]; pages: number } | { unavailable: string }> {
+  const hashes: string[] = [];
+  let cursor = '';
+  for (let pages = 1; pages <= maxPages; pages++) {
+    const r = await get(
+      `/accounts/${from}/payments?order=asc&limit=200&join=transactions${cursor ? `&cursor=${cursor}` : ''}`,
+    );
+    if ('error' in r) return { unavailable: `Horizon unreachable: ${r.error}` };
+    if (r.status !== 200) return { unavailable: `Horizon answered HTTP ${r.status}` };
+    const recs = r.json._embedded.records as HorizonJson[];
+    for (const x of recs)
+      if (
+        x.type === 'payment' &&
+        x.transaction_successful === true &&
+        x.from === from &&
+        x.to === to &&
+        x.transaction?.memo_type === 'id' &&
+        x.transaction?.memo === memo &&
+        !hashes.includes(x.transaction_hash)
+      )
+        hashes.push(x.transaction_hash as string);
+    if (recs.length < 200) return { hashes, pages };
+    const next = recs[recs.length - 1]?.paging_token as string | undefined;
+    if (!next || next === cursor) return { unavailable: 'the history did not advance' };
+    cursor = next;
+  }
+  return { unavailable: `history longer than ${maxPages} pages: not fully read` };
+}

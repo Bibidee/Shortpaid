@@ -53,6 +53,32 @@ async function horizon(path: string): Promise<{ status: number; json: any } | 'u
   }
 }
 
+/**
+ * An account's COMPLETE payment history, read page by page to the end (takeover H8). A history that cannot be read
+ * to its end is 'incomplete', never treated as "nothing else there".
+ */
+const MAX_HISTORY_PAGES = 50;
+async function fullHistory(
+  account: string,
+  extra = '',
+): Promise<{ records: any[]; pages: number } | 'unavailable' | { incomplete: number }> {
+  const records: any[] = [];
+  let cursor = '';
+  for (let pages = 1; pages <= MAX_HISTORY_PAGES; pages++) {
+    const page = await horizon(
+      `/accounts/${account}/payments?order=asc&limit=200&include_failed=true${extra}${cursor ? `&cursor=${cursor}` : ''}`,
+    );
+    if (page === 'unavailable' || page.status !== 200) return 'unavailable';
+    const recs = page.json._embedded.records as any[];
+    records.push(...recs);
+    if (recs.length < 200) return { records, pages };
+    const next = recs[recs.length - 1]?.paging_token;
+    if (!next || next === cursor) return 'unavailable';
+    cursor = next;
+  }
+  return { incomplete: MAX_HISTORY_PAGES };
+}
+
 async function verifyRun(dir: string, id: string): Promise<void> {
   // 1. checksums: bytes unchanged
   const sumPath = join(dir, 'checksums.json');
@@ -191,11 +217,16 @@ async function verifyRun(dir: string, id: string): Promise<void> {
       `payout ${h.slice(0, 12)}… ledger ${tx.json.ledger}: ${o[0]?.amount} XLM to recipient, 1 operation, memo ${tx.json.memo}`,
     );
   }
-  const feed = await horizon(`/accounts/${payout}/payments?order=asc&limit=200&include_failed=true`);
-  if (feed !== 'unavailable' && feed.status === 200) {
-    const outgoing = (feed.json._embedded.records as any[]).filter(
-      (r) => r.type === 'payment' && r.from === payout,
+  const feed = await fullHistory(payout);
+  if (feed !== 'unavailable' && 'incomplete' in feed)
+    add(
+      id,
+      'payout-account:no-duplicates',
+      'unavailable',
+      `history longer than ${feed.incomplete} pages: not fully read`,
     );
+  else if (feed !== 'unavailable') {
+    const outgoing = feed.records.filter((r) => r.type === 'payment' && r.from === payout);
     const toRecipient = outgoing.filter((r) => r.to === recipient);
     const declared = new Set(recovered.map((c) => c.recovery.outbound_tx_hash));
     const unexpected = outgoing.filter((r) => !declared.has(r.transaction_hash));
@@ -205,7 +236,7 @@ async function verifyRun(dir: string, id: string): Promise<void> {
       outgoing.length === recovered.length &&
         toRecipient.length === recovered.length &&
         unexpected.length === 0,
-      `payout account sent ${outgoing.length} payment(s); ${recovered.length} declared; ${unexpected.length} undeclared`,
+      `complete history (${feed.pages} page(s)): payout account sent ${outgoing.length} payment(s); ${recovered.length} declared; ${unexpected.length} undeclared`,
     );
   } else add(id, 'payout-account:no-duplicates', 'unavailable', 'payout account feed unreadable');
 
@@ -255,10 +286,10 @@ async function verifyCrash(dir: string, id: string): Promise<void> {
   add(id, 'checksums', bad === 0, `${sums.files.length} files; ${bad} changed/missing`);
   const run = JSON.parse(readFileSync(join(dir, 'crash.json'), 'utf8'));
   const { receiving, payout, recipient } = run.accounts as Record<string, string>;
-  const feed = await horizon(`/accounts/${payout}/payments?order=asc&limit=200&include_failed=true`);
+  const feed = await fullHistory(payout as string);
   const outgoing =
-    feed !== 'unavailable' && feed.status === 200
-      ? (feed.json._embedded.records as any[]).filter((r) => r.type === 'payment' && r.from === payout)
+    feed !== 'unavailable' && !('incomplete' in feed)
+      ? feed.records.filter((r) => r.type === 'payment' && r.from === payout)
       : null;
   for (const c of run.cases as any[]) {
     const tag = `${c.case}(${c.crash_point})`;
@@ -397,6 +428,37 @@ async function verifyAnchor(dir: string, id: string): Promise<void> {
       (x) => x.memoType === 'id' && x.memo === memo && x.amount !== want,
     );
     const wrongMemo = seen.filter((x) => !(x.memoType === 'id' && x.memo === memo));
+    // completeness (takeover H8): the user's whole history may hold a payment for this withdrawal that the run did
+    // not declare. Every successful payment from the user to the anchor account with this memo must be declared.
+    const hist = await fullHistory(user, '&join=transactions');
+    if (hist === 'unavailable' || 'incomplete' in hist)
+      add(
+        id,
+        `${r.case}:no-undeclared-payment`,
+        'unavailable',
+        'the user account history could not be read to its end',
+      );
+    else {
+      const declaredHashes = new Set((r.payments as any[]).map((p) => p.hash));
+      const forThis = hist.records.filter(
+        (x) =>
+          x.type === 'payment' &&
+          x.transaction_successful === true &&
+          x.from === user &&
+          x.to === dest &&
+          x.transaction?.memo_type === 'id' &&
+          x.transaction?.memo === memo,
+      );
+      const undeclared = forThis.filter((x) => !declaredHashes.has(x.transaction_hash));
+      add(
+        id,
+        `${r.case}:no-undeclared-payment`,
+        undeclared.length === 0,
+        undeclared.length === 0
+          ? `complete user history (${hist.pages} page(s)): ${forThis.length} payment(s) with memo ${memo}, all declared`
+          : `UNDECLARED payment(s) with memo ${memo}: ${undeclared.map((x) => x.transaction_hash.slice(0, 12)).join(', ')}`,
+      );
+    }
     // the facts each verdict rests on, derived from the ledger alone
     const v = r.verdict.classification + '/' + (r.verdict.reason ?? '-');
     const facts =

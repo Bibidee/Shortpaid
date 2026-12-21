@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Hash, Scroll, Section, Status, useAsync } from '../components.tsx';
 import { loadAnchorRun, loadManifest, short, type AnchorCase } from '../lib/evidence.ts';
-import { readTx } from '../lib/horizon.ts';
+import { paymentsWithMemo, readTx } from '../lib/horizon.ts';
 import { checkLivePayment } from '../lib/verify-payment.ts';
 
 const WHAT: Record<string, string> = {
@@ -16,19 +16,30 @@ const WHAT: Record<string, string> = {
 type Check = { state: 'idle' | 'busy' | 'done'; ok?: boolean | null; detail?: string };
 
 async function checkCase(c: AnchorCase, user: string): Promise<{ ok: boolean | null; detail: string }> {
-  if (c.payments.length === 0) return { ok: true, detail: 'no payment declared, nothing to read' };
+  const dest = c.anchor_record_raw.withdraw_anchor_account;
   const parts: string[] = [];
   let ok: boolean | null = true;
   for (const p of c.payments) {
-    const r = checkLivePayment(
-      p,
-      { source: user, destination: c.anchor_record_raw.withdraw_anchor_account },
-      await readTx(p.hash),
-    );
+    const r = checkLivePayment(p, { source: user, destination: dest }, await readTx(p.hash));
     if (r.ok === null) return r; // unreachable is never reported as verified
     if (!r.ok) ok = false;
     parts.push(r.ok ? r.detail : `${short(p.hash)}: ${r.detail}`);
   }
+  // completeness: the user's whole history must hold no payment for this withdrawal that the run did not declare.
+  // This is what makes "did not pay" (and "paid once") a checked fact rather than an absence of data.
+  const all = await paymentsWithMemo(user, dest, c.anchor_record_raw.withdraw_memo);
+  if ('unavailable' in all) return { ok: null, detail: `history not fully read: ${all.unavailable}` };
+  const declared = new Set(c.payments.map((p) => p.hash));
+  const undeclared = all.hashes.filter((h) => !declared.has(h));
+  if (undeclared.length > 0) {
+    ok = false;
+    parts.push(`undeclared payment(s) with this memo: ${undeclared.map(short).join(', ')}`);
+  } else
+    parts.push(
+      c.payments.length === 0
+        ? `the user's full history (${all.pages} page(s)) has no payment with this memo`
+        : `no other payment with this memo in the user's full history`,
+    );
   return { ok, detail: parts.join(' · ') };
 }
 
