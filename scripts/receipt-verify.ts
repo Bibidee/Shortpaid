@@ -568,6 +568,7 @@ export async function verifyReceipt(signed: any, o: Options): Promise<Claim[]> {
     let reachedEnd = false;
     const hits: string[] = [];
     let readable = true;
+    let originMissing = false;
     while (pages < o.maxPages) {
       const page = await horizon(
         `/accounts/${outb.from}/payments?order=asc&limit=200&join=transactions${cursor ? `&cursor=${cursor}` : ''}`,
@@ -578,6 +579,11 @@ export async function verifyReceipt(signed: any, o: Options): Promise<Claim[]> {
       }
       pages++;
       const recs = (page.json?._embedded?.records ?? []) as any[];
+      // the end of the pages is only completeness if the history starts at the account's creation (not pruned)
+      if (pages === 1 && !(recs[0]?.type === 'create_account' && recs[0]?.account === outb.from)) {
+        originMissing = true;
+        break;
+      }
       for (const x of recs)
         if (
           x.transaction_successful === true &&
@@ -595,6 +601,12 @@ export async function verifyReceipt(signed: any, o: Options): Promise<Claim[]> {
       cursor = next;
     }
     if (!readable) add('no duplicate payout', 'UNAVAILABLE', 'payout account history unreadable');
+    else if (originMissing)
+      add(
+        'no duplicate payout',
+        'INCOMPLETE',
+        "the payout account's history on this Horizon does not start at its creation (pruned): absence cannot be shown",
+      );
     else if (hits.length > 1)
       add(
         'no duplicate payout',

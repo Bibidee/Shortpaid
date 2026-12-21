@@ -559,7 +559,8 @@ describe('ledger faults and restart during scan (R04, R12)', () => {
     };
     await expect(dying.scan()).rejects.toThrow('CRASH mid-scan');
     const afterCrash = w.store.listOperations().length;
-    expect(afterCrash).toBe(2); // page 1 committed together with its cursor
+    // page 1 (the account's create_account + the first payment) committed together with its cursor
+    expect(afterCrash).toBe(1);
     w.newReconciler();
     await w.recon.scan();
     await w.recon.scan();

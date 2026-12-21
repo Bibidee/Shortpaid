@@ -176,7 +176,7 @@ export class World {
 
   payoutsOnLedger(): number {
     return this.fh.records.filter(
-      (r) => r.from === this.payout.publicKey && r.to === this.recipient.publicKey,
+      (r) => r.type === 'payment' && r.from === this.payout.publicKey && r.to === this.recipient.publicKey,
     ).length;
   }
 

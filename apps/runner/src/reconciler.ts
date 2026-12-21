@@ -23,6 +23,8 @@ import {
   buildPayout,
   fetchLedgerHealth,
   fetchPaymentsPage,
+  historyOrigin,
+  type HistoryOrigin,
   inspectEnvelope,
   loadSequence,
   lookupTransaction,
@@ -266,6 +268,16 @@ export class Reconciler {
           inserted,
         };
 
+      // where the receiving account's available history starts (post-takeover §6): recorded once; a pruned history
+      // only reaches its boundary, and matches for intents older than that are not trusted
+      if (store.getCheckpoint(`history-origin:${name}`) === null) {
+        const first = await fetchPaymentsPage(horizon, config.receivingAccount, config.network, null, 1);
+        const origin = historyOrigin(config.receivingAccount, first.raw[0]);
+        if (origin.kind !== 'empty') {
+          store.setCheckpoint(`history-origin:${name}`, JSON.stringify(origin));
+          store.audit('system', 'LEDGER_HISTORY_ORIGIN', null, origin);
+        }
+      }
       let cursor = store.getCheckpoint(name);
       const startCursor = cursor;
       let reachedEnd = false;
@@ -359,9 +371,30 @@ export class Reconciler {
       now: this.store.now(),
       ledger,
       policy: matcherPolicy(this.policy),
-    });
+    }).map((v) => this.applyHistoryBoundary(v, intents));
     this.store.saveVerdicts(verdicts, this.config.network);
     return verdicts;
+  }
+
+  /**
+   * The receiving account's history only reaches back to its origin. If that is a retention boundary (not the
+   * account's creation), a payment for an intent created before the boundary, including a duplicate, may be unseen:
+   * such a match supports no recovery (post-takeover §6). An unknown origin is treated the same way.
+   */
+  private applyHistoryBoundary(v: Verdict, intents: StoredIntent[]): Verdict {
+    if (v.classification !== 'MATCHED') return v;
+    const raw = this.store.getCheckpoint(`history-origin:${checkpointName(this.config.receivingAccount)}`);
+    const origin = raw ? (JSON.parse(raw) as HistoryOrigin) : null;
+    if (origin?.kind === 'creation') return v;
+    const intent = intents.find((i) => i.id === v.intentId);
+    if (origin?.kind === 'boundary' && intent && Date.parse(intent.createdAt) >= Date.parse(origin.at))
+      return v;
+    return {
+      ...v,
+      classification: 'INCONCLUSIVE',
+      reason: 'LEDGER_HISTORY_BOUNDARY',
+      proposal: false,
+    };
   }
 
   async scan(): Promise<ScanSummary> {
@@ -953,6 +986,15 @@ export class Reconciler {
     try {
       for (let page = 0; page < this.maxPages; page++) {
         const p = await fetchPaymentsPage(this.horizon, payload.from, this.config.network, cursor, 200);
+        if (page === 0 && !p.notFound) {
+          // the end of the available pages proves nothing about pruned history (post-takeover §6)
+          const origin = historyOrigin(payload.from, p.raw[0]);
+          if (origin.kind !== 'creation')
+            return {
+              status: 'unknown',
+              detail: `the payout account's history does not reach its creation (${origin.kind}${'at' in origin ? ' ' + origin.at : ''})`,
+            };
+        }
         const hit = p.items.find(
           (i) =>
             i.op.success &&

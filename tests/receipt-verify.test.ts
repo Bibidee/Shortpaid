@@ -375,3 +375,15 @@ describe('receipt-verify: structure, cross-field consistency and exact chain ide
     expect(classOf(cs, 'issuer: stored records')).toBe('ISSUER_ASSERTION');
   });
 });
+
+describe('receipt-verify: pruned payout history', () => {
+  it('a payout history that does not start at the account creation is INCOMPLETE, never "no duplicate"', async () => {
+    const { signed } = await resolvedWorld();
+    const ob = signed.receipt.chainFacts.outbound!;
+    const payoutTx = w.fh.records.find((r) => r.txHash === ob.txHash)!;
+    w.fh.prunedBelowId = BigInt(payoutTx.id); // creation (and everything before the payout) pruned
+    const cs = await verifyReceipt(asFile(signed), opts());
+    expect(classOf(cs, 'no duplicate payout')).toBe('INCOMPLETE');
+    expect(exitCodeFor(cs)).toBe(3);
+  });
+});

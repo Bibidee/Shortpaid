@@ -59,6 +59,8 @@ export type ReasonCode =
   | 'LEDGER_UNAVAILABLE'
   | 'LEDGER_CURSOR_INCONSISTENT'
   | 'LEDGER_COVERAGE_INCOMPLETE'
+  /** the account's available history starts after the intent was created (pruned history; post-takeover §6) */
+  | 'LEDGER_HISTORY_BOUNDARY'
   | 'MEMO_MISMATCH'
   | 'NETWORK_MISMATCH'
   | 'UNSUPPORTED_OPERATION'

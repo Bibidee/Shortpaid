@@ -10,6 +10,8 @@ import { TransactionBuilder } from '@stellar/stellar-sdk';
  * It speaks the subset Shortpaid uses and checks what matters for safety: XDR parse, sequence, time bounds,
  * balance. Fault knobs model timeouts, resets and lost submit responses.
  */
+const FRIENDBOT = 'GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR';
+
 export interface FakeRecord {
   id: string;
   type: 'payment' | 'create_account' | 'path_payment_strict_receive';
@@ -68,9 +70,14 @@ export class FakeHorizon {
     await new Promise<void>((r) => this.server.close(() => r()));
   }
 
+  /** Create and fund an account. Like Horizon, its payment feed starts with the create_account operation. */
   fund(pub: string, balance = 10_000n * 10_000_000n): void {
     this.accounts.set(pub, { sequence: 1000n, balance });
+    this.addPayment({ type: 'create_account', from: FRIENDBOT, to: pub, amount: formatStroops(balance) });
   }
+
+  /** Retention: records with an id below this are no longer served (models pruned history). */
+  prunedBelowId: bigint | null = null;
 
   private nowIso(): string {
     return new Date(this.clock()).toISOString();
@@ -106,11 +113,15 @@ export class FakeHorizon {
       type: r.type,
       created_at: r.createdAt,
       transaction_hash: r.txHash,
-      asset_type: r.asset_type,
-      ...(r.asset_code ? { asset_code: r.asset_code, asset_issuer: r.asset_issuer } : {}),
-      from: r.from,
-      to: r.to,
-      amount: r.amount,
+      ...(r.type === 'create_account'
+        ? { account: r.to, funder: r.from, starting_balance: r.amount }
+        : {
+            asset_type: r.asset_type,
+            ...(r.asset_code ? { asset_code: r.asset_code, asset_issuer: r.asset_issuer } : {}),
+            from: r.from,
+            to: r.to,
+            amount: r.amount,
+          }),
       transaction: {
         id: r.txHash,
         hash: r.txHash,
@@ -164,6 +175,7 @@ export class FakeHorizon {
       const all = this.records
         .filter((r) => r.to === acct || r.from === acct)
         .filter((r) => includeFailed || r.success)
+        .filter((r) => this.prunedBelowId === null || BigInt(r.id) >= this.prunedBelowId)
         .filter((r) => cursor === null || BigInt(r.id) > BigInt(cursor));
       return this.json(res, 200, {
         _embedded: { records: all.slice(0, limit).map((r) => this.toHorizon(r)) },

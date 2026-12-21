@@ -107,12 +107,14 @@ describe('Horizon client against the fake', () => {
     for (let i = 0; i < 5; i++)
       fh.addPayment({ from: cust, to: acct, amount: '1.0000000', memoType: 'text', memo: `m${i}` });
     const h = new HorizonClient({ baseUrl: fh.url, retries: 0 });
+    // like Horizon, the feed starts with the account's create_account: it fills a slot but is not a payment item
     const p1 = await fetchPaymentsPage(h, acct, 'testnet', null, 2);
-    expect(p1.items.map((i) => i.op.memo.value)).toEqual(['m0', 'm1']);
+    expect(p1.rawCount).toBe(2);
+    expect(p1.items.map((i) => i.op.memo.value)).toEqual(['m0']);
     const p2 = await fetchPaymentsPage(h, acct, 'testnet', p1.nextCursor, 2);
-    expect(p2.items.map((i) => i.op.memo.value)).toEqual(['m2', 'm3']);
+    expect(p2.items.map((i) => i.op.memo.value)).toEqual(['m1', 'm2']);
     const p3 = await fetchPaymentsPage(h, acct, 'testnet', p2.nextCursor, 2);
-    expect(p3.items.map((i) => i.op.memo.value)).toEqual(['m4']);
+    expect(p3.items.map((i) => i.op.memo.value)).toEqual(['m3', 'm4']);
     const p4 = await fetchPaymentsPage(h, acct, 'testnet', p3.nextCursor, 2);
     expect(p4.items).toEqual([]);
     expect(p4.nextCursor).toBe(p3.nextCursor);

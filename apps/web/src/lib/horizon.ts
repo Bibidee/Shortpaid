@@ -96,6 +96,9 @@ export async function paymentsWithMemo(
     if ('error' in r) return { unavailable: `Horizon unreachable: ${r.error}` };
     if (r.status !== 200) return { unavailable: `Horizon answered HTTP ${r.status}` };
     const recs = r.json._embedded.records as HorizonJson[];
+    // absence is only shown by a history that starts at the account's creation (not pruned by the server)
+    if (pages === 1 && !(recs[0]?.type === 'create_account' && recs[0]?.account === from))
+      return { unavailable: "the account's history on this server does not start at its creation" };
     for (const x of recs)
       if (
         x.type === 'payment' &&

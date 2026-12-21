@@ -349,6 +349,29 @@ const MUTANTS: Mutant[] = [
     edits: [['      if (st.deadLetter || waiting)', '      if (waiting)']],
   },
   {
+    id: 'M44',
+    guard: 'matches older than the history boundary support no recovery (post-takeover R13)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [["    if (origin?.kind === 'creation') return v;", '    return v;']],
+  },
+  {
+    id: 'M45',
+    guard: 'payout-history guard requires the history to reach the payout account creation',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [["          if (origin.kind !== 'creation')\n", '          if (false)\n']],
+  },
+  {
+    id: 'M46',
+    guard: 'verifier: a pruned payout history is INCOMPLETE, not "no duplicate"',
+    file: 'scripts/receipt-verify.ts',
+    edits: [
+      [
+        "      if (pages === 1 && !(recs[0]?.type === 'create_account' && recs[0]?.account === outb.from)) {",
+        '      if (false) {',
+      ],
+    ],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',

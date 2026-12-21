@@ -70,6 +70,9 @@ async function fullHistory(
     );
     if (page === 'unavailable' || page.status !== 200) return 'unavailable';
     const recs = page.json._embedded.records as any[];
+    // complete only if the history starts at the account's creation; a pruned history proves no absence
+    if (pages === 1 && !(recs[0]?.type === 'create_account' && recs[0]?.account === account))
+      return { incomplete: 0 };
     records.push(...recs);
     if (recs.length < 200) return { records, pages };
     const next = recs[recs.length - 1]?.paging_token;
@@ -223,7 +226,9 @@ async function verifyRun(dir: string, id: string): Promise<void> {
       id,
       'payout-account:no-duplicates',
       'unavailable',
-      `history longer than ${feed.incomplete} pages: not fully read`,
+      feed.incomplete === 0
+        ? "history does not start at the account's creation (pruned): absence cannot be shown"
+        : `history longer than ${feed.incomplete} pages: not fully read`,
     );
   else if (feed !== 'unavailable') {
     const outgoing = feed.records.filter((r) => r.type === 'payment' && r.from === payout);
