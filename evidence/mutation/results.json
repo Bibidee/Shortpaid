@@ -1,8 +1,8 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "bed9cd39e7",
-  "ran_utc": "2026-12-21T07:47:39.763Z",
-  "baseline_tests": 190,
+  "commit": "6eb5ff9785",
+  "ran_utc": "2026-12-21T07:55:14.587Z",
+  "baseline_tests": 204,
   "mutants": [
     {
       "id": "M1",
@@ -107,6 +107,53 @@
       "caught": true,
       "failing_tests": [
         "H3 provider listing completeness an intent omitted from a successful listing and not re-readable is PROVIDER_UNAVAILABLE, never proposed"
+      ]
+    },
+    {
+      "id": "M11",
+      "guard": "evidence revalidated before the provider claim (takeover H4)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "recovery lifecycle R16: the provider processes the intent between approval and dispatch -> dispatch refused, no payout",
+        "H4 evidence revalidated between approval and every external effect a second payment for the intent appearing after approval revokes it before the provider claim",
+        "H4 evidence revalidated between approval and every external effect an approval not used within its validity window is revoked, not executed"
+      ]
+    },
+    {
+      "id": "M12",
+      "guard": "no first submission when another payment for the intent appeared (takeover H4)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "H4 evidence revalidated between approval and every external effect a second payment appearing after the claim stops the FIRST submission (REVIEW, envelope never sent)"
+      ]
+    },
+    {
+      "id": "M13",
+      "guard": "stored envelope checked against the approval before submission (takeover §11)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "H4 evidence revalidated between approval and every external effect a stored envelope altered in the database is refused before submission"
+      ]
+    },
+    {
+      "id": "M14",
+      "guard": "prior payout on the ledger ends the obligation (takeover H5)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "H5 duplicate protection that survives losing the database a fresh database with an amnesiac provider still refuses to pay an obligation already paid on the ledger"
+      ]
+    },
+    {
+      "id": "M15",
+      "guard": "approval validity window (takeover H4)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "H4 evidence revalidated between approval and every external effect an approval not used within its validity window is revoked, not executed"
       ]
     }
   ],

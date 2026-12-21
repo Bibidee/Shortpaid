@@ -265,3 +265,33 @@ describe('H5 duplicate protection that survives losing the database', () => {
     expect(w.payoutsOnLedger()).toBe(1);
   });
 });
+
+describe('H6 closing a review never strands a live envelope', () => {
+  it('an operator cannot close a REVIEW recovery while its stored envelope is still valid', async () => {
+    w = await World.create();
+    const s = await w.createIntent('3.0000000');
+    await w.drop(s);
+    w.customerPays(s);
+    await w.runPastGrace();
+    await w.recon.propose(s.intent.id);
+    await w.recon.approve(s.intent.id, 'operator');
+    const dying = w.newReconciler((p) => {
+      if (p === 'afterEnvelopeStored') throw new Error('CRASH');
+    });
+    await expect(dying.execute(s.intent.id)).rejects.toThrow('CRASH');
+    w.customerPays(s); // conflicting payment: the next run stops in REVIEW with a still-valid envelope
+    w.t += 61_000;
+    w.newReconciler();
+    expect(await w.recon.execute(s.intent.id)).toMatchObject({ status: 'REVIEW' });
+    expect(await w.recon.resolveReview(s.intent.id, 'operator', 'x')).toMatchObject({
+      ok: false,
+      reason: expect.stringMatching(/ENVELOPE_STILL_VALID/),
+    });
+    w.t += 700_000; // past the 600 s validity window
+    expect(await w.recon.resolveReview(s.intent.id, 'operator', 'refunded at provider')).toMatchObject({
+      ok: true,
+      providerClaimRetained: true,
+    });
+    expect(w.payoutsOnLedger()).toBe(0);
+  });
+});

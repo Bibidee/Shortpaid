@@ -966,18 +966,51 @@ export class Reconciler {
     return out;
   }
 
-  /** Operator closes a REVIEW recovery without any payout (the obligation is resolved outside Shortpaid). */
-  resolveReview(intentId: string, actor: string, note: string): boolean {
+  /**
+   * Operator closes a REVIEW recovery without any payout (the obligation is resolved outside Shortpaid). Refused
+   * while a stored envelope could still be applied: the ledger must show it failed, or its validity window must have
+   * definitely ended with the hash absent (takeover H6). A provider claim taken for this recovery is NOT released:
+   * releasing it needs a provider release capability (the fixture has none), so the closure records that the claim is
+   * retained and must be handled at the provider.
+   */
+  async resolveReview(
+    intentId: string,
+    actor: string,
+    note: string,
+  ): Promise<{ ok: true; providerClaimRetained: boolean } | { ok: false; reason: string }> {
     const rec = this.store.getRecovery(intentId);
-    if (!rec || rec.state !== 'REVIEW') return false;
+    if (!rec || rec.state !== 'REVIEW') return { ok: false, reason: 'NOT_IN_REVIEW' };
+    if (rec.outboundTxHash) {
+      let found: TxLookup;
+      try {
+        found = await lookupTransaction(this.horizon, rec.outboundTxHash);
+      } catch {
+        return { ok: false, reason: 'LEDGER_UNREADABLE: cannot rule out that the envelope applied' };
+      }
+      if (found.found && found.successful)
+        return {
+          ok: false,
+          reason: 'PAYOUT_ON_LEDGER: the stored envelope applied; this is not a no-payout case',
+        };
+      if (!found.found) {
+        const dead = await this.envelopeExpired(rec);
+        if (dead !== 'expired')
+          return {
+            ok: false,
+            reason: `ENVELOPE_STILL_VALID: the stored envelope could still apply (${dead})`,
+          };
+      }
+    }
     const r = this.store.db.run(
       "UPDATE recoveries SET state='REVOKED', last_error=?, updated_at=? WHERE intent_id=? AND state='REVIEW'",
       `resolved by ${actor}: ${note}`,
       this.store.now(),
       intentId,
     );
-    if (r.changes === 1) this.store.audit(actor, 'REVIEW_RESOLVED_NO_PAYOUT', intentId, { note });
-    return r.changes === 1;
+    if (r.changes !== 1) return { ok: false, reason: 'CONCURRENT_CHANGE' };
+    const providerClaimRetained = rec.providerClaimedAt !== null;
+    this.store.audit(actor, 'REVIEW_RESOLVED_NO_PAYOUT', intentId, { note, providerClaimRetained });
+    return { ok: true, providerClaimRetained };
   }
 }
 
