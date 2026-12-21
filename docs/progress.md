@@ -99,8 +99,10 @@ every payout is a testnet XLM stand-in. These are automated tests and an agent r
 | Benchmarks                                                 | Full lifecycle, refusal and crash-resume timings (offline; network time excluded and stated)                           | `docs/benchmarks.md`, `evidence/bench/lifecycle-20261221T141251Z.json`                                    |
 | Commercial, review, handover                               | Pilot package (nothing sent), founder review, continuation-brief matrix, updated handover; stale limitations annotated | `docs/commercial/pilot-package.md`, `docs/takeover/founder-review.md`, `docs/takeover/evidence-matrix.md` |
 
-Branch work is not merged or deployed; that needs the owner. These are automated tests and an agent review, not an
-independent audit.
+**Merged and deployed (owner authorization, 2026-12-21):** `main` fast-forwarded `0afb5b0` → `50c3ab5`; Vercel production
+deployment `dpl_3EzAXNkUzmYSe5MJ9VQH5VUofozt` READY at https://shortpaid-proof.vercel.app. A browser check of the live
+site: `/`, `/verify`, `/demo`, `/provider` return 200 with no page errors, and Verify shows the receipts section with
+the v2 run. These are automated tests and an agent review, not an independent audit.
 
 ## Verified at the 2026-12-19 checkpoint
 

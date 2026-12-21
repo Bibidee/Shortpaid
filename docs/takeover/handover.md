@@ -2,17 +2,16 @@
 
 **State.**
 
-- `main` and production are at `0afb5b0` (merged and deployed with the owner's authorization on 2026-12-21).
-- Branch `claude/busy-hamilton-2f955g` holds everything since then (continuation brief). It is pushed and CI is
-  green; it is **not** merged or deployed.
+- `main` and production are at `50c3ab5` (continuation brief; merged and deployed with the owner's authorization on
+  2026-12-21; production deployment `dpl_3EzAXNkUzmYSe5MJ9VQH5VUofozt`).
+- Branch `claude/busy-hamilton-2f955g` additionally holds the docs-only commit recording that merge.
 - Progress: `docs/progress.md`, `progress/status.json`. Requirements and evidence:
   `docs/takeover/evidence-matrix.md`. Defects: `docs/takeover/defects.md`. Product view:
   `docs/takeover/founder-review.md`.
 
 **Decisions only the owner can make.**
 
-1. Merge the branch into `main`. This deploys production on Vercel (the public site gains the receipts section).
-   Read the defect register and the matrix first.
+1. Merge future branch work into `main` (this deploys production on Vercel).
 2. Submit the hackathon entry. Confirm the official rules yourself (the rules page could not be retrieved here).
 3. Contact any provider, anchor or prospective pilot (`docs/commercial/pilot-package.md`,
    `docs/outreach-drafts.md`; nothing has been sent).
@@ -56,7 +55,7 @@ pnpm bench && pnpm bench:lifecycle
 
 - No commercial or independent provider has been used. SDF's testnet anchor was observed read-only.
 - Resolve works only against our own provider fixture; no real provider offers the claim port it needs.
-- The SDK is not published. The branch work is not in production.
+- The SDK is not published.
 - Provider claims are not released when a case ends without a payout; the operator must release them at the provider.
 - The execution lease is not renewed during a long submission loop (a second worker can only resubmit the same
   stored envelope).
