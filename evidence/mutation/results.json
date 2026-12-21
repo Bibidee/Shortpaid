@@ -1,8 +1,8 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "afaa0a25a8",
-  "ran_utc": "2026-12-21T12:37:29.988Z",
-  "baseline_tests": 256,
+  "commit": "79feb0c8d0",
+  "ran_utc": "2026-12-21T12:59:50.129Z",
+  "baseline_tests": 269,
   "mutants": [
     {
       "id": "M1",
@@ -104,6 +104,7 @@
         "receipt-verify: structure, cross-field consistency and exact chain identity dispositions and recovery states must agree in every direction",
         "receipt-verify: structure, cross-field consistency and exact chain identity unpinned signers are named as unpinned; a signature never upgrades an issuer assertion",
         "resolution receipt from the runner a completed recovery yields a signed receipt with ledger facts and the provider’s signed acknowledgement",
+        "resolution receipt from the runner each approval claims the provider with its own random key, never the shared recovery key",
         "resolution receipt from the runner an acknowledgement from an unpinned signer is not stored and the receipt says so",
         "resolution receipt from the runner a stored acknowledgement cannot be replaced afterwards",
         "recovery lifecycle happy path: propose -> approve once -> execute -> one payout -> replay changes nothing",
@@ -136,6 +137,7 @@
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
+        "when the provider does not enforce claims the payout history is re-read before the first submission: the second instance stops in REVIEW",
         "H4 evidence revalidated between approval and every external effect a second payment appearing after the claim stops the FIRST submission (REVIEW, envelope never sent)",
         "H6 closing a review never strands a live envelope an operator cannot close a REVIEW recovery while its stored envelope is still valid"
       ]
@@ -155,6 +157,7 @@
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
+        "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice",
         "H5 duplicate protection that survives losing the database a fresh database with an amnesiac provider still refuses to pay an obligation already paid on the ledger"
       ]
     },
@@ -315,6 +318,68 @@
       "caught": true,
       "failing_tests": [
         "resolution receipt from the runner the receipt binds the obligation as proposed, not the intent record as it is now"
+      ]
+    },
+    {
+      "id": "M34",
+      "guard": "no envelope is built after the approval window, even when the provider claim succeeded (post-takeover §7)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "approval expiry after the provider claim claim succeeds, crash before the envelope is built, approval expires: nothing is built or sent",
+        "renewing an approval that expired before anything was signed a renewal on fresh evidence authorizes exactly the approved payout, once",
+        "renewing an approval that expired before anything was signed is refused when another payment for the obligation appeared, and nothing is signed",
+        "renewing an approval that expired before anything was signed is refused when the payout account already shows a payout for this obligation (restored database)",
+        "renewing an approval that expired before anything was signed is refused when the ledger cannot be read completely"
+      ]
+    },
+    {
+      "id": "M35",
+      "guard": "database: only a never-signed recovery can be re-authorized",
+      "file": "packages/store/src/schema.ts",
+      "caught": true,
+      "failing_tests": [
+        "renewing an approval that expired before anything was signed the database refuses REVIEW -> AUTHORIZED once an envelope was ever signed",
+        "schema constraints the DB transition trigger agrees with the core state machine for every state pair"
+      ]
+    },
+    {
+      "id": "M36",
+      "guard": "renewal re-checks for other payments for the obligation",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "renewing an approval that expired before anything was signed is refused when another payment for the obligation appeared, and nothing is signed"
+      ]
+    },
+    {
+      "id": "M37",
+      "guard": "payout memo derives from the inbound operation, not the provider intent id (post-takeover R8)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice",
+        "receipt-verify: structure, cross-field consistency and exact chain identity the payout must be the one this obligation and recovery key call for",
+        "recovery lifecycle happy path: propose -> approve once -> execute -> one payout -> replay changes nothing"
+      ]
+    },
+    {
+      "id": "M38",
+      "guard": "each approval claims the provider with its own key, so a second deployment is excluded (post-takeover R9)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "independent instances on the same obligation both instances racing from the start: exactly one payout",
+        "resolution receipt from the runner each approval claims the provider with its own random key, never the shared recovery key"
+      ]
+    },
+    {
+      "id": "M39",
+      "guard": "payout history re-read before the first submission (post-takeover R10)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "when the provider does not enforce claims the payout history is re-read before the first submission: the second instance stops in REVIEW"
       ]
     },
     {
