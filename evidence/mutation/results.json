@@ -1,8 +1,8 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "b8c59a6dac",
-  "ran_utc": "2026-12-21T08:23:27.645Z",
-  "baseline_tests": 241,
+  "commit": "42f71b1d91",
+  "ran_utc": "2026-12-21T08:33:34.051Z",
+  "baseline_tests": 242,
   "mutants": [
     {
       "id": "M1",
@@ -50,7 +50,8 @@
       "caught": true,
       "failing_tests": [
         "frozen matcher cases (SP-VAL-1 §4) L10 [adverse] Overpayment by 1 stroop",
-        "frozen matcher cases (SP-VAL-1 §4) L23 [ambiguity] Two operations in one transaction map to two intents without double consumption"
+        "frozen matcher cases (SP-VAL-1 §4) L23 [ambiguity] Two operations in one transaction map to two intents without double consumption",
+        "indexed matcher = pre-optimization matcher agrees on 5,000 seeded random worlds"
       ]
     },
     {
@@ -235,6 +236,21 @@
       "failing_tests": [
         "runner modes a non-resolve runner refuses to hold a signing key, and resolve refuses to run without one",
         "observation-only ports cannot resolve resolve mode refuses a port that does not implement resolution, even if it declares the capability"
+      ]
+    },
+    {
+      "id": "M25",
+      "guard": "indexed stray search equals the full scan (differential test, takeover §21)",
+      "file": "packages/core/src/match.ts",
+      "caught": true,
+      "failing_tests": [
+        "frozen matcher cases (SP-VAL-1 §4) L13 [adverse] Memo type differs (text \"123\" vs id 123)",
+        "frozen matcher cases (SP-VAL-1 §4) L14 [adverse] Memo value differs",
+        "frozen matcher cases (SP-VAL-1 §4) L14b [adverse] Payment carries no memo",
+        "frozen matcher cases (SP-VAL-1 §4) L25c [canonical] Text memo is compared exactly (no case folding)",
+        "indexed matcher = pre-optimization matcher agrees on 5,000 seeded random worlds",
+        "detection (R01-R03, R05) on the offline world wrong amount / wrong memo payments are refused as REVIEW, never proposed (R08)",
+        "frozen matcher over anchor records wrong memo -> refused for review, never proposed"
       ]
     }
   ],
