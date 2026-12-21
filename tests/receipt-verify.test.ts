@@ -117,6 +117,11 @@ describe('receipt-verify', () => {
     });
     const cs = await verifyReceipt(asFile(signed), opts());
     expect(classOf(cs, 'no duplicate payout')).toBe('CONTRADICTED');
+    // the explanation names both payouts, so a reader can look them up
+    const detail = cs.find((c) => c.claim === 'no duplicate payout')?.detail ?? '';
+    expect(detail).toMatch(/^2 payouts carry memo/);
+    expect(detail).toContain(ob.txHash);
+    expect(detail).toContain('f'.repeat(64));
     expect(exitCodeFor(cs)).toBe(1);
   });
 

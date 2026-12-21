@@ -1,8 +1,8 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "6eb5ff9785",
-  "ran_utc": "2026-12-21T07:55:14.587Z",
-  "baseline_tests": 204,
+  "commit": "6833c8f179",
+  "ran_utc": "2026-12-21T08:11:27.642Z",
+  "baseline_tests": 231,
   "mutants": [
     {
       "id": "M1",
@@ -96,6 +96,10 @@
       "file": "packages/store/src/store.ts",
       "caught": true,
       "failing_tests": [
+        "receipt-verify verifies a resolved recovery: chain facts re-read, signatures checked, issuer records only listed",
+        "resolution receipt from the runner a completed recovery yields a signed receipt with ledger facts and the provider’s signed acknowledgement",
+        "resolution receipt from the runner an acknowledgement from an unpinned signer is not stored and the receipt says so",
+        "resolution receipt from the runner a stored acknowledgement cannot be replaced afterwards",
         "recovery lifecycle happy path: propose -> approve once -> execute -> one payout -> replay changes nothing",
         "H2 provider acknowledgement after FINAL_CONFIRMED a crash after ledger confirmation: the restarted runner persists the provider acknowledgement once"
       ]
@@ -126,7 +130,8 @@
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
-        "H4 evidence revalidated between approval and every external effect a second payment appearing after the claim stops the FIRST submission (REVIEW, envelope never sent)"
+        "H4 evidence revalidated between approval and every external effect a second payment appearing after the claim stops the FIRST submission (REVIEW, envelope never sent)",
+        "H6 closing a review never strands a live envelope an operator cannot close a REVIEW recovery while its stored envelope is still valid"
       ]
     },
     {
@@ -155,8 +160,53 @@
       "failing_tests": [
         "H4 evidence revalidated between approval and every external effect an approval not used within its validity window is revoked, not executed"
       ]
+    },
+    {
+      "id": "M16",
+      "guard": "provider acknowledgement signer pinning (takeover §13)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "resolution receipt from the runner an acknowledgement from an unpinned signer is not stored and the receipt says so"
+      ]
+    },
+    {
+      "id": "M17",
+      "guard": "verifier: duplicate payout in the history (takeover §14)",
+      "file": "scripts/receipt-verify.ts",
+      "caught": false,
+      "failing_tests": []
+    },
+    {
+      "id": "M18",
+      "guard": "verifier: incomplete history is not a pass (takeover §14)",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify history beyond the page budget is INCOMPLETE, never a pass"
+      ]
+    },
+    {
+      "id": "M19",
+      "guard": "verifier: issuer key pinning (takeover §14)",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify a receipt re-signed by another key fails when the issuer key is pinned"
+      ]
+    },
+    {
+      "id": "M20",
+      "guard": "shared report allowlist (takeover §15)",
+      "file": "packages/receipts/src/report.ts",
+      "caught": true,
+      "failing_tests": [
+        "exception report from the runner reports a missed payment with its candidate, coverage and recommended action; the shared view hides references",
+        "exception report (shortpaid.exception-report/1) shares an allowlisted projection: private references become salted commitments",
+        "exception report (shortpaid.exception-report/1) uses fresh random salts, so equal values do not produce linkable commitments"
+      ]
     }
   ],
-  "survived": 0,
+  "survived": 1,
   "reverted_clean": true
 }
