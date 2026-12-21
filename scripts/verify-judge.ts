@@ -253,6 +253,25 @@ try {
       'random 64-hex hash',
     );
   }
+  // resolution receipts: listed with their verifier results and refusals; a payout is checked live on demand
+  await page.goto(`${BASE}/verify`);
+  await page.waitForSelector('h3:has-text("resolution-receipt/2")', { timeout: 15000 });
+  const rtxt = await page.locator('main').innerText();
+  rec(
+    'verify: receipts listed (v1 and v2) with verifier exits and refusals',
+    /resolution-receipt\/1/.test(rtxt) &&
+      /resolution-receipt\/2/.test(rtxt) &&
+      (rtxt.match(/refused as required/g) ?? []).length === 3,
+    'v1 + v2; 3 refusals refused as required',
+  );
+  if (liveReachable) {
+    await page.locator('button:has-text("Check this payout on testnet")').last().click();
+    await page.waitForSelector('text=/Found, successful|not found|Could not confirm/', { timeout: 30000 });
+    rec(
+      'verify: a receipt payout re-read live',
+      /Found, successful/.test(await page.locator('main').innerText()),
+    );
+  } else rec('verify: a receipt payout re-read live', 'skip', 'testnet unreachable');
   // real provider page (SP-ANCHOR-1): saved anchor snapshot + live ledger re-read
   await page.goto(`${BASE}/provider`);
   await page.waitForSelector('table tbody tr');

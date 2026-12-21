@@ -142,6 +142,75 @@ export function Verify() {
         </div>
       </Section>
 
+      {manifest.data?.receipt_runs && manifest.data.receipt_runs.length > 0 && (
+        <Section title="Resolution receipts" badge={<Badge kind="fixture" />}>
+          <p className="note">
+            Each run is one testnet recovery for an obligation whose provider callback was dropped on purpose
+            (the provider is our controlled fixture). The receipt is signed by the issuer. Its payout is a
+            testnet XLM transfer, not fiat. Check a payout here, or run the independent verifier, which
+            imports nothing from Shortpaid. A signature proves who signed, not that the statement is true. The
+            verifier checks the facts against the ledger.
+          </p>
+          {manifest.data.receipt_runs.map((r) => (
+            <div key={r.run_id}>
+              <h3>
+                {r.run_id} · <span className="mono">{r.receipt_schema}</span> · {r.disposition}
+              </h3>
+              <p>
+                <Status ok={r.pass}>{r.pass ? 'Run passed' : 'Run failed'}</Status> Verifier exit{' '}
+                {r.verification_exit_code} (0 = every checkable claim verified). Doctored copy exit{' '}
+                {r.doctored_copy_exit_code} (1 = contradiction found).{' '}
+                {r.payout_tx && (
+                  <>
+                    Payout <Hash h={r.payout_tx} />{' '}
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => {
+                        setHash(r.payout_tx!);
+                        void check(r.payout_tx!);
+                      }}
+                    >
+                      Check this payout on testnet
+                    </button>
+                  </>
+                )}
+              </p>
+              {r.refusals.length > 0 && (
+                <Scroll label={`Refusals in ${r.run_id}`}>
+                  <table>
+                    <caption>
+                      Refusals on the real ledger in the same run (nothing was paid for these)
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th>Case</th>
+                        <th>What Shortpaid did</th>
+                        <th>Result</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {r.refusals.map((x) => (
+                        <tr key={x.case}>
+                          <td>{x.case}</td>
+                          <td className="mono">{x.result}</td>
+                          <td>
+                            <Status ok={x.pass}>{x.pass ? 'refused as required' : 'FAILED'}</Status>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </Scroll>
+              )}
+              <p className="note">
+                Verify it yourself: <code className="mono">{r.how_to_check}</code>
+              </p>
+            </div>
+          ))}
+        </Section>
+      )}
+
       <Section title="Check every transaction a saved run declares" badge={<Badge kind="live" />}>
         {manifest.data && <RunVerifier ids={manifest.data.runs.map((r) => r.run_id)} />}
       </Section>

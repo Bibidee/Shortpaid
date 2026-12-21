@@ -63,6 +63,21 @@ export interface Manifest {
     };
     latency_ms_until_anchor_left_pending: { case: string; ms: number | null; status: string | null }[];
   }[];
+  receipt_runs?: ReceiptRun[];
+}
+
+export interface ReceiptRun {
+  run_id: string;
+  code_commit: string;
+  receipt_schema: string;
+  disposition: string;
+  customer_tx: string | null;
+  payout_tx: string | null;
+  verification_exit_code: number;
+  doctored_copy_exit_code: number;
+  refusals: { case: string; result: string; pass: boolean }[];
+  pass: boolean;
+  how_to_check: string;
 }
 
 export interface AnchorCase {

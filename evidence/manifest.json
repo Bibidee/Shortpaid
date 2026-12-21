@@ -507,6 +507,50 @@
       ]
     }
   ],
+  "receipt_runs": [
+    {
+      "run_id": "receipt-20261221T083520Z",
+      "code_commit": "681221e735f465c6a877a7eb757861c58faea597",
+      "receipt_schema": "shortpaid.resolution-receipt/1",
+      "disposition": "RESOLVED",
+      "customer_tx": "2d3f705651f4b23af872133a8e8ea50d1032916a9883cc35b0f67655cabd2a90",
+      "payout_tx": "5d22a3958b0ae9ee1d092862003f241b01022515ad678134c0ce6243d7f8126a",
+      "verification_exit_code": 0,
+      "doctored_copy_exit_code": 1,
+      "refusals": [],
+      "pass": true,
+      "how_to_check": "node scripts/receipt-verify.ts evidence/receipts/receipt-20261221T083520Z/receipt.json --issuer-key GBIR6RFHOX5K75PWXSLZOTF65R7UPX33RH2VUM56VQHPUAAESHMXKR5N --provider-key GCQUC3TPKONNXJN6AWOUMUISTR6BTK5CGIN36KGYYFETIU6OBUEZFFRY"
+    },
+    {
+      "run_id": "receipt-20261221T134650Z",
+      "code_commit": "62f9cee5a64066d32694d856c644462c7841440f",
+      "receipt_schema": "shortpaid.resolution-receipt/2",
+      "disposition": "RESOLVED",
+      "customer_tx": "746e410ae8cb94854489a7e78d4a5a83f9330919f715af1fb9bd48d0d8f97de5",
+      "payout_tx": "26c720fb02e111c5b512638b2b788a49726dce84ff64ea393ce0d25871a7570a",
+      "verification_exit_code": 0,
+      "doctored_copy_exit_code": 1,
+      "refusals": [
+        {
+          "case": "R1 underpaid",
+          "result": "REVIEW/AMOUNT_MISMATCH; REFUSED: no proposal: REVIEW/AMOUNT_MISMATCH",
+          "pass": true
+        },
+        {
+          "case": "R2 paid twice",
+          "result": "REVIEW/AMBIGUOUS_ONE_TO_MANY; REFUSED: no proposal: REVIEW/AMBIGUOUS_ONE_TO_MANY",
+          "pass": true
+        },
+        {
+          "case": "R3 restored database (backup taken after approval, before the payout)",
+          "result": "REFUSED: this obligation was already paid on the ledger (26c720fb02e111c5b512638b2b788a49726dce84ff64ea393ce0d25871a7570a); nothing was sent",
+          "pass": true
+        }
+      ],
+      "pass": true,
+      "how_to_check": "node scripts/receipt-verify.ts evidence/receipts/receipt-20261221T134650Z/receipt.json --issuer-key GD6ONPEZBYQY3JPDIBCSNBYGST3XMNQRIQ4BDNWP2HLQ6LIM6OPSWEN6 --provider-key GAMOIWLI5C7U3EI6MOBTWDEWYOJQ5VUGRJ4OJGVDTIQ7MYBJQGBZDAGT"
+    }
+  ],
   "mutation": {
     "commit": "79feb0c8d0",
     "mutants": 38,

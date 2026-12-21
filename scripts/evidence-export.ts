@@ -154,6 +154,45 @@ const anchorRuns = existsSync(anchorRoot)
       })
   : [];
 
+// SP-RECEIPT runs: one testnet recovery with a signed resolution receipt (and, since 2026-12-21, refusals)
+const receiptRoot = join(SRC, 'receipts');
+const receiptRuns = existsSync(receiptRoot)
+  ? readdirSync(receiptRoot)
+      .filter((d) => statSync(join(receiptRoot, d)).isDirectory())
+      .sort()
+      .map((id) => {
+        const dir = join(receiptRoot, id);
+        for (const p of list(dir)) {
+          const t = readFileSync(join(dir, p), 'utf8');
+          if (SECRET_SEED.test(t) || FORBIDDEN.some((r) => r.test(t))) {
+            console.error(`REFUSING to export: secret-shaped content in ${join(dir, p)}`);
+            process.exit(1);
+          }
+        }
+        const r = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+        const rc = JSON.parse(readFileSync(join(dir, 'receipt.json'), 'utf8'));
+        return {
+          run_id: id,
+          code_commit: r.git_revision as string,
+          receipt_schema: rc.receipt.schema as string,
+          disposition: rc.receipt.disposition as string,
+          customer_tx: (r.customer_tx?.txHash ?? null) as string | null,
+          payout_tx: (r.outcome?.txHash ?? null) as string | null,
+          verification_exit_code: r.verification_exit_code as number,
+          doctored_copy_exit_code: r.doctored_copy_exit_code as number,
+          refusals: ((r.refusals ?? []) as Record<string, unknown>[]).map((x) => ({
+            case: x.case as string,
+            result: x.verdict
+              ? `${(x.verdict as { classification: string }).classification}/${(x.verdict as { reason: string | null }).reason ?? '-'}; ${x.propose as string}`
+              : `${(x.outcome as { status: string }).status}: ${String((x.outcome as { detail?: string }).detail ?? '')}`,
+            pass: x.pass as boolean,
+          })),
+          pass: r.pass as boolean,
+          how_to_check: r.how_to_check as string,
+        };
+      })
+  : [];
+
 const mutationPath = join(SRC, 'mutation', 'results.json');
 const mutation = existsSync(mutationPath) ? JSON.parse(readFileSync(mutationPath, 'utf8')) : null;
 
@@ -170,6 +209,7 @@ const manifest = {
   runs: manifestRuns,
   crash_runs: crashRuns,
   anchor_runs: anchorRuns,
+  receipt_runs: receiptRuns,
   mutation: mutation && {
     commit: mutation.commit,
     mutants: mutation.mutants.length,
@@ -184,6 +224,7 @@ mkdirSync(DEST, { recursive: true });
 cpSync(join(SRC, 'runs'), join(DEST, 'runs'), { recursive: true });
 if (existsSync(crashRoot)) cpSync(crashRoot, join(DEST, 'crash'), { recursive: true });
 if (existsSync(anchorRoot)) cpSync(anchorRoot, join(DEST, 'anchor'), { recursive: true });
+if (existsSync(receiptRoot)) cpSync(receiptRoot, join(DEST, 'receipts'), { recursive: true });
 if (existsSync(join(SRC, 'mutation')))
   cpSync(join(SRC, 'mutation'), join(DEST, 'mutation'), { recursive: true });
 cpSync(join(SRC, 'manifest.json'), join(DEST, 'manifest.json'));
