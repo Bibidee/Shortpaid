@@ -583,6 +583,7 @@ export class Reconciler {
     let rec = store.getRecovery(intentId);
     if (!rec) return { status: 'NOT_AUTHORIZED', state: 'NONE' };
     if (rec.state === 'FINAL_CONFIRMED') return this.completeAtProvider(rec, null);
+    if (rec.state === 'REVIEW') return this.settleReview(rec);
     if (!['AUTHORIZED', 'SUBMISSION_PENDING', 'UNKNOWN_OUTCOME', 'RECONCILE'].includes(rec.state))
       return { status: 'NOT_AUTHORIZED', state: rec.state };
 
@@ -1097,6 +1098,45 @@ export class Reconciler {
     return { status: 'RETRY_LATER', detail: 'unresolved after bounded attempts' };
   }
 
+  /**
+   * A REVIEW case that holds a signed envelope: look its hash up. If it applied, the payout happened, so the case is
+   * confirmed and the provider acknowledgement is pursued (post-takeover §8). Anything else leaves it in REVIEW: a
+   * missing hash is not proof that nothing was paid, and nothing new is ever built here.
+   */
+  private async settleReview(rec: RecoveryRow): Promise<ExecuteOutcome> {
+    const { store } = this;
+    if (!rec.outboundTxHash) return { status: 'REVIEW', detail: rec.lastError ?? 'stopped for review' };
+    let found: TxLookup;
+    try {
+      found = await lookupTransaction(this.horizon, rec.outboundTxHash);
+    } catch {
+      return { status: 'REVIEW', detail: 'ledger lookup unavailable; the case stays in review' };
+    }
+    if (!found.found || !found.successful)
+      return {
+        status: 'REVIEW',
+        detail: found.found
+          ? 'the stored envelope failed on the ledger; no payout; an operator may close the case'
+          : (rec.lastError ?? 'stopped for review'),
+      };
+    const fence = store.claimExecution(rec.intentId, this.worker, 60_000);
+    if (fence === null) return { status: 'BUSY' };
+    try {
+      const done = store.transition(rec.intentId, fence, 'REVIEW', 'FINAL_CONFIRMED', { lastError: null });
+      store.audit('system', 'REVIEW_SETTLED_ON_LEDGER', rec.intentId, {
+        txHash: done.outboundTxHash,
+        ledger: found.ledger ?? null,
+        reviewReason: rec.lastError,
+      });
+      return await this.completeAtProvider(done, fence);
+    } catch (e) {
+      if (e instanceof StaleWorkerError) return { status: 'STALE_WORKER' };
+      throw e;
+    } finally {
+      store.releaseExecution(rec.intentId, fence);
+    }
+  }
+
   private async envelopeExpired(rec: RecoveryRow): Promise<'valid' | 'expired' | 'unknown'> {
     try {
       const health = await fetchLedgerHealth(this.horizon);
@@ -1142,29 +1182,66 @@ export class Reconciler {
    * until acknowledged). The acknowledgement is persisted with its own compare-and-set, not the execution lease,
    * which by design cannot be taken once a recovery is FINAL_CONFIRMED (takeover H2).
    */
-  private async completeAtProvider(rec: RecoveryRow, fence: number | null): Promise<ExecuteOutcome> {
+  /**
+   * Obtain the provider's acknowledgement of a payout confirmed on the ledger (post-takeover §8). Every attempt is
+   * logged. An unavailable provider is retried with backoff (automatic callers respect it; an operator retry does not);
+   * a definitive refusal or a statement that does not check out is dead-lettered and never retried automatically.
+   * The provider is only recorded as completed on an acceptable answer: a valid statement about exactly this payout,
+   * or no statement at all from a provider that does not sign.
+   */
+  private async completeAtProvider(
+    rec: RecoveryRow,
+    fence: number | null,
+    actor: 'system' | string = 'system',
+  ): Promise<ExecuteOutcome> {
+    const { store } = this;
     const txHash = rec.outboundTxHash as string;
     if (rec.providerCompletedAt) return { status: 'CONFIRMED', txHash, providerCompleted: true };
+    if (actor === 'system') {
+      const st = store.acknowledgementStatus(rec.intentId);
+      const waiting = st.nextAttemptAt !== null && Date.parse(store.now()) < Date.parse(st.nextAttemptAt);
+      if (st.deadLetter || waiting) return { status: 'CONFIRMED', txHash, providerCompleted: false };
+    }
     const res = await this.resolver().completeRecovery(rec.intentId, Store.claimKeyOf(rec), txHash);
     if (!res.ok) {
+      const retryable = res.code === 'PROVIDER_UNAVAILABLE' || /^HTTP_(5\d\d|429)$/.test(res.code);
+      store.recordAcknowledgementAttempt(rec.intentId, actor, retryable ? 'retryable' : 'conflict', res.code);
       if (fence !== null)
-        this.store.note(rec.intentId, fence, { lastError: `provider completion pending: ${res.code}` });
-      this.store.audit('system', 'PROVIDER_ACK_PENDING', rec.intentId, { code: res.code });
+        store.note(rec.intentId, fence, { lastError: `provider completion pending: ${res.code}` });
+      store.audit('system', retryable ? 'PROVIDER_ACK_PENDING' : 'PROVIDER_ACK_DEAD_LETTER', rec.intentId, {
+        code: res.code,
+      });
       return { status: 'CONFIRMED', txHash, providerCompleted: false };
     }
-    this.store.upsertIntentSnapshot(res.snapshot);
     const ack = this.checkAcknowledgement(rec, txHash, res.acknowledgement);
-    if (
-      this.store.recordProviderAcknowledgement(
-        rec.intentId,
-        ack.valid ? JSON.stringify(ack.attestation) : null,
-      )
-    )
-      this.store.audit('system', 'PROVIDER_COMPLETED', rec.intentId, {
+    const signs = this.provider.capabilities.includes('resolve.signed-acknowledgement');
+    if (!ack.valid && (ack.reason !== 'UNSIGNED' || signs)) {
+      store.recordAcknowledgementAttempt(rec.intentId, actor, 'invalid', ack.reason);
+      store.audit('system', 'PROVIDER_ACK_DEAD_LETTER', rec.intentId, { code: ack.reason });
+      return { status: 'CONFIRMED', txHash, providerCompleted: false };
+    }
+    store.upsertIntentSnapshot(res.snapshot);
+    store.recordAcknowledgementAttempt(rec.intentId, actor, 'accepted', ack.valid ? 'SIGNED' : 'UNSIGNED');
+    if (store.recordProviderAcknowledgement(rec.intentId, ack.valid ? JSON.stringify(ack.attestation) : null))
+      store.audit('system', 'PROVIDER_COMPLETED', rec.intentId, {
         txHash,
         signedAcknowledgement: ack.valid ? ack.attestation.signer : ack.reason,
       });
     return { status: 'CONFIRMED', txHash, providerCompleted: true };
+  }
+
+  /** Operator: try the provider acknowledgement again now, also after it was dead-lettered. Moves no money. */
+  async retryAcknowledgement(intentId: string, actor: string): Promise<ExecuteOutcome> {
+    if (this.mode !== 'resolve')
+      return {
+        status: 'REFUSED',
+        detail: `this runner is in ${this.mode} mode and cannot reach the provider`,
+      };
+    const rec = this.store.getRecovery(intentId);
+    if (!rec || rec.state !== 'FINAL_CONFIRMED')
+      return { status: 'NOT_AUTHORIZED', state: rec?.state ?? 'NONE' };
+    this.store.audit(actor, 'ACK_RETRY_REQUESTED', intentId, {});
+    return this.completeAtProvider(rec, null, actor);
   }
 
   /**
@@ -1233,6 +1310,12 @@ export class Reconciler {
       outcomes: {
         unresolved: count((r) => ['SUBMISSION_PENDING', 'UNKNOWN_OUTCOME', 'RECONCILE'].includes(r.state)),
         review: count((r) => r.state === 'REVIEW'),
+        acknowledgementDeadLetter: count(
+          (r) =>
+            r.state === 'FINAL_CONFIRMED' &&
+            !r.providerCompletedAt &&
+            store.acknowledgementStatus(r.intentId).deadLetter,
+        ),
         authorizedNotStarted: count((r) => r.state === 'AUTHORIZED'),
         pendingProviderAcknowledgement: count((r) => r.state === 'FINAL_CONFIRMED' && !r.providerCompletedAt),
         proposed: count((r) => r.state === 'PROPOSED'),
@@ -1489,7 +1572,7 @@ export class Reconciler {
     for (const r of this.store.listRecoveries()) {
       const terminal =
         r.state === 'REVOKED' ||
-        r.state === 'REVIEW' ||
+        (r.state === 'REVIEW' && r.outboundTxHash === null) ||
         r.state === 'PROPOSED' ||
         (r.state === 'FINAL_CONFIRMED' && r.providerCompletedAt !== null);
       if (!terminal) out[r.intentId] = await this.execute(r.intentId);

@@ -111,15 +111,20 @@ describe('resolution receipt from the runner', () => {
     w.config = { ...w.config, providerSigningKey: generateWallet().publicKey };
     w.recon = w.newReconciler();
     const s = await recovered(w);
+    // (post-takeover R12: before, the provider was still recorded as completed on this statement; it no longer is)
     expect(await w.recon.execute(s.intent.id)).toMatchObject({
       status: 'CONFIRMED',
-      providerCompleted: true,
+      providerCompleted: false,
     });
-    const done = w.store.listAudit().find((e) => e.event === 'PROVIDER_COMPLETED');
-    expect(JSON.stringify(done)).toContain('UNEXPECTED_SIGNER');
+    expect(w.store.getRecovery(s.intent.id)?.providerCompletedAt).toBeNull();
+    expect(w.store.acknowledgementStatus(s.intent.id)).toMatchObject({
+      deadLetter: true,
+      last: { outcome: 'invalid', code: 'UNEXPECTED_SIGNER' },
+    });
     const r = w.recon.receipt(s.intent.id)!.receipt;
     expect(r.providerAcknowledgement).toBeNull();
-    expect(r.uncertainty.join('\n')).toMatch(/without a valid signed statement/);
+    expect(r.disposition).toBe('CHAIN_CONFIRMED_ACK_PENDING');
+    expect(r.uncertainty.join('\n')).toMatch(/has not acknowledged/);
   });
 
   it('a stored acknowledgement cannot be replaced afterwards', async () => {

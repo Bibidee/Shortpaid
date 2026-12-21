@@ -188,6 +188,10 @@ describe('schema constraints', () => {
          approval_actor, approved_at, immutable_payload, created_at, updated_at)
        VALUES ('i9', 'testnet', 'o9', 1, 'k9', 'REVIEW', '{}', 'sender9', 'op', 'a', '{}', 'c', 'u')`,
     );
+    // an unsigned REVIEW case can never be marked confirmed
+    expect(() => db.run("UPDATE recoveries SET state = 'FINAL_CONFIRMED' WHERE intent_id = 'i9'")).toThrow(
+      /holding a signed envelope/,
+    );
     db.run("UPDATE recoveries SET state = 'AUTHORIZED' WHERE intent_id = 'i9'");
   });
 

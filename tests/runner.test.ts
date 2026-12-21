@@ -392,7 +392,11 @@ describe('crash, restart and unknown outcomes (R07, R17)', () => {
     expect(w.payoutsOnLedger()).toBe(0);
     expect(w.fh.submits).toBe(0);
     // a later execute does nothing; only an operator can close it, and that pays nothing
-    expect(await w.recon.execute(s.intent.id)).toMatchObject({ status: 'NOT_AUTHORIZED', state: 'REVIEW' });
+    // (post-takeover §8: execute now looks the stored hash up and would confirm a REVIEW case that settled; this one
+    // did not, so it stays REVIEW and nothing is submitted)
+    expect(await w.recon.execute(s.intent.id)).toMatchObject({ status: 'REVIEW' });
+    expect(w.store.getRecovery(s.intent.id)?.state).toBe('REVIEW');
+    expect(w.fh.submits).toBe(0);
     // (2026-12-21: resolveReview became async and reports why it refuses; the expectation is unchanged)
     expect(await w.recon.resolveReview(s.intent.id, 'operator', 'handled out of band')).toMatchObject({
       ok: true,

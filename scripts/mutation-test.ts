@@ -325,6 +325,30 @@ const MUTANTS: Mutant[] = [
     ],
   },
   {
+    id: 'M40',
+    guard: 'a REVIEW case whose envelope settled is confirmed, not concealed (post-takeover R11)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [["    if (rec.state === 'REVIEW') return this.settleReview(rec);\n", '']],
+  },
+  {
+    id: 'M41',
+    guard: 'database: only a recovery holding a signed envelope can be confirmed from review',
+    file: 'packages/store/src/schema.ts',
+    edits: [['  AND (OLD.signed_envelope_xdr IS NULL OR OLD.outbound_tx_hash IS NULL)', '  AND 0']],
+  },
+  {
+    id: 'M42',
+    guard: 'an invalid provider statement never marks the provider completed (post-takeover R12)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [["    if (!ack.valid && (ack.reason !== 'UNSIGNED' || signs)) {", '    if (false) {']],
+  },
+  {
+    id: 'M43',
+    guard: 'dead-lettered acknowledgements are not retried automatically',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['      if (st.deadLetter || waiting)', '      if (waiting)']],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',

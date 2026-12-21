@@ -217,11 +217,47 @@ CREATE TRIGGER approval_renewals_no_update BEFORE UPDATE ON approval_renewals BE
 CREATE TRIGGER approval_renewals_no_delete BEFORE DELETE ON approval_renewals BEGIN SELECT RAISE(ABORT, 'renewals are append-only'); END;
 `;
 
+/**
+ * Migration 5 (post-takeover §8): a REVIEW case whose stored envelope is later found applied on the ledger moves to
+ * FINAL_CONFIRMED. The database allows it only for a recovery that holds a signed envelope and its hash; whether the
+ * hash is on the ledger is checked by the runner immediately before.
+ */
+const MIGRATION_5 = `
+DROP TRIGGER recoveries_state_guard;
+${transitionTrigger()}
+CREATE TRIGGER recoveries_review_settles_signed_only BEFORE UPDATE OF state ON recoveries
+WHEN OLD.state = 'REVIEW' AND NEW.state = 'FINAL_CONFIRMED'
+  AND (OLD.signed_envelope_xdr IS NULL OR OLD.outbound_tx_hash IS NULL)
+BEGIN SELECT RAISE(ABORT, 'only a recovery holding a signed envelope can be confirmed from review'); END;
+`;
+
+/**
+ * Migration 6 (post-takeover §8): every attempt to obtain the provider's acknowledgement of a confirmed payout, kept
+ * append-only so the acknowledgement state is reconstructable: retryable failures back off, conflicts and invalid
+ * statements are dead-lettered for an operator.
+ */
+const MIGRATION_6 = `
+CREATE TABLE acknowledgement_attempts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  intent_id TEXT NOT NULL REFERENCES recoveries (intent_id),
+  at TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK (outcome IN ('accepted','retryable','conflict','invalid')),
+  code TEXT NOT NULL,
+  detail TEXT
+) STRICT;
+CREATE INDEX acknowledgement_attempts_intent ON acknowledgement_attempts (intent_id, id);
+CREATE TRIGGER acknowledgement_attempts_no_update BEFORE UPDATE ON acknowledgement_attempts BEGIN SELECT RAISE(ABORT, 'acknowledgement log is append-only'); END;
+CREATE TRIGGER acknowledgement_attempts_no_delete BEFORE DELETE ON acknowledgement_attempts BEGIN SELECT RAISE(ABORT, 'acknowledgement log is append-only'); END;
+`;
+
 export const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
   { version: 1, sql: MIGRATION_1 },
   { version: 2, sql: MIGRATION_2 },
   { version: 3, sql: MIGRATION_3 },
   { version: 4, sql: MIGRATION_4 },
+  { version: 5, sql: MIGRATION_5 },
+  { version: 6, sql: MIGRATION_6 },
 ];
 
 export function migrate(db: Db, now: () => string = () => new Date().toISOString()): number[] {

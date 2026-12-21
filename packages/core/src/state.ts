@@ -27,7 +27,8 @@ export const RECOVERY_TRANSITIONS: Readonly<Record<RecoveryState, readonly Recov
   RECONCILE: ['FINAL_CONFIRMED', 'REVIEW', 'SUBMISSION_PENDING'],
   FINAL_CONFIRMED: [],
   // REVIEW -> AUTHORIZED: an explicit, audited renewal; the store allows it only while nothing was ever signed
-  REVIEW: ['REVOKED', 'AUTHORIZED'],
+  // REVIEW -> FINAL_CONFIRMED: the stored envelope was found applied on the ledger after the case stopped (§8)
+  REVIEW: ['REVOKED', 'AUTHORIZED', 'FINAL_CONFIRMED'],
   REVOKED: [],
 };
 

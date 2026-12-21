@@ -31,6 +31,23 @@ export interface StoredIntent extends IntentRecord {
   version: number;
 }
 
+export type AckOutcome = 'accepted' | 'retryable' | 'conflict' | 'invalid';
+export const ACK_RETRY_LIMIT = 12;
+export interface AckAttempt {
+  at: string;
+  actor: string;
+  outcome: AckOutcome;
+  code: string;
+  detail: string | null;
+}
+export interface AckStatus {
+  attempts: number;
+  last: AckAttempt | null;
+  deadLetter: boolean;
+  nextAttemptAt: string | null;
+  history: AckAttempt[];
+}
+
 export interface RecoveryRow {
   intentId: string;
   network: Network;
@@ -774,7 +791,9 @@ export class Store {
       const until = new Date(Date.parse(now) + leaseMs).toISOString();
       const r = this.db.run(
         `UPDATE recoveries SET claimed_by=?, lease_expires_at=?, fence=fence+1, updated_at=?
-         WHERE intent_id=? AND state IN ('AUTHORIZED','SUBMISSION_PENDING','UNKNOWN_OUTCOME','RECONCILE')
+         WHERE intent_id=?
+           AND (state IN ('AUTHORIZED','SUBMISSION_PENDING','UNKNOWN_OUTCOME','RECONCILE')
+                OR (state = 'REVIEW' AND outbound_tx_hash IS NOT NULL))
            AND (claimed_by IS NULL OR lease_expires_at < ?)`,
         worker,
         until,
@@ -842,6 +861,55 @@ export class Store {
     return r
       ? { actor: String(r.actor), renewedAt: String(r.renewed_at), notAfter: String(r.not_after) }
       : null;
+  }
+
+  recordAcknowledgementAttempt(
+    intentId: string,
+    actor: string,
+    outcome: AckOutcome,
+    code: string,
+    detail: string | null = null,
+  ): void {
+    this.db.run(
+      'INSERT INTO acknowledgement_attempts (intent_id, at, actor, outcome, code, detail) VALUES (?, ?, ?, ?, ?, ?)',
+      intentId,
+      this.now(),
+      actor,
+      outcome,
+      code,
+      detail,
+    );
+  }
+
+  /**
+   * Where the provider acknowledgement of a confirmed payout stands, from the append-only attempt log. Dead-lettered:
+   * the last attempt was a conflict or an invalid statement, or retryable failures reached the limit. Automatic retries
+   * back off exponentially (30 s doubling, at most 1 h) after each retryable failure.
+   */
+  acknowledgementStatus(intentId: string): AckStatus {
+    const rows = this.db.all(
+      'SELECT at, actor, outcome, code, detail FROM acknowledgement_attempts WHERE intent_id = ? ORDER BY id',
+      intentId,
+    );
+    const attempts = rows.map((r) => ({
+      at: String(r.at),
+      actor: String(r.actor),
+      outcome: String(r.outcome) as AckOutcome,
+      code: String(r.code),
+      detail: r.detail === null ? null : String(r.detail),
+    }));
+    const last = attempts.at(-1) ?? null;
+    let retryable = 0;
+    for (let i = attempts.length - 1; i >= 0 && attempts[i]!.outcome === 'retryable'; i--) retryable++;
+    const deadLetter =
+      last !== null &&
+      last.outcome !== 'accepted' &&
+      (last.outcome === 'conflict' || last.outcome === 'invalid' || retryable >= ACK_RETRY_LIMIT);
+    const nextAttemptAt =
+      last && last.outcome === 'retryable' && !deadLetter
+        ? new Date(Date.parse(last.at) + Math.min(30_000 * 2 ** (retryable - 1), 3_600_000)).toISOString()
+        : null;
+    return { attempts: attempts.length, last, deadLetter, nextAttemptAt, history: attempts };
   }
 
   releaseExecution(intentId: string, fence: number): void {

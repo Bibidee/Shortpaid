@@ -85,7 +85,9 @@ describe('recovery state machine', () => {
     // refuses it for any recovery with a signed envelope (packages/store migration 4, tests/lifecycle-authorization)
     expect(canTransition('REVIEW', 'AUTHORIZED')).toBe(true);
     expect(canTransition('REVIEW', 'SUBMISSION_PENDING')).toBe(false);
-    expect(canTransition('REVIEW', 'FINAL_CONFIRMED')).toBe(false);
+    // REVIEW -> FINAL_CONFIRMED only records a stored envelope found applied on the ledger (store: signed only)
+    expect(canTransition('REVIEW', 'FINAL_CONFIRMED')).toBe(true);
+    expect(canTransition('REVOKED', 'FINAL_CONFIRMED')).toBe(false);
     expect(canTransition('SUBMISSION_PENDING', 'REVOKED')).toBe(false);
     expect(() => assertTransition('REVOKED', 'PROPOSED')).toThrow(/illegal/);
   });

@@ -20,6 +20,7 @@ const USAGE = `usage: shortpaid <command> [args]
   renew <intent-id> --confirm <intent-id> --network testnet --operator-token <token>
                                   renew an approval that expired after the provider claim and before
                                   anything was signed (fresh evidence is re-checked), then execute
+  ack-retry <intent-id>           ask the provider again to acknowledge a confirmed payout (also after a dead letter)
   health                          mode, coverage watermark, provider freshness, unsettled outcomes
   report <intent-id> [--shared]   canonical exception report (--shared: allowlisted projection, salts to stderr)
   receipt <intent-id>             resolution receipt, signed when RECEIPT_ISSUER_SECRET is set
@@ -147,6 +148,14 @@ async function main(argv: string[]): Promise<number> {
       const n = await r.renewApproval(id, 'operator');
       if (!n.ok) return (json(n), 4);
       json(await r.execute(id));
+      return 0;
+    }
+    case 'ack-retry': {
+      if (!id) return (console.error(USAGE), 2);
+      json({
+        outcome: await r.retryAcknowledgement(id, 'operator'),
+        status: store.acknowledgementStatus(id),
+      });
       return 0;
     }
     case 'health': {
