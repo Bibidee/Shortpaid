@@ -1,0 +1,50 @@
+{
+  "schema": "shortpaid.sdk-consumer/1",
+  "ran_utc": "2026-12-21T13:45:04.984Z",
+  "git_revision": "804502ff7b0b0c5458c0db0acf95c6d70fb0eaa5",
+  "node": "v22.23.5",
+  "consumer": "fresh directory outside the repository; strict tsc against the shipped declarations; run with plain node",
+  "artifacts": [
+    {
+      "package": "@shortpaid/core",
+      "tarball": "dist/sdk/shortpaid-core-0.1.0.tgz",
+      "bytes": 11537,
+      "sha256": "f4751ebe0fd5466c6fa97146c049298201a8dc90ad3abab753547d55601c173b"
+    },
+    {
+      "package": "@shortpaid/receipts",
+      "tarball": "dist/sdk/shortpaid-receipts-0.1.0.tgz",
+      "bytes": 8193,
+      "sha256": "a0cf1ea2f75d4b23fbb5d5a909f4665eaa41e159c82a334b78e069c632770f10"
+    }
+  ],
+  "installed": {
+    "@shortpaid/core": "0.1.0",
+    "@shortpaid/receipts": "0.1.0",
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  },
+  "receipt_checked": "evidence/receipts/receipt-20261221T083520Z/receipt.json",
+  "output": {
+    "verdict": {
+      "classification": "MATCHED",
+      "proposal": true,
+      "operations": [
+        "900"
+      ]
+    },
+    "obligationKey": "c436c94ee9d3dbe2b86269167a3dfd4249493a25b800c3995380996ff1f7a4b8",
+    "payoutMemo": "sp:c436c94ee9d3dbe2",
+    "realReceipt": {
+      "schema": "shortpaid.resolution-receipt/1",
+      "idValid": true,
+      "signatureValid": true
+    },
+    "tamperedReceipt": {
+      "idValid": false,
+      "signatureValid": false
+    }
+  },
+  "pass": true,
+  "published": false
+}

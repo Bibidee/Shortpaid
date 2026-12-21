@@ -32,7 +32,9 @@
     "test:e2e": "node --disable-warning=ExperimentalWarning scripts/verify-judge.ts",
     "shortpaid": "node --disable-warning=ExperimentalWarning apps/runner/src/cli.ts",
     "demo:crash": "node --disable-warning=ExperimentalWarning scripts/demo-crash.ts",
-    "anchor:run": "node --disable-warning=ExperimentalWarning scripts/anchor-run.ts"
+    "anchor:run": "node --disable-warning=ExperimentalWarning scripts/anchor-run.ts",
+    "sdk:pack": "node --disable-warning=ExperimentalWarning scripts/pack-sdk.ts",
+    "sdk:consumer": "node --disable-warning=ExperimentalWarning scripts/sdk-consumer-test.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
