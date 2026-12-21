@@ -280,7 +280,7 @@ export class Store {
         !boundChanged &&
         recovery !== undefined &&
         s.claimKey !== null &&
-        s.claimKey === recovery.idempotencyKey;
+        s.claimKey === Store.claimKeyOf(recovery);
 
       this.db.run(
         `UPDATE intents SET network=?, expected_asset_type=?, asset_code=?, issuer=?, destination=?, memo_type=?,
@@ -633,6 +633,19 @@ export class Store {
     return this.db
       .all('SELECT * FROM recoveries ORDER BY created_at, intent_id')
       .map((r) => this.toRecovery(r));
+  }
+
+  /**
+   * The key this recovery claims the provider intent with. Approvals since 2026-12-21 carry a random claim key in the
+   * immutable approval, so a second Shortpaid deployment with its own database claims with a different key and the
+   * provider's compare-and-set excludes it (post-takeover R9). Older approvals claimed with the recovery key.
+   */
+  static claimKeyOf(rec: Pick<RecoveryRow, 'immutablePayload' | 'idempotencyKey'>): string {
+    if (rec.immutablePayload) {
+      const k = (JSON.parse(rec.immutablePayload) as { claimKey?: unknown }).claimKey;
+      if (typeof k === 'string' && /^[0-9a-f]{64}$/.test(k)) return k;
+    }
+    return rec.idempotencyKey;
   }
 
   /** Deterministic idempotency key for one obligation: identical on every retry, unique per incoming operation. */

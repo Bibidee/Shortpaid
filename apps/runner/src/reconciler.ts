@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import {
   canonicalJson,
   evaluate,
@@ -30,11 +31,11 @@ import {
   type TxLookup,
 } from '@shortpaid/stellar';
 import {
+  Store,
   StaleWorkerError,
   type Denial,
   type MatchRow,
   type RecoveryRow,
-  type Store,
   type StoredIntent,
 } from '@shortpaid/store';
 import {
@@ -536,6 +537,8 @@ export class Reconciler {
       operationId: rec.operationId,
       incomingTxHash: store.getOperation(rec.network, rec.operationId)?.txHash ?? null,
       idempotencyKey: rec.idempotencyKey,
+      // random per approval: another deployment (own database) claims with a different key and the provider refuses it
+      claimKey: randomBytes(32).toString('hex'),
       providerVersion: intent.providerVersion,
       evidenceDigest: proposal.evidenceDigest,
       approvedBy: actor,
@@ -656,7 +659,7 @@ export class Reconciler {
       const claim = await this.resolver().claimRecovery(
         rec.intentId,
         payload.providerVersion,
-        rec.idempotencyKey,
+        Store.claimKeyOf(rec),
       );
       if (!claim.ok && claim.code === 'PROVIDER_UNAVAILABLE') {
         // nothing was signed or sent: this must not consume the submit budget (`attempts`)
@@ -795,6 +798,32 @@ export class Reconciler {
       store.note(rec.intentId, fence, { lastError: `ledger coverage ${l.status} before first submission` });
       return { status: 'RETRY_LATER', detail: 'ledger coverage incomplete; the envelope was not submitted' };
     }
+    // Another deployment (own database, a provider that did not exclude it) may have paid this obligation since our
+    // ledger check before the claim. Our envelope has never been submitted, so it is safe to hold it back.
+    const payload = JSON.parse(rec.immutablePayload as string) as PayoutPayload;
+    const prior = await this.priorPayoutOnLedger(payload, rec.outboundTxHash);
+    if (prior.status === 'unknown') {
+      store.note(rec.intentId, fence, {
+        lastError: `payout history unreadable before first submission: ${prior.detail}`,
+      });
+      return {
+        status: 'RETRY_LATER',
+        detail: 'cannot rule out an earlier payout on the ledger; the envelope was not submitted',
+      };
+    }
+    if (prior.status === 'found') {
+      store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'REVIEW', {
+        lastError: `PRIOR_PAYOUT_ON_LEDGER: ${prior.txHash} paid this obligation before our first submission`,
+      });
+      store.audit('system', 'PRIOR_PAYOUT_ON_LEDGER', rec.intentId, {
+        txHash: prior.txHash,
+        stage: 'before-first-submit',
+      });
+      return {
+        status: 'REVIEW',
+        detail: `this obligation was paid by ${prior.txHash}; our envelope was never submitted`,
+      };
+    }
     const others = this.conflictingPayments(rec);
     if (others.length > 0) {
       store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'REVIEW', {
@@ -877,7 +906,11 @@ export class Reconciler {
         prior.status === 'found' ? 'PRIOR_PAYOUT_ON_LEDGER' : 'PAYOUT_HISTORY_UNREADABLE',
         prior.status === 'found' ? prior.txHash : prior.detail,
       );
-    const claim = await this.resolver().claimRecovery(intentId, payload.providerVersion, rec.idempotencyKey);
+    const claim = await this.resolver().claimRecovery(
+      intentId,
+      payload.providerVersion,
+      Store.claimKeyOf(rec),
+    );
     if (!claim.ok) return deny('PROVIDER_CLAIM_NOT_CONFIRMED', claim.code);
     if (claim.snapshot.providerState !== 'pending_receiver')
       return deny('PROVIDER_CLAIM_NOT_OPEN', claim.snapshot.providerState);
@@ -1112,7 +1145,7 @@ export class Reconciler {
   private async completeAtProvider(rec: RecoveryRow, fence: number | null): Promise<ExecuteOutcome> {
     const txHash = rec.outboundTxHash as string;
     if (rec.providerCompletedAt) return { status: 'CONFIRMED', txHash, providerCompleted: true };
-    const res = await this.resolver().completeRecovery(rec.intentId, rec.idempotencyKey, txHash);
+    const res = await this.resolver().completeRecovery(rec.intentId, Store.claimKeyOf(rec), txHash);
     if (!res.ok) {
       if (fence !== null)
         this.store.note(rec.intentId, fence, { lastError: `provider completion pending: ${res.code}` });
@@ -1155,7 +1188,7 @@ export class Reconciler {
     const st = a.statement;
     if (
       st.intentId !== rec.intentId ||
-      st.claimKey !== rec.idempotencyKey ||
+      st.claimKey !== Store.claimKeyOf(rec) ||
       st.payoutTxHash !== txHash ||
       st.state !== 'completed' ||
       st.providerScope !== this.provider.scope
@@ -1419,6 +1452,7 @@ export class Reconciler {
       issuerAssertions: {
         recoveryState: rec.state,
         idempotencyKey: rec.idempotencyKey,
+        claimKey: Store.claimKeyOf(rec),
         evidenceDigest: payload?.evidenceDigest ?? null,
         policyDigest: payload?.policyDigest ?? proposal.policyDigest ?? null,
         policyVersion: proposal.policyVersion ?? null,
@@ -1524,6 +1558,8 @@ export interface PayoutPayload {
   operationId: string;
   incomingTxHash: string | null;
   idempotencyKey: string;
+  /** absent in approvals before 2026-12-21, which claimed with the recovery key */
+  claimKey?: string;
   providerVersion: number;
   evidenceDigest: string | null;
   approvedBy: string;

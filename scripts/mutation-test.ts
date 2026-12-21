@@ -302,6 +302,24 @@ const MUTANTS: Mutant[] = [
     ],
   },
   {
+    id: 'M38',
+    guard:
+      'each approval claims the provider with its own key, so a second deployment is excluded (post-takeover R9)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [["      claimKey: randomBytes(32).toString('hex'),", '      claimKey: rec.idempotencyKey,']],
+  },
+  {
+    id: 'M39',
+    guard: 'payout history re-read before the first submission (post-takeover R10)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        "    if (prior.status === 'found') {\n      store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'REVIEW', {",
+        "    if (false) {\n      store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'REVIEW', {",
+      ],
+    ],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',

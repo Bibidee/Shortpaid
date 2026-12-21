@@ -140,7 +140,10 @@ export interface Receipt {
     /** a signed envelope whose outcome is not established when the receipt is issued */
     openEnvelope: { txHash: string; validUntil: string | null } | null;
   };
-  issuerAssertions: ReceiptV1['issuerAssertions'];
+  issuerAssertions: ReceiptV1['issuerAssertions'] & {
+    /** the key the provider intent was claimed with (the recovery key for approvals before 2026-12-21) */
+    claimKey: string;
+  };
   providerAcknowledgement: Attestation<ProviderAcknowledgementStatement> | null;
   disposition: Disposition;
   uncertainty: string[];

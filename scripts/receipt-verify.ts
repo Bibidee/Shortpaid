@@ -224,6 +224,7 @@ function structureProblems(r: any, v: 1 | 2): string[] {
   const ia = r.issuerAssertions;
   need(typeof ia?.recoveryState === 'string', 'issuerAssertions.recoveryState');
   need(HEX64.test(ia?.idempotencyKey ?? ''), 'issuerAssertions.idempotencyKey');
+  if (v === 2) need(HEX64.test(ia?.claimKey ?? ''), 'issuerAssertions.claimKey');
   need(Object.keys(DISPOSITION_STATES).includes(r.disposition), 'disposition');
   need(
     Array.isArray(r.uncertainty) && r.uncertainty.every((x: unknown) => typeof x === 'string'),
@@ -303,7 +304,8 @@ function consistencyProblems(r: any, v: 1 | 2): { disposition: string[]; binding
   }
   if (ack) {
     const st = ack.statement;
-    if (st.claimKey !== key) b.push('the acknowledgement names a different claim key');
+    const claimKey = v === 2 ? r.issuerAssertions.claimKey : key;
+    if (st.claimKey !== claimKey) b.push('the acknowledgement names a different claim key');
     if (st.payoutTxHash !== out?.txHash) b.push('the acknowledgement names a different payout');
     if (st.providerScope !== r.scope.providerScope)
       b.push('the acknowledgement is from a different provider scope');

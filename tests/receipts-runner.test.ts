@@ -57,7 +57,7 @@ describe('resolution receipt from the runner', () => {
     expect(ack.signer).toBe(w.provider.signingKey);
     expect(ack.statement).toMatchObject({
       intentId: s.intent.id,
-      claimKey: r.issuerAssertions.idempotencyKey,
+      claimKey: r.issuerAssertions.claimKey,
       payoutTxHash: r.chainFacts.outbound!.txHash,
       state: 'completed',
     });
@@ -72,6 +72,16 @@ describe('resolution receipt from the runner', () => {
     // once a recovery exists, the report never recommends proposing another
     expect(report.resolution).toMatchObject({ recommendedAction: 'NONE', recoveryState: 'FINAL_CONFIRMED' });
     expect(reportIdValid(report)).toBe(true);
+  });
+
+  it('each approval claims the provider with its own random key, never the shared recovery key', async () => {
+    w = await World.create();
+    const s = await recovered(w);
+    await w.recon.execute(s.intent.id);
+    const r = w.recon.receipt(s.intent.id)!.receipt;
+    expect(r.issuerAssertions.claimKey).toMatch(/^[0-9a-f]{64}$/);
+    expect(r.issuerAssertions.claimKey).not.toBe(r.issuerAssertions.idempotencyKey);
+    expect(r.providerAcknowledgement?.statement.claimKey).toBe(r.issuerAssertions.claimKey);
   });
 
   it('the receipt binds the obligation as proposed, not the intent record as it is now', async () => {

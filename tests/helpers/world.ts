@@ -121,6 +121,28 @@ export class World {
     return { recon, close: () => db.close() };
   }
 
+  /**
+   * A second Shortpaid deployment: its OWN database file (not a second connection to ours), the same provider,
+   * ledger and payout key. Models two instances, or an instance plus a restored copy, running at the same time.
+   */
+  independentInstance(
+    o: { provider?: ObservationPort; worker?: string; crash?: (p: CrashPoint) => void } = {},
+  ): { recon: Reconciler; store: Store; close(): void } {
+    const db = openDb(tmpPath('instance.sqlite'));
+    migrate(db);
+    const store = new Store(db, { clock: () => new Date(this.t).toISOString() });
+    const horizon = new HorizonClient({ baseUrl: this.fh.url, timeoutMs: 400, retries: 1, backoffMs: 1 });
+    const recon = new Reconciler({
+      store,
+      horizon,
+      provider: o.provider ?? this.client,
+      config: this.config,
+      worker: o.worker ?? 'instance-b',
+      ...(o.crash ? { crash: o.crash } : {}),
+    });
+    return { recon, store, close: () => db.close() };
+  }
+
   createIntent(amount = '10.0000000'): Promise<ProviderIntentSnapshot> {
     return this.client.createIntent(amount, this.recipient.publicKey);
   }
