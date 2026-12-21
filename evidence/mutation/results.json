@@ -1,8 +1,8 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "a7ca08ff2c",
-  "ran_utc": "2026-12-18T21:09:28.189Z",
-  "baseline_tests": 133,
+  "commit": "59331b3c5a",
+  "ran_utc": "2026-12-21T07:46:10.956Z",
+  "baseline_tests": 190,
   "mutants": [
     {
       "id": "M1",
@@ -76,7 +76,9 @@
         "frozen matcher cases (SP-VAL-1 §4) L03b [delayed] One second before the grace boundary (29 s) -> still held",
         "detection (R01-R03, R05) on the offline world omitted callback: held inside grace, proposed after it, with the exact operation (R02)",
         "detection (R01-R03, R05) on the offline world delayed callback stays pending inside the window and then reads ALREADY_PROCESSED (R03)",
-        "recovery lifecycle refuses approval when nothing was proposed or the evidence is only held (no payout)"
+        "recovery lifecycle refuses approval when nothing was proposed or the evidence is only held (no payout)",
+        "frozen matcher over anchor records within grace the anchor is given time",
+        "provider-specific grace (observed SDF anchor latency 31-40 s) the measured anchor policy holds the same reading within grace"
       ]
     }
   ],

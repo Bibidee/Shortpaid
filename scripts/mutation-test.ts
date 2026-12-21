@@ -80,6 +80,34 @@ const MUTANTS: Mutant[] = [
     file: 'packages/core/src/match.ts',
     edits: [['nowMs - ms(op.closedAt) >= policy.graceMs', 'nowMs - ms(op.closedAt) >= 0']],
   },
+  {
+    id: 'M8',
+    guard: 'ledger coverage: an unfinished scan is not complete (takeover H1)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['      if (!reachedEnd) {', '      if (false as boolean) {']],
+  },
+  {
+    id: 'M9',
+    guard: 'durable provider acknowledgement after FINAL_CONFIRMED (takeover H2)',
+    file: 'packages/store/src/store.ts',
+    edits: [
+      [
+        "WHERE intent_id=? AND state='FINAL_CONFIRMED' AND provider_completed_at IS NULL`",
+        "WHERE intent_id=? AND state='AUTHORIZED' AND provider_completed_at IS NULL`",
+      ],
+    ],
+  },
+  {
+    id: 'M10',
+    guard: 'per-record provider freshness (takeover H3)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        'if (i.providerObservedAt !== null && i.providerObservedAt >= providerRefreshedAt)',
+        'if (i.providerObservedAt !== null)',
+      ],
+    ],
+  },
 ];
 
 const OUT_DIR = mkdtempSync(join(tmpdir(), 'shortpaid-mut-'));
