@@ -11,7 +11,7 @@ import {
   type LedgerStatus,
   type Verdict,
 } from '@shortpaid/core';
-import type { ProviderPort } from '@shortpaid/provider';
+import { canResolve, type ObservationPort, type ResolutionPort } from '@shortpaid/provider';
 import type { HorizonClient } from '@shortpaid/stellar';
 import {
   HorizonError,
@@ -59,7 +59,8 @@ export type CrashPoint =
 export interface ReconcilerDeps {
   store: Store;
   horizon: HorizonClient;
-  provider: ProviderPort;
+  /** an observation-only port runs Observe/Review; Resolve needs a port that implements resolution */
+  provider: ObservationPort;
   config: RunnerConfig;
   /** test hook: called at named points; throwing simulates process death */
   crash?: (point: CrashPoint) => void;
@@ -91,7 +92,13 @@ export type ApproveResult =
   | { ok: true; recovery: RecoveryRow }
   | {
       ok: false;
-      denial: Denial | 'EVIDENCE_NOT_FRESH' | 'NOT_PROPOSABLE' | 'POLICY_REFUSED' | 'EVIDENCE_CHANGED';
+      denial:
+        | Denial
+        | 'EVIDENCE_NOT_FRESH'
+        | 'NOT_PROPOSABLE'
+        | 'POLICY_REFUSED'
+        | 'EVIDENCE_CHANGED'
+        | 'MODE_FORBIDS';
       detail?: string;
     };
 
@@ -106,10 +113,25 @@ export type ExecuteOutcome =
 
 export const checkpointName = (account: string): string => `payments:${account}`;
 
+/**
+ * What this runner may do (takeover §7). Observe: read the provider and the ledger, classify, report; holds no signing
+ * key. Review: also records reviewable proposals; still no signing key and no provider writes. Resolve: an authorized
+ * operator may approve one recovery, which claims at the provider and signs one payout.
+ */
+export type RunnerMode = 'observe' | 'review' | 'resolve';
+
+export class ModeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ModeError';
+  }
+}
+
 export class Reconciler {
   readonly store: Store;
   readonly horizon: HorizonClient;
-  readonly provider: ProviderPort;
+  readonly provider: ObservationPort;
+  readonly mode: RunnerMode;
   readonly config: RunnerConfig;
   private crash: (p: CrashPoint) => void;
   private worker: string;
@@ -133,6 +155,25 @@ export class Reconciler {
     this.maxSubmitAttempts = d.maxSubmitAttempts ?? 5;
     this.policy = d.config.policy ?? fixturePolicy(d.config.graceMs);
     this.approvalTtlMs = d.approvalTtlMs ?? 15 * 60_000;
+    const resolvable = canResolve(d.provider);
+    this.mode = d.config.mode ?? (d.config.payoutSecret && resolvable ? 'resolve' : 'review');
+    if (this.mode === 'resolve') {
+      if (!resolvable)
+        throw new ModeError(
+          `mode resolve needs a provider with resolution capabilities; ${d.provider.scope} offers ${d.provider.capabilities.join(', ') || 'none'}`,
+        );
+      if (!d.config.payoutSecret) throw new ModeError('mode resolve needs the payout signing key');
+    } else if (d.config.payoutSecret) {
+      // a signing key must not sit in a process that is not allowed to use it
+      throw new ModeError(`mode ${this.mode} must not be given a payout signing key`);
+    }
+  }
+
+  /** The resolution port, only in Resolve mode. Every financial effect goes through here. */
+  private resolver(): ResolutionPort {
+    if (this.mode !== 'resolve' || !canResolve(this.provider))
+      throw new ModeError(`refused: this runner is in ${this.mode} mode and cannot act at the provider`);
+    return this.provider;
   }
 
   /** null if the configured policy may support a recovery for this provider; otherwise the refusal (takeover H7). */
@@ -367,6 +408,8 @@ export class Reconciler {
 
   /** Re-scan, then record the single reviewable proposal for an intent that is MATCHED and past the grace window. */
   async propose(intentId: string): Promise<{ created: boolean; recovery: RecoveryRow }> {
+    if (this.mode === 'observe')
+      throw new ModeError('refused: observe mode records no proposals (use review or resolve)');
     const summary = await this.scan();
     if (summary.ledger !== 'ok' || !summary.providerOk)
       throw new Error(
@@ -381,10 +424,18 @@ export class Reconciler {
     return this.store.propose(intentId, payout, this.proposalPayload(intent, match));
   }
 
+  /** The payout account (public key). Review mode names it without holding its key. */
   private payoutAccount(): string {
-    if (!this.config.payoutSecret)
-      throw new Error('TEST_PAYOUT_SECRET is not configured: this process cannot propose or execute payouts');
-    return publicKeyOf(this.config.payoutSecret);
+    if (this.config.payoutSecret) {
+      const pub = publicKeyOf(this.config.payoutSecret);
+      if (this.config.payoutAccount && this.config.payoutAccount !== pub)
+        throw new ModeError('TEST_PAYOUT_ACCOUNT does not belong to TEST_PAYOUT_SECRET');
+      return pub;
+    }
+    if (this.config.payoutAccount) return this.config.payoutAccount;
+    throw new Error(
+      'no payout account configured: set TEST_PAYOUT_ACCOUNT (review) or TEST_PAYOUT_SECRET (resolve) to propose',
+    );
   }
 
   // -------------------------------------------------------------- approve
@@ -395,6 +446,10 @@ export class Reconciler {
    */
   async approve(intentId: string, actor: string): Promise<ApproveResult> {
     const { store, config } = this;
+    if (this.mode !== 'resolve') {
+      store.audit(actor, 'APPROVAL_DENIED', intentId, { denial: 'MODE_FORBIDS', mode: this.mode });
+      return { ok: false, denial: 'MODE_FORBIDS', detail: `this runner is in ${this.mode} mode` };
+    }
     const rec0 = store.getRecovery(intentId);
     if (!rec0) return { ok: false, denial: 'NO_PROPOSAL' };
     if (rec0.state !== 'PROPOSED') {
@@ -513,6 +568,8 @@ export class Reconciler {
    */
   async execute(intentId: string): Promise<ExecuteOutcome> {
     const { store } = this;
+    if (this.mode !== 'resolve')
+      return { status: 'REFUSED', detail: `this runner is in ${this.mode} mode and cannot execute` };
     let rec = store.getRecovery(intentId);
     if (!rec) return { status: 'NOT_AUTHORIZED', state: 'NONE' };
     if (rec.state === 'FINAL_CONFIRMED') return this.completeAtProvider(rec, null);
@@ -589,7 +646,7 @@ export class Reconciler {
     if (!rec.providerClaimedAt) {
       const stale = await this.revalidateBeforeClaim(rec, payload, fence);
       if (stale) return stale;
-      const claim = await this.provider.claimRecovery(
+      const claim = await this.resolver().claimRecovery(
         rec.intentId,
         payload.providerVersion,
         rec.idempotencyKey,
@@ -954,7 +1011,7 @@ export class Reconciler {
   private async completeAtProvider(rec: RecoveryRow, fence: number | null): Promise<ExecuteOutcome> {
     const txHash = rec.outboundTxHash as string;
     if (rec.providerCompletedAt) return { status: 'CONFIRMED', txHash, providerCompleted: true };
-    const res = await this.provider.completeRecovery(rec.intentId, rec.idempotencyKey, txHash);
+    const res = await this.resolver().completeRecovery(rec.intentId, rec.idempotencyKey, txHash);
     if (!res.ok) {
       if (fence !== null)
         this.store.note(rec.intentId, fence, { lastError: `provider completion pending: ${res.code}` });
@@ -1006,6 +1063,49 @@ export class Reconciler {
     return { valid: true, attestation: a };
   }
 
+  // -------------------------------------------------------------- health
+
+  /**
+   * Operational indicators (takeover §17), from the store only: no network call. Everything an operator needs to
+   * see before trusting a finding or approving anything: mode, coverage watermark, provider freshness, and every
+   * outcome that is not settled.
+   */
+  health() {
+    const { store, config } = this;
+    const recs = store.listRecoveries();
+    const count = (pred: (r: RecoveryRow) => boolean) => recs.filter(pred).length;
+    const refusal = this.policyRefusal();
+    return {
+      mode: this.mode,
+      network: config.network,
+      revision: process.env.SHORTPAID_REVISION ?? 'unrecorded',
+      provider: {
+        scope: this.provider.scope,
+        capabilities: [...this.provider.capabilities],
+        canResolve: canResolve(this.provider),
+        snapshotAt: this.provider.snapshotAt ?? null,
+        lastRefresh: store.getCheckpoint(`provider-refresh:${this.provider.scope}`),
+      },
+      ledger: {
+        coverage: store.latestCoverage(checkpointName(config.receivingAccount)),
+        highestLedgerSeen: Number(store.getCheckpoint(`latest-ledger:${config.network}`) ?? 0) || null,
+      },
+      policy: {
+        name: this.policy.name,
+        digest: policyDigest(this.policy),
+        supportsRecovery: refusal === null,
+        refusal,
+      },
+      outcomes: {
+        unresolved: count((r) => ['SUBMISSION_PENDING', 'UNKNOWN_OUTCOME', 'RECONCILE'].includes(r.state)),
+        review: count((r) => r.state === 'REVIEW'),
+        authorizedNotStarted: count((r) => r.state === 'AUTHORIZED'),
+        pendingProviderAcknowledgement: count((r) => r.state === 'FINAL_CONFIRMED' && !r.providerCompletedAt),
+        proposed: count((r) => r.state === 'PROPOSED'),
+      },
+    };
+  }
+
   // -------------------------------------------------------------- reports and receipts
 
   /**
@@ -1043,6 +1143,7 @@ export class Reconciler {
           lastRefresh !== null &&
           intent.providerObservedAt !== null &&
           intent.providerObservedAt >= lastRefresh,
+        ...(this.provider.snapshotAt ? { snapshotAt: this.provider.snapshotAt } : {}),
       },
       verdict: m
         ? {

@@ -1,5 +1,10 @@
 import { HorizonClient, generateWallet } from '@shortpaid/stellar';
-import { FixtureProviderClient, startProvider, type ProviderHandle } from '@shortpaid/provider';
+import {
+  FixtureProviderClient,
+  startProvider,
+  type ObservationPort,
+  type ProviderHandle,
+} from '@shortpaid/provider';
 import { Reconciler, type CrashPoint, type RunnerConfig } from '@shortpaid/runner';
 import { migrate, openDb, Store, type ProviderIntentSnapshot } from '@shortpaid/store';
 import { TESTNET_PASSPHRASE } from '@shortpaid/stellar';
@@ -33,6 +38,8 @@ export class World {
   config!: RunnerConfig;
   store!: Store;
   recon!: Reconciler;
+  /** a different provider port for the runner (e.g. an observation-only adapter); default: the fixture client */
+  port?: ObservationPort;
   opts: WorldOptions;
 
   constructor(opts: WorldOptions = {}) {
@@ -92,7 +99,7 @@ export class World {
     this.recon = new Reconciler({
       store: this.store,
       horizon,
-      provider: this.client,
+      provider: this.port ?? this.client,
       config: this.config,
       worker,
       ...(crash ? { crash } : {}),

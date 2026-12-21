@@ -178,6 +178,32 @@ const MUTANTS: Mutant[] = [
       ],
     ],
   },
+  {
+    id: 'M21',
+    guard: 'a port must implement resolution, not just declare it (takeover §8)',
+    file: 'packages/provider/src/port.ts',
+    edits: [
+      ["    typeof q.claimRecovery === 'function' &&\n", ''],
+      ["    typeof q.completeRecovery === 'function'\n", '    true\n'],
+    ],
+  },
+  {
+    id: 'M22',
+    guard: 'approval refused outside resolve mode (takeover §7)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        "    if (this.mode !== 'resolve') {\n      store.audit(actor, 'APPROVAL_DENIED'",
+        "    if (false) {\n      store.audit(actor, 'APPROVAL_DENIED'",
+      ],
+    ],
+  },
+  {
+    id: 'M23',
+    guard: 'no signing key outside resolve mode (takeover §7)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['    } else if (d.config.payoutSecret) {', '    } else if (false) {']],
+  },
 ];
 
 const OUT_DIR = mkdtempSync(join(tmpdir(), 'shortpaid-mut-'));

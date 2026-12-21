@@ -84,7 +84,7 @@ export async function startOperatorServer(
         const actor = 'operator';
 
         if (req.method === 'GET' && path === '/api/health')
-          return send(res, 200, { ok: true, network: r.config.network });
+          return send(res, 200, { ok: true, ...r.health() });
         if (req.method === 'GET' && path === '/api/cases')
           return send(res, 200, {
             cases: r.store.listIntents().map((i) => ({

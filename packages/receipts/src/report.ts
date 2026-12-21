@@ -48,7 +48,14 @@ export interface ReportInput {
     createdAt: string;
     expiryAt: string;
   };
-  provider: { state: string; version: number; observedAt: string | null; currentInThisRefresh: boolean };
+  provider: {
+    state: string;
+    version: number;
+    observedAt: string | null;
+    currentInThisRefresh: boolean;
+    /** set when the records were imported from an export: the time the provider produced them */
+    snapshotAt?: string;
+  };
   verdict: Pick<
     Verdict,
     'classification' | 'reason' | 'hold' | 'proposal' | 'operationIds' | 'evidenceDigest' | 'policyVersion'
@@ -124,6 +131,10 @@ function uncertaintyOf(i: ReportInput): string[] {
   const u: string[] = [];
   if (!i.coverage) u.push('the ledger range covered by this report is not recorded');
   else if (!i.coverage.complete) u.push('the last ledger scan did not reach the end of the account feed');
+  if (i.provider.snapshotAt)
+    u.push(
+      `the provider record was imported from an export made at ${i.provider.snapshotAt}; it is not a live reading and the provider may have processed the payment since`,
+    );
   if (!i.provider.currentInThisRefresh)
     u.push('the provider record was not confirmed in the latest refresh; it may be out of date');
   if (i.verdict.policyVersion !== matcherPolicy(i.policy).version)
@@ -195,7 +206,7 @@ export interface SharedReport {
   sourceReportId: string;
   scope: ExceptionReport['scope'];
   obligation: { expected: ReportInput['expected']; privateRefCommitments: Record<string, string> };
-  provider: { state: string; version: number; currentInThisRefresh: boolean };
+  provider: { state: string; version: number; currentInThisRefresh: boolean; snapshotAt?: string };
   ledger: ExceptionReport['ledger'];
   finding: {
     classification: ExceptionReport['finding']['classification'];
@@ -249,6 +260,7 @@ export function shareReport(
         state: r.provider.state,
         version: r.provider.version,
         currentInThisRefresh: r.provider.currentInThisRefresh,
+        ...(r.provider.snapshotAt ? { snapshotAt: r.provider.snapshotAt } : {}),
       },
       ledger: {
         coverage: r.ledger.coverage && {

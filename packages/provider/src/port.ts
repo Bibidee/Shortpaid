@@ -25,12 +25,41 @@ export type CompleteResult =
     }
   | { ok: false; code: string };
 
-export interface ProviderPort {
+/**
+ * Observation: everything Shortpaid needs to DETECT and REPORT an exception. A port of this type has no method that
+ * can change anything at the provider, so a read-only adapter (SEP-24, an imported file) cannot be given execution
+ * authority by configuration: the methods do not exist.
+ */
+export interface ObservationPort {
   readonly scope: string;
   /** what this provider lets Shortpaid do; read-only providers list observation capabilities only */
   readonly capabilities: readonly ProviderCapability[];
+  /**
+   * Set when the records are not a live reading (an imported export): the time the provider produced them. Reports
+   * state it; such records are never current evidence for a recovery.
+   */
+  readonly snapshotAt?: string;
   listIntents(): Promise<ProviderIntentSnapshot[]>;
   getIntent(id: string): Promise<ProviderIntentSnapshot | null>;
+}
+
+/** Resolution: an atomic claim on an exact record version and a durable completion acknowledgement. */
+export interface ResolutionPort extends ObservationPort {
   claimRecovery(id: string, expectedVersion: number, claimKey: string): Promise<ClaimResult>;
   completeRecovery(id: string, claimKey: string, payoutTxHash: string): Promise<CompleteResult>;
+}
+
+/** The fixture's full port (kept as the historical name). */
+export type ProviderPort = ResolutionPort;
+
+/** True only for a port that both declares and implements the resolution capabilities. */
+export function canResolve(p: ObservationPort): p is ResolutionPort {
+  const q = p as Partial<ResolutionPort>;
+  return (
+    p.snapshotAt === undefined &&
+    p.capabilities.includes('resolve.claim') &&
+    p.capabilities.includes('resolve.acknowledge') &&
+    typeof q.claimRecovery === 'function' &&
+    typeof q.completeRecovery === 'function'
+  );
 }

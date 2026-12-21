@@ -17,6 +17,7 @@ const USAGE = `usage: shortpaid <command> [args]
   propose <intent-id>             record the reviewable proposal (read-only for the provider)
   approve <intent-id> --confirm <intent-id> --network testnet --operator-token <token>
                                   one-time approval, then execute
+  health                          mode, coverage watermark, provider freshness, unsettled outcomes
   report <intent-id> [--shared]   canonical exception report (--shared: allowlisted projection, salts to stderr)
   receipt <intent-id>             resolution receipt, signed when RECEIPT_ISSUER_SECRET is set
                                   (check it with: node scripts/receipt-verify.ts <file>)
@@ -128,6 +129,10 @@ async function main(argv: string[]): Promise<number> {
       const a = await r.approve(id, 'operator');
       if (!a.ok) return (json(a), 4);
       json(await r.execute(id));
+      return 0;
+    }
+    case 'health': {
+      json(r.health());
       return 0;
     }
     case 'report': {

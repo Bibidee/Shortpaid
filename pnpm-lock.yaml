@@ -114,6 +114,15 @@ importers:
       '@shortpaid/core':
         specifier: workspace:*
         version: link:../core
+      '@shortpaid/provider':
+        specifier: workspace:*
+        version: link:../provider
+      '@shortpaid/receipts':
+        specifier: workspace:*
+        version: link:../receipts
+      '@shortpaid/store':
+        specifier: workspace:*
+        version: link:../store
       '@stellar/stellar-sdk':
         specifier: 17.5.0
         version: 17.5.0

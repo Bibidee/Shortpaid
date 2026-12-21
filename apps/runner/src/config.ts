@@ -19,6 +19,10 @@ const schema = z.object({
     .string()
     .regex(/^S[A-Z2-7]{55}$/)
     .optional(),
+  TEST_PAYOUT_ACCOUNT: z
+    .string()
+    .regex(/^G[A-Z2-7]{55}$/)
+    .optional(),
   DEMO_PROVIDER_URL: z.string().url(),
   DEMO_PROVIDER_TOKEN: z.string().min(16),
   DEMO_OPERATOR_TOKEN: z.string().min(16),
@@ -26,6 +30,8 @@ const schema = z.object({
   /** testnet-only per-payout cap in stroops (default 10 XLM) */
   PAYOUT_CAP_STROOPS: z.coerce.bigint().min(1n).max(1_000_000_000n).default(100_000_000n),
   VALID_WINDOW_SECONDS: z.coerce.number().int().min(30).max(3600).default(600),
+  /** observe: no proposals, no key · review: proposals, no key · resolve: approvals and one payout (needs the key) */
+  SHORTPAID_MODE: z.enum(['observe', 'review', 'resolve']).optional(),
   /** public key the fixture provider signs acknowledgements with (pinned; see GET /identity on the fixture) */
   PROVIDER_SIGNING_KEY: z
     .string()
@@ -47,6 +53,8 @@ export type RunnerConfig = {
   dbPath: string;
   receivingAccount: string;
   payoutSecret: string | undefined;
+  /** the payout account's public key, so review mode can record proposals without holding the key */
+  payoutAccount?: string;
   providerUrl: string;
   providerToken: string;
   operatorToken: string;
@@ -55,6 +63,8 @@ export type RunnerConfig = {
   validWindowSeconds: number;
   /** the detection policy for the configured provider; defaults to the controlled-fixture policy */
   policy?: DetectionPolicy;
+  /** observe | review | resolve; default: resolve when a payout key and a resolving provider are present, else review */
+  mode?: 'observe' | 'review' | 'resolve';
   /** pinned public key (G...) the provider signs acknowledgements with; other signers are not accepted */
   providerSigningKey?: string;
   /** secret (S...) the runner signs resolution receipts with; it only signs statements and never holds funds */
@@ -102,6 +112,10 @@ export function parseConfig(env: Record<string, string | undefined>): RunnerConf
     throw new Error(
       'invalid configuration: DEMO_PROVIDER_URL must be a loopback URL (the controlled fixture never leaves the session)',
     );
+  if (c.SHORTPAID_MODE && c.SHORTPAID_MODE !== 'resolve' && c.TEST_PAYOUT_SECRET)
+    throw new Error(
+      `invalid configuration: SHORTPAID_MODE=${c.SHORTPAID_MODE} must not be given TEST_PAYOUT_SECRET (no signing key outside resolve)`,
+    );
   if (c.RECEIPT_ISSUER_SECRET && c.RECEIPT_ISSUER_SECRET === c.TEST_PAYOUT_SECRET)
     throw new Error(
       'invalid configuration: RECEIPT_ISSUER_SECRET must not be the payout key (keys are separated)',
@@ -119,6 +133,8 @@ export function parseConfig(env: Record<string, string | undefined>): RunnerConf
     graceMs: c.GRACE_MS,
     payoutCapStroops: c.PAYOUT_CAP_STROOPS,
     validWindowSeconds: c.VALID_WINDOW_SECONDS,
+    ...(c.SHORTPAID_MODE ? { mode: c.SHORTPAID_MODE } : {}),
+    ...(c.TEST_PAYOUT_ACCOUNT ? { payoutAccount: c.TEST_PAYOUT_ACCOUNT } : {}),
     ...(c.PROVIDER_SIGNING_KEY ? { providerSigningKey: c.PROVIDER_SIGNING_KEY } : {}),
     ...(c.RECEIPT_ISSUER_SECRET ? { issuerSecret: c.RECEIPT_ISSUER_SECRET } : {}),
   };

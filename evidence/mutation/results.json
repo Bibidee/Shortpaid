@@ -1,7 +1,7 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "6833c8f179",
-  "ran_utc": "2026-12-21T08:11:27.642Z",
+  "commit": "5f8f8759c6",
+  "ran_utc": "2026-12-21T08:14:31.211Z",
   "baseline_tests": 231,
   "mutants": [
     {
@@ -174,8 +174,10 @@
       "id": "M17",
       "guard": "verifier: duplicate payout in the history (takeover §14)",
       "file": "scripts/receipt-verify.ts",
-      "caught": false,
-      "failing_tests": []
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify a second payout with the same recovery memo anywhere in the payout history is a contradiction"
+      ]
     },
     {
       "id": "M18",
@@ -207,6 +209,6 @@
       ]
     }
   ],
-  "survived": 1,
+  "survived": 0,
   "reverted_clean": true
 }

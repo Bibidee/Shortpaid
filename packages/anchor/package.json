@@ -8,6 +8,9 @@
   },
   "dependencies": {
     "@shortpaid/core": "workspace:*",
-    "@stellar/stellar-sdk": "17.5.0"
+    "@stellar/stellar-sdk": "17.5.0",
+    "@shortpaid/provider": "workspace:*",
+    "@shortpaid/receipts": "workspace:*",
+    "@shortpaid/store": "workspace:*"
   }
 }
