@@ -792,6 +792,45 @@ export class Store {
     return r.changes === 1;
   }
 
+  /**
+   * Renew an approval that ended after the provider claim and before anything was signed (REVIEW -> AUTHORIZED). The
+   * approved payout is unchanged; the renewal row records who extended the window, until when, and the evidence
+   * re-checked. The database refuses it if an envelope was ever signed, and the live-recovery-per-sender index still
+   * applies. Returns null when the recovery is no longer in that state (a concurrent change).
+   */
+  renewApproval(intentId: string, actor: string, notAfter: string, evidence: unknown): RecoveryRow | null {
+    return this.db.transaction(() => {
+      const r = this.db.run(
+        `UPDATE recoveries SET state='AUTHORIZED', last_error=NULL, updated_at=?
+         WHERE intent_id=? AND state='REVIEW' AND signed_envelope_xdr IS NULL AND immutable_payload IS NOT NULL`,
+        this.now(),
+        intentId,
+      );
+      if (r.changes !== 1) return null;
+      this.db.run(
+        'INSERT INTO approval_renewals (intent_id, actor, renewed_at, not_after, evidence) VALUES (?, ?, ?, ?, ?)',
+        intentId,
+        actor,
+        this.now(),
+        notAfter,
+        canonicalJson(evidence),
+      );
+      this.audit(actor, 'APPROVAL_RENEWED', intentId, { notAfter, evidence });
+      return this.getRecovery(intentId) ?? null;
+    });
+  }
+
+  /** The latest renewal of an approval's validity window, if any. */
+  latestApprovalRenewal(intentId: string): { actor: string; renewedAt: string; notAfter: string } | null {
+    const r = this.db.get(
+      'SELECT actor, renewed_at, not_after FROM approval_renewals WHERE intent_id = ? ORDER BY id DESC LIMIT 1',
+      intentId,
+    );
+    return r
+      ? { actor: String(r.actor), renewedAt: String(r.renewed_at), notAfter: String(r.not_after) }
+      : null;
+  }
+
   releaseExecution(intentId: string, fence: number): void {
     this.db.run(
       'UPDATE recoveries SET claimed_by=NULL, lease_expires_at=NULL WHERE intent_id=? AND fence=?',

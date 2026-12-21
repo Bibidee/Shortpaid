@@ -81,7 +81,11 @@ describe('recovery state machine', () => {
   it('refuses re-authorising, skipping submission and leaving terminal states', () => {
     expect(canTransition('FINAL_CONFIRMED', 'AUTHORIZED')).toBe(false);
     expect(canTransition('PROPOSED', 'SUBMISSION_PENDING')).toBe(false);
-    expect(canTransition('REVIEW', 'AUTHORIZED')).toBe(false);
+    // REVIEW -> AUTHORIZED exists only as an explicit renewal of an approval that never signed anything; the store
+    // refuses it for any recovery with a signed envelope (packages/store migration 4, tests/lifecycle-authorization)
+    expect(canTransition('REVIEW', 'AUTHORIZED')).toBe(true);
+    expect(canTransition('REVIEW', 'SUBMISSION_PENDING')).toBe(false);
+    expect(canTransition('REVIEW', 'FINAL_CONFIRMED')).toBe(false);
     expect(canTransition('SUBMISSION_PENDING', 'REVOKED')).toBe(false);
     expect(() => assertTransition('REVOKED', 'PROPOSED')).toThrow(/illegal/);
   });

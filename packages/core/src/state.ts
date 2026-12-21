@@ -20,12 +20,14 @@ export type RecoveryState =
 
 export const RECOVERY_TRANSITIONS: Readonly<Record<RecoveryState, readonly RecoveryState[]>> = {
   PROPOSED: ['AUTHORIZED', 'REVOKED', 'REVIEW'],
-  AUTHORIZED: ['SUBMISSION_PENDING', 'REVOKED'],
+  // AUTHORIZED -> REVIEW: the approval ended before anything was signed (post-takeover §7)
+  AUTHORIZED: ['SUBMISSION_PENDING', 'REVOKED', 'REVIEW'],
   SUBMISSION_PENDING: ['FINAL_CONFIRMED', 'UNKNOWN_OUTCOME', 'REVIEW'],
   UNKNOWN_OUTCOME: ['RECONCILE'],
   RECONCILE: ['FINAL_CONFIRMED', 'REVIEW', 'SUBMISSION_PENDING'],
   FINAL_CONFIRMED: [],
-  REVIEW: ['REVOKED'],
+  // REVIEW -> AUTHORIZED: an explicit, audited renewal; the store allows it only while nothing was ever signed
+  REVIEW: ['REVOKED', 'AUTHORIZED'],
   REVOKED: [],
 };
 

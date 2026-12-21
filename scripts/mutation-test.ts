@@ -257,6 +257,40 @@ const MUTANTS: Mutant[] = [
     ],
   },
   {
+    id: 'M34',
+    guard:
+      'no envelope is built after the approval window, even when the provider claim succeeded (post-takeover §7)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        '    if (notAfter && Date.parse(store.now()) > Date.parse(notAfter)) {\n      const why =',
+        '    if (false) {\n      const why =',
+      ],
+    ],
+  },
+  {
+    id: 'M35',
+    guard: 'database: only a never-signed recovery can be re-authorized',
+    file: 'packages/store/src/schema.ts',
+    edits: [
+      [
+        '  AND (OLD.signed_envelope_xdr IS NOT NULL OR OLD.outbound_tx_hash IS NOT NULL OR OLD.immutable_payload IS NULL)',
+        '  AND 0',
+      ],
+    ],
+  },
+  {
+    id: 'M36',
+    guard: 'renewal re-checks for other payments for the obligation',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        "    if (others.length > 0) return deny('CONFLICTING_PAYMENT'",
+        "    if (others.length < 0) return deny('CONFLICTING_PAYMENT'",
+      ],
+    ],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',

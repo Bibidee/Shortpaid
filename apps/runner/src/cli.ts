@@ -17,6 +17,9 @@ const USAGE = `usage: shortpaid <command> [args]
   propose <intent-id>             record the reviewable proposal (read-only for the provider)
   approve <intent-id> --confirm <intent-id> --network testnet --operator-token <token>
                                   one-time approval, then execute
+  renew <intent-id> --confirm <intent-id> --network testnet --operator-token <token>
+                                  renew an approval that expired after the provider claim and before
+                                  anything was signed (fresh evidence is re-checked), then execute
   health                          mode, coverage watermark, provider freshness, unsettled outcomes
   report <intent-id> [--shared]   canonical exception report (--shared: allowlisted projection, salts to stderr)
   receipt <intent-id>             resolution receipt, signed when RECEIPT_ISSUER_SECRET is set
@@ -128,6 +131,21 @@ async function main(argv: string[]): Promise<number> {
       }
       const a = await r.approve(id, 'operator');
       if (!a.ok) return (json(a), 4);
+      json(await r.execute(id));
+      return 0;
+    }
+    case 'renew': {
+      if (!id) return (console.error(USAGE), 2);
+      if (flag('network') !== 'testnet')
+        return (console.error('refused: pass --network testnet (writes are testnet-only)'), 2);
+      if (flag('confirm') !== id)
+        return (console.error('refused: --confirm must repeat the intent id exactly'), 2);
+      if ((flag('operator-token') ?? '') !== config.operatorToken) {
+        store.audit('unauthenticated', 'RENEWAL_DENIED', id, { denial: 'BAD_OPERATOR_TOKEN' });
+        return (console.error('refused: operator token rejected'), 3);
+      }
+      const n = await r.renewApproval(id, 'operator');
+      if (!n.ok) return (json(n), 4);
       json(await r.execute(id));
       return 0;
     }

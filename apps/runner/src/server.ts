@@ -146,7 +146,7 @@ export async function startOperatorServer(
           // the shared view only: the salts that open its commitments are not sent anywhere
           return send(res, 200, m[2] === 'report' ? rep : shareReport(rep).shared);
         }
-        m = /^\/api\/cases\/([\w-]{1,64})\/(propose|approve|resume)$/.exec(path);
+        m = /^\/api\/cases\/([\w-]{1,64})\/(propose|approve|renew|resume)$/.exec(path);
         if (req.method === 'POST' && m && ID.test(m[1] as string)) {
           const id = m[1] as string;
           if (!r.store.getIntent(id)) return send(res, 404, { code: 'NOT_FOUND' });
@@ -163,6 +163,12 @@ export async function startOperatorServer(
             return a.ok
               ? send(res, 200, { approved: true, state: a.recovery.state })
               : send(res, 409, { approved: false, denial: a.denial });
+          }
+          if (m[2] === 'renew') {
+            const n = await r.renewApproval(id, actor);
+            return n.ok
+              ? send(res, 200, { renewed: true, notAfter: n.notAfter })
+              : send(res, 409, { renewed: false, denial: n.denial, detail: n.detail ?? null });
           }
           return send(res, 200, await r.execute(id));
         }

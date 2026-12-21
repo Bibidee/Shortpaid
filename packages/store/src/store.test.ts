@@ -156,13 +156,39 @@ describe('schema constraints', () => {
           db.run('UPDATE recoveries SET state = ? WHERE intent_id = ?', to, `i${idx + 1}`);
         } catch (e) {
           allowed = false;
-          expect(String(e)).toMatch(/illegal recovery transition|constraint/i);
+          expect(String(e)).toMatch(/illegal recovery transition|constraint|never signed a payout/i);
         }
         db.raw.exec('ROLLBACK TO t');
         db.raw.exec('RELEASE t');
-        expect(allowed, `${from} -> ${to}`).toBe(canTransition(from as RecoveryState, to as RecoveryState));
+        // every row here carries a signed envelope, so the one conditional edge (REVIEW -> AUTHORIZED, only for a
+        // recovery that never signed anything) must be refused as well
+        const expected =
+          canTransition(from as RecoveryState, to as RecoveryState) &&
+          !(from === 'REVIEW' && to === 'AUTHORIZED');
+        expect(allowed, `${from} -> ${to}`).toBe(expected);
       }
     }
+    // the same edge for a recovery that was approved but never signed anything is allowed (and the envelope of a signed
+    // one cannot be erased to get there: the immutability trigger refuses it)
+    expect(() => db.run("UPDATE recoveries SET signed_envelope_xdr = NULL WHERE state = 'REVIEW'")).toThrow(
+      /immutable/,
+    );
+    db.run(
+      `INSERT INTO intents (id, provider_scope, external_id, network, expected_asset_type, destination, memo_type, memo_value,
+         expected_stroops, created_at, expiry_at, recipient_test_account, provider_state, provider_version, updated_at)
+       VALUES ('i9', 's', 'e9', 'testnet', 'native', 'G', 'text', 'm9', 1, 'a', 'b', 'r', 'pending_sender', 1, 'u')`,
+    );
+    db.run(
+      `INSERT INTO ledger_operations (network, operation_id, tx_hash, ledger, op_type, source, destination, asset_type, amount_stroops,
+         memo_type, memo_value, success, closed_at, observed_at, raw_evidence_hash)
+       VALUES ('testnet', 'o9', 't', 1, 'payment', 's', 'G', 'native', 1, 'text', 'm', 1, 'c', 'o', 'h')`,
+    );
+    db.run(
+      `INSERT INTO recoveries (intent_id, network, operation_id, decision_version, idempotency_key, state, proposal_payload, sender_account,
+         approval_actor, approved_at, immutable_payload, created_at, updated_at)
+       VALUES ('i9', 'testnet', 'o9', 1, 'k9', 'REVIEW', '{}', 'sender9', 'op', 'a', '{}', 'c', 'u')`,
+    );
+    db.run("UPDATE recoveries SET state = 'AUTHORIZED' WHERE intent_id = 'i9'");
   });
 
   it('audit log is append-only and recoveries cannot be deleted', () => {

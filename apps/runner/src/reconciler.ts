@@ -678,6 +678,19 @@ export class Reconciler {
     }
     this.crash('afterProviderClaim');
 
+    // The approval authorizes building and first-submitting a payout only inside its window. A resume after the window
+    // (e.g. a crash between the provider claim and the build) signs nothing: the case goes to REVIEW with the claim
+    // held, and only an operator renewal on re-checked evidence (renewApproval) can authorize the build again.
+    const notAfter = this.approvalNotAfter(rec, payload);
+    if (notAfter && Date.parse(store.now()) > Date.parse(notAfter)) {
+      const why =
+        'APPROVAL_EXPIRED: the approval window ended before a payout was signed; nothing was signed or sent; ' +
+        'the provider claim is held (renew the approval on fresh evidence, or close the case)';
+      store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVIEW', { lastError: why });
+      store.audit('system', 'EXECUTION_REFUSED', rec.intentId, { reason: 'APPROVAL_EXPIRED', notAfter });
+      return { status: 'REVIEW', detail: why };
+    }
+
     // build + persist the immutable signed envelope exactly once (CAS on 'AUTHORIZED' + trigger)
     const secret = config.payoutSecret;
     if (!secret || publicKeyOf(secret) !== payload.from) {
@@ -736,7 +749,8 @@ export class Reconciler {
       store.audit('system', 'EXECUTION_REFUSED', rec.intentId, { reason: 'EVIDENCE_CHANGED', why });
       return { status: 'REFUSED', detail: `evidence changed after approval (${why}); nothing was sent` };
     };
-    if (payload.notAfter && Date.parse(store.now()) > Date.parse(payload.notAfter))
+    const notAfter = this.approvalNotAfter(rec, payload);
+    if (notAfter && Date.parse(store.now()) > Date.parse(notAfter))
       return revoke('approval validity window ended before execution');
     if (payload.policyDigest && payload.policyDigest !== policyDigest(this.policy))
       return revoke('detection policy changed');
@@ -778,18 +792,7 @@ export class Reconciler {
       store.note(rec.intentId, fence, { lastError: `ledger coverage ${l.status} before first submission` });
       return { status: 'RETRY_LATER', detail: 'ledger coverage incomplete; the envelope was not submitted' };
     }
-    const intent = store.getIntent(rec.intentId) as StoredIntent;
-    const id = memoIdentity(intent.memo);
-    const others = store
-      .listOperations()
-      .filter(
-        (o) =>
-          o.success &&
-          o.operationId !== rec.operationId &&
-          o.destination === intent.destination &&
-          id !== null &&
-          memoIdentity(o.memo) === id,
-      );
+    const others = this.conflictingPayments(rec);
     if (others.length > 0) {
       store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'REVIEW', {
         lastError: `CONFLICTING_PAYMENT: ${others.map((o) => o.operationId).join(',')} appeared before submission`,
@@ -804,6 +807,90 @@ export class Reconciler {
       };
     }
     return null;
+  }
+
+  /** Other successful payments for this intent's destination and memo, from the stored (scanned) ledger. */
+  private conflictingPayments(rec: RecoveryRow) {
+    const intent = this.store.getIntent(rec.intentId) as StoredIntent;
+    const id = memoIdentity(intent.memo);
+    return this.store
+      .listOperations()
+      .filter(
+        (o) =>
+          o.success &&
+          o.operationId !== rec.operationId &&
+          o.destination === intent.destination &&
+          id !== null &&
+          memoIdentity(o.memo) === id,
+      );
+  }
+
+  /** The end of the approval's validity window: the latest renewal, else the window set at approval. */
+  private approvalNotAfter(rec: RecoveryRow, payload: PayoutPayload): string | null {
+    return this.store.latestApprovalRenewal(rec.intentId)?.notAfter ?? payload.notAfter ?? null;
+  }
+
+  /**
+   * Renew an approval that ended after the provider claim and before anything was signed (post-takeover §7). The
+   * approved payout is NOT changed. Every check that would have been made before the claim is made again, adapted to a
+   * claimed record: complete fresh ledger coverage, no other payment for this obligation, no payout for it anywhere in
+   * the payout account's history, the same detection policy, the policy limits, the approved payout still equal to
+   * the obligation, and the provider re-confirming that it still holds exactly this claim, unfinished.
+   */
+  async renewApproval(
+    intentId: string,
+    actor: string,
+  ): Promise<{ ok: true; notAfter: string } | { ok: false; denial: string; detail?: string }> {
+    const { store } = this;
+    const deny = (denial: string, detail?: string) => {
+      store.audit(actor, 'RENEWAL_DENIED', intentId, { denial, detail: detail ?? null });
+      return detail === undefined ? { ok: false as const, denial } : { ok: false as const, denial, detail };
+    };
+    if (this.mode !== 'resolve') return deny('MODE_FORBIDS', `this runner is in ${this.mode} mode`);
+    const rec = store.getRecovery(intentId);
+    if (!rec) return deny('NO_RECOVERY');
+    if (
+      rec.state !== 'REVIEW' ||
+      rec.signedEnvelopeXdr !== null ||
+      !rec.immutablePayload ||
+      !rec.lastError?.startsWith('APPROVAL_EXPIRED')
+    )
+      return deny('NOT_RENEWABLE', 'only an approval that expired before anything was signed can be renewed');
+    const payload = JSON.parse(rec.immutablePayload) as PayoutPayload;
+    if (payload.policyDigest && payload.policyDigest !== policyDigest(this.policy))
+      return deny('POLICY_CHANGED');
+    const summary = await this.scan();
+    if (summary.ledger !== 'ok' || !summary.providerOk) return deny('EVIDENCE_NOT_FRESH');
+    const intent = store.getIntent(intentId) as StoredIntent;
+    const policy = this.checkPolicy(intent);
+    if (policy) return deny('POLICY_REFUSED', policy);
+    const drift = this.payloadDrift(payload, intent, rec);
+    if (drift) return deny('PAYOUT_DRIFT', drift);
+    const others = this.conflictingPayments(rec);
+    if (others.length > 0) return deny('CONFLICTING_PAYMENT', others.map((o) => o.operationId).join(','));
+    const prior = await this.priorPayoutOnLedger(payload, null);
+    if (prior.status !== 'none')
+      return deny(
+        prior.status === 'found' ? 'PRIOR_PAYOUT_ON_LEDGER' : 'PAYOUT_HISTORY_UNREADABLE',
+        prior.status === 'found' ? prior.txHash : prior.detail,
+      );
+    const claim = await this.resolver().claimRecovery(intentId, payload.providerVersion, rec.idempotencyKey);
+    if (!claim.ok) return deny('PROVIDER_CLAIM_NOT_CONFIRMED', claim.code);
+    if (claim.snapshot.providerState !== 'pending_receiver')
+      return deny('PROVIDER_CLAIM_NOT_OPEN', claim.snapshot.providerState);
+    const notAfter = new Date(Date.parse(store.now()) + this.approvalTtlMs).toISOString();
+    let renewed;
+    try {
+      renewed = store.renewApproval(intentId, actor, notAfter, {
+        coverage: store.latestCoverage(checkpointName(this.config.receivingAccount)),
+        providerVersion: claim.snapshot.providerVersion,
+        policyDigest: policyDigest(this.policy),
+      });
+    } catch (e) {
+      return deny('STORE_REFUSED', (e as Error).message);
+    }
+    if (!renewed) return deny('CONCURRENT_CHANGE');
+    return { ok: true, notAfter };
   }
 
   /**

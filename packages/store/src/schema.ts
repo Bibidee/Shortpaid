@@ -190,10 +190,38 @@ WHEN OLD.provider_ack_attestation IS NOT NULL AND NEW.provider_ack_attestation I
 BEGIN SELECT RAISE(ABORT, 'immutable recovery field'); END;
 `;
 
+/**
+ * Migration 4 (post-takeover §7): an approval that ends after the provider claim but before anything was signed moves
+ * the recovery to REVIEW, and an operator may renew it once fresh evidence is re-checked. The renewal never changes the
+ * approved payout (immutable_payload stays as it is); it is an append-only record of who extended the window, until
+ * when, and on what evidence. The state guard is rebuilt from the transition table, and REVIEW -> AUTHORIZED is refused
+ * by the database whenever an envelope was ever signed.
+ */
+const MIGRATION_4 = `
+DROP TRIGGER recoveries_state_guard;
+${transitionTrigger()}
+CREATE TRIGGER recoveries_renew_unsigned_only BEFORE UPDATE OF state ON recoveries
+WHEN OLD.state = 'REVIEW' AND NEW.state = 'AUTHORIZED'
+  AND (OLD.signed_envelope_xdr IS NOT NULL OR OLD.outbound_tx_hash IS NOT NULL OR OLD.immutable_payload IS NULL)
+BEGIN SELECT RAISE(ABORT, 'only an approved recovery that never signed a payout can be re-authorized'); END;
+CREATE TABLE approval_renewals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  intent_id TEXT NOT NULL REFERENCES recoveries (intent_id),
+  actor TEXT NOT NULL,
+  renewed_at TEXT NOT NULL,
+  not_after TEXT NOT NULL,
+  evidence TEXT NOT NULL
+) STRICT;
+CREATE INDEX approval_renewals_intent ON approval_renewals (intent_id, id);
+CREATE TRIGGER approval_renewals_no_update BEFORE UPDATE ON approval_renewals BEGIN SELECT RAISE(ABORT, 'renewals are append-only'); END;
+CREATE TRIGGER approval_renewals_no_delete BEFORE DELETE ON approval_renewals BEGIN SELECT RAISE(ABORT, 'renewals are append-only'); END;
+`;
+
 export const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
   { version: 1, sql: MIGRATION_1 },
   { version: 2, sql: MIGRATION_2 },
   { version: 3, sql: MIGRATION_3 },
+  { version: 4, sql: MIGRATION_4 },
 ];
 
 export function migrate(db: Db, now: () => string = () => new Date().toISOString()): number[] {

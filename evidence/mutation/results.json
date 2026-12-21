@@ -1,8 +1,8 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "f53106e327",
-  "ran_utc": "2026-12-21T08:47:53.940Z",
-  "baseline_tests": 244,
+  "commit": "afaa0a25a8",
+  "ran_utc": "2026-12-21T12:37:29.988Z",
+  "baseline_tests": 256,
   "mutants": [
     {
       "id": "M1",
@@ -98,6 +98,11 @@
       "caught": true,
       "failing_tests": [
         "receipt-verify verifies a resolved recovery: chain facts re-read, signatures checked, issuer records only listed",
+        "receipt-verify: reported false verifications R2: RESOLVED while the signed acknowledgement says the provider is not completed is contradicted",
+        "receipt-verify: structure, cross-field consistency and exact chain identity unknown schema versions are UNSUPPORTED; malformed or missing fields are refused before any check",
+        "receipt-verify: structure, cross-field consistency and exact chain identity the payout must be the one this obligation and recovery key call for",
+        "receipt-verify: structure, cross-field consistency and exact chain identity dispositions and recovery states must agree in every direction",
+        "receipt-verify: structure, cross-field consistency and exact chain identity unpinned signers are named as unpinned; a signature never upgrades an issuer assertion",
         "resolution receipt from the runner a completed recovery yields a signed receipt with ledger facts and the provider’s signed acknowledgement",
         "resolution receipt from the runner an acknowledgement from an unpinned signer is not stored and the receipt says so",
         "resolution receipt from the runner a stored acknowledgement cannot be replaced afterwards",
@@ -237,6 +242,79 @@
       "failing_tests": [
         "runner modes a non-resolve runner refuses to hold a signing key, and resolve refuses to run without one",
         "observation-only ports cannot resolve resolve mode refuses a port that does not implement resolution, even if it declares the capability"
+      ]
+    },
+    {
+      "id": "M26",
+      "guard": "verifier: declared asset compared exactly with the ledger (post-takeover R1)",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify: reported false verifications R1: a declared non-native asset for a native XLM payout is contradicted",
+        "receipt-verify: structure, cross-field consistency and exact chain identity a credit asset must match code AND issuer"
+      ]
+    },
+    {
+      "id": "M27",
+      "guard": "verifier: RESOLVED needs a completed provider statement (post-takeover R2)",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify: reported false verifications R2: RESOLVED while the signed acknowledgement says the provider is not completed is contradicted"
+      ]
+    },
+    {
+      "id": "M28",
+      "guard": "verifier: disposition allowed by the recorded recovery state (post-takeover R3)",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify: reported false verifications R3: RESOLVED while the issuer records the recovery as REVIEW is contradicted"
+      ]
+    },
+    {
+      "id": "M29",
+      "guard": "verifier: payment operation source is the payout account (post-takeover R4)",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify: reported false verifications R4: a payment operation whose source differs from the declared payout account is contradicted"
+      ]
+    },
+    {
+      "id": "M30",
+      "guard": "verifier: structure validated before any value is trusted",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify: structure, cross-field consistency and exact chain identity unknown schema versions are UNSUPPORTED; malformed or missing fields are refused before any check"
+      ]
+    },
+    {
+      "id": "M31",
+      "guard": "verifier: payout bound to obligation and recovery key",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify: structure, cross-field consistency and exact chain identity the payout must be the one this obligation and recovery key call for"
+      ]
+    },
+    {
+      "id": "M32",
+      "guard": "verifier: an open envelope that already settled contradicts the receipt",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify: structure, cross-field consistency and exact chain identity an open envelope is read from the ledger: settled before issue is a contradiction, after issue is superseded"
+      ]
+    },
+    {
+      "id": "M33",
+      "guard": "receipt obligation from the immutable proposal snapshot, not the current intent row",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "resolution receipt from the runner the receipt binds the obligation as proposed, not the intent record as it is now"
       ]
     },
     {
