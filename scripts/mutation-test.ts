@@ -130,7 +130,12 @@ const MUTANTS: Mutant[] = [
     id: 'M14',
     guard: 'prior payout on the ledger ends the obligation (takeover H5)',
     file: 'apps/runner/src/reconciler.ts',
-    edits: [["    if (prior.status === 'found') {", "    if (prior.status === ('never' as string)) {"]],
+    edits: [
+      [
+        "    if (prior.status === 'found') {\n      store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVOKED', {",
+        "    if (prior.status === ('never' as string)) {\n      store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVOKED', {",
+      ],
+    ],
   },
   {
     id: 'M15',
