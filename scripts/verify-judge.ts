@@ -270,6 +270,7 @@ try {
     rec(
       'verify: a receipt payout re-read live',
       /Found, successful/.test(await page.locator('main').innerText()),
+      'v2 receipt payout read from Horizon by the browser',
     );
   } else rec('verify: a receipt payout re-read live', 'skip', 'testnet unreachable');
   // real provider page (SP-ANCHOR-1): saved anchor snapshot + live ledger re-read
