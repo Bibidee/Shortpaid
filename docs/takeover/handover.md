@@ -19,6 +19,9 @@
 - Testnet keys exist only in this container's ignored `var/` and are not in Git. They hold testnet XLM only.
 - Nothing needs rotating for production: the public site holds no secrets.
 
+**Operator workspace.** Run `pnpm dev` (the runner's `serve` command; needs the runner environment from `CLOUD_SETUP.md`)
+and open the printed loopback URL; paste the operator token. Screenshot: `docs/takeover/img/operator-workspace.png`.
+
 **Re-verify on your own machine.**
 
 ```sh
@@ -30,7 +33,6 @@ pnpm build && pnpm verify:judge
 
 **Not done, stated plainly.**
 
-- Operator workspace UI.
 - Published SDK.
 - SEP-24 port wired into the CLI.
 - Callback dead-letter handling.

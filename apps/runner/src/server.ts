@@ -1,3 +1,5 @@
+import { shareReport } from '@shortpaid/receipts';
+import { WORKSPACE_ASSETS } from './workspace.ts';
 import { timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -75,6 +77,22 @@ export async function startOperatorServer(
         const origin = req.headers.origin;
         if (origin !== undefined && origin !== selfOrigin)
           return send(res, 403, { code: 'ORIGIN_NOT_ALLOWED' });
+        // the workspace page and its assets carry no data; every data call below needs the token
+        if (req.method === 'GET') {
+          const asset = WORKSPACE_ASSETS[new URL(req.url ?? '/', 'http://localhost').pathname];
+          if (asset) {
+            res.writeHead(200, {
+              'content-type': asset.type,
+              'cache-control': 'no-store',
+              'x-content-type-options': 'nosniff',
+              'x-frame-options': 'DENY',
+              'referrer-policy': 'no-referrer',
+              'content-security-policy':
+                "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+            });
+            return void res.end(asset.body);
+          }
+        }
         const h = req.headers.authorization ?? '';
         const token = h.startsWith('Bearer ') ? h.slice(7) : '';
         if (!safeEqual(token, opts.token)) return send(res, 401, { code: 'UNAUTHORIZED' });
@@ -115,6 +133,18 @@ export async function startOperatorServer(
         if (req.method === 'GET' && m) {
           const v = caseView(r, m[1] as string);
           return v ? send(res, 200, v) : send(res, 404, { code: 'NOT_FOUND' });
+        }
+        m = /^\/api\/cases\/([\w-]{1,64})\/(report|shared-report|receipt)$/.exec(path);
+        if (req.method === 'GET' && m) {
+          const id = m[1] as string;
+          if (m[2] === 'receipt') {
+            const rc = r.receipt(id);
+            return rc ? send(res, 200, rc) : send(res, 404, { code: 'NO_RECOVERY' });
+          }
+          const rep = r.report(id);
+          if (!rep) return send(res, 404, { code: 'NOT_FOUND' });
+          // the shared view only: the salts that open its commitments are not sent anywhere
+          return send(res, 200, m[2] === 'report' ? rep : shareReport(rep).shared);
         }
         m = /^\/api\/cases\/([\w-]{1,64})\/(propose|approve|resume)$/.exec(path);
         if (req.method === 'POST' && m && ID.test(m[1] as string)) {

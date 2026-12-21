@@ -1168,6 +1168,7 @@ export class Reconciler {
       coverage,
       policy: this.policy,
       capabilities: [...this.provider.capabilities],
+      ...(store.getRecovery(intentId) ? { recoveryState: store.getRecovery(intentId)?.state } : {}),
       generatedAt,
     });
   }

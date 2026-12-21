@@ -64,6 +64,8 @@ export interface ReportInput {
   coverage: { complete: boolean; latestLedger: number; toCursor: string | null; observedAt: string } | null;
   policy: DetectionPolicy;
   capabilities: ProviderCapability[];
+  /** state of a recovery already recorded for this obligation, if any (a live one rules out proposing again) */
+  recoveryState?: string;
   generatedAt: string;
 }
 
@@ -90,13 +92,25 @@ export interface ExceptionReport {
     }[];
   };
   finding: ReportInput['verdict'] & { policy: DetectionPolicy; policyDigest: string };
-  resolution: { capabilities: ProviderCapability[]; recommendedAction: RecommendedAction; why: string };
+  resolution: {
+    capabilities: ProviderCapability[];
+    recommendedAction: RecommendedAction;
+    why: string;
+    recoveryState?: string;
+  };
   uncertainty: string[];
   generatedAt: string;
 }
 
 function recommend(i: ReportInput): { action: RecommendedAction; why: string } {
   const v = i.verdict;
+  if (i.recoveryState && i.recoveryState !== 'REVOKED')
+    return i.recoveryState === 'REVIEW'
+      ? { action: 'OPERATOR_REVIEW', why: 'the recovery for this obligation stopped for review' }
+      : {
+          action: 'NONE',
+          why: `a recovery for this obligation already exists (${i.recoveryState}); never propose another`,
+        };
   switch (v.classification) {
     case 'ALREADY_PROCESSED':
       return { action: 'NONE', why: 'the provider record already reflects the payment' };
@@ -178,7 +192,12 @@ export function buildExceptionReport(i: ReportInput): ExceptionReport {
       policy: i.policy,
       policyDigest: policyDigest(i.policy),
     },
-    resolution: { capabilities: [...i.capabilities].sort(), recommendedAction: action, why },
+    resolution: {
+      capabilities: [...i.capabilities].sort(),
+      recommendedAction: action,
+      why,
+      ...(i.recoveryState ? { recoveryState: i.recoveryState } : {}),
+    },
     uncertainty: uncertaintyOf(i),
     generatedAt: i.generatedAt,
   };
@@ -297,6 +316,7 @@ export function shareReport(
         capabilities: [...r.resolution.capabilities],
         recommendedAction: r.resolution.recommendedAction,
         why: r.resolution.why,
+        ...(r.resolution.recoveryState ? { recoveryState: r.resolution.recoveryState } : {}),
       },
       uncertainty: [...r.uncertainty],
       generatedAt: r.generatedAt,

@@ -69,6 +69,8 @@ describe('resolution receipt from the runner', () => {
     // it names the exception report it was issued with
     const report = w.recon.report(s.intent.id, r.issuedAt)!;
     expect(r.exceptionReportId).toBe(report.reportId);
+    // once a recovery exists, the report never recommends proposing another
+    expect(report.resolution).toMatchObject({ recommendedAction: 'NONE', recoveryState: 'FINAL_CONFIRMED' });
     expect(reportIdValid(report)).toBe(true);
   });
 
