@@ -45,7 +45,12 @@ export interface ProviderRecord {
   version: number;
 }
 
-export type LedgerStatus = 'ok' | 'timeout' | 'cursor_reset';
+/**
+ * ok: the account's payment feed was read to its end in this scan (complete coverage up to the observed tip).
+ * partial: the scan stopped (page budget) while more of the feed may remain: never a basis for a decision.
+ * timeout: the ledger source could not be read or is stale. cursor_reset: the cursor or ledger is inconsistent.
+ */
+export type LedgerStatus = 'ok' | 'partial' | 'timeout' | 'cursor_reset';
 
 export type Classification = 'WAITING' | 'MATCHED' | 'REVIEW' | 'INCONCLUSIVE' | 'ALREADY_PROCESSED';
 
@@ -53,6 +58,7 @@ export type ReasonCode =
   | 'INTENT_MEMO_REQUIRED'
   | 'LEDGER_UNAVAILABLE'
   | 'LEDGER_CURSOR_INCONSISTENT'
+  | 'LEDGER_COVERAGE_INCOMPLETE'
   | 'MEMO_MISMATCH'
   | 'NETWORK_MISMATCH'
   | 'UNSUPPORTED_OPERATION'

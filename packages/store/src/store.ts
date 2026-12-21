@@ -25,6 +25,8 @@ export interface StoredIntent extends IntentRecord {
   providerScope: string;
   providerState: string;
   providerVersion: number;
+  /** when the provider last returned this record; null if never confirmed since migration 2 */
+  providerObservedAt: string | null;
   updatedAt: string;
   version: number;
 }
@@ -181,6 +183,7 @@ export class Store {
       providerScope: str(r.provider_scope),
       providerState: str(r.provider_state),
       providerVersion: num(r.provider_version),
+      providerObservedAt: strOrNull(r.provider_observed_at),
       updatedAt: str(r.updated_at),
       version: num(r.version),
     };
@@ -213,8 +216,8 @@ export class Store {
         this.db.run(
           `INSERT INTO intents (id, provider_scope, external_id, network, expected_asset_type, asset_code, issuer,
              destination, memo_type, memo_value, expected_stroops, created_at, expiry_at, recipient_test_account,
-             provider_state, provider_version, updated_at, version)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
+             provider_state, provider_version, updated_at, version, provider_observed_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)`,
           i.id,
           s.providerScope,
           i.externalId,
@@ -232,6 +235,7 @@ export class Store {
           s.providerState,
           s.providerVersion,
           now,
+          now,
         );
         return { intent: this.getIntent(i.id) as StoredIntent, changed: true, revoked: [] };
       }
@@ -246,7 +250,28 @@ export class Store {
         existing.recipient !== i.recipient;
       const providerChanged =
         existing.providerState !== s.providerState || existing.providerVersion !== s.providerVersion;
-      if (!boundChanged && !providerChanged) return { intent: existing, changed: false, revoked: [] };
+      if (!boundChanged && !providerChanged) {
+        this.db.run('UPDATE intents SET provider_observed_at=? WHERE id=?', now, i.id);
+        return { intent: this.getIntent(i.id) as StoredIntent, changed: false, revoked: [] };
+      }
+      if (s.providerVersion < existing.providerVersion) {
+        // an older record arriving late (reordered response or replayed callback) never overwrites a newer one
+        this.audit('system', 'PROVIDER_STALE_VERSION_IGNORED', i.id, {
+          stored: existing.providerVersion,
+          received: s.providerVersion,
+        });
+        return { intent: existing, changed: false, revoked: [] };
+      }
+      if (s.providerVersion === existing.providerVersion) {
+        // same version, different content: the provider contradicts itself; never pick one silently
+        this.audit('system', 'PROVIDER_CONFLICTING_SAME_VERSION', i.id, {
+          version: s.providerVersion,
+          stored: existing.providerState,
+          received: s.providerState,
+          boundChanged,
+        });
+        throw new Error(`provider returned conflicting records for ${i.id} at version ${s.providerVersion}`);
+      }
 
       const recovery = this.getRecovery(i.id);
       const explainedByOwnClaim =
@@ -258,7 +283,7 @@ export class Store {
       this.db.run(
         `UPDATE intents SET network=?, expected_asset_type=?, asset_code=?, issuer=?, destination=?, memo_type=?,
            memo_value=?, expected_stroops=?, created_at=?, expiry_at=?, recipient_test_account=?, provider_state=?,
-           provider_version=?, updated_at=?, version=version+1 WHERE id=?`,
+           provider_version=?, updated_at=?, provider_observed_at=?, version=version+1 WHERE id=?`,
         i.network,
         i.asset.type,
         i.asset.type === 'native' ? null : i.asset.code,
@@ -272,6 +297,7 @@ export class Store {
         i.recipient,
         s.providerState,
         s.providerVersion,
+        now,
         now,
         i.id,
       );
@@ -322,6 +348,48 @@ export class Store {
       cursor,
       this.now(),
     );
+  }
+
+  /** Append what one scan covered of an account's payment feed (takeover H1). */
+  recordCoverage(c: {
+    scope: string;
+    network: Network;
+    fromCursor: string | null;
+    toCursor: string | null;
+    complete: boolean;
+    latestLedger: number;
+    pages: number;
+  }): void {
+    this.db.run(
+      `INSERT INTO ledger_coverage (scope, network, from_cursor, to_cursor, complete, latest_ledger, pages, observed_at)
+       VALUES (?,?,?,?,?,?,?,?)`,
+      c.scope,
+      c.network,
+      c.fromCursor,
+      c.toCursor,
+      c.complete ? 1 : 0,
+      BigInt(c.latestLedger),
+      BigInt(c.pages),
+      this.now(),
+    );
+  }
+
+  /** The most recent coverage record for a scope, or null if it was never scanned. */
+  latestCoverage(scope: string): {
+    complete: boolean;
+    toCursor: string | null;
+    latestLedger: number;
+    observedAt: string;
+  } | null {
+    const r = this.db.get('SELECT * FROM ledger_coverage WHERE scope = ? ORDER BY id DESC LIMIT 1', scope);
+    return r
+      ? {
+          complete: num(r.complete) === 1,
+          toCursor: strOrNull(r.to_cursor),
+          latestLedger: num(r.latest_ledger),
+          observedAt: str(r.observed_at),
+        }
+      : null;
   }
 
   /** Atomically persist a page of operations and advance the cursor: both or neither. */
@@ -701,6 +769,23 @@ export class Store {
       if (r.changes !== 1) return null;
       return (this.getRecovery(intentId) as RecoveryRow).fence;
     });
+  }
+
+  /**
+   * Durably record the provider's acknowledgement of a ledger-confirmed recovery (takeover H2). A narrow
+   * compare-and-set, separate from the execution lease: it can only set the acknowledgement time, only once, and
+   * only on FINAL_CONFIRMED, so it cannot be used to move money or change any other field. Returns true if this
+   * call recorded it, false if it was already recorded (or the recovery is not confirmed).
+   */
+  recordProviderAcknowledgement(intentId: string): boolean {
+    const r = this.db.run(
+      `UPDATE recoveries SET provider_completed_at=?, last_error=NULL, updated_at=?
+       WHERE intent_id=? AND state='FINAL_CONFIRMED' AND provider_completed_at IS NULL`,
+      this.now(),
+      this.now(),
+      intentId,
+    );
+    return r.changes === 1;
   }
 
   releaseExecution(intentId: string, fence: number): void {

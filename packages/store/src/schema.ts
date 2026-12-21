@@ -158,7 +158,34 @@ CREATE TABLE checkpoints (
 ) STRICT;
 `;
 
-export const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [{ version: 1, sql: MIGRATION_1 }];
+/**
+ * 2 (2026-12-21, takeover H1): every scan records what part of the account's payment feed it actually covered.
+ * Append-only, so the coverage a decision relied on stays inspectable. Also records, per intent, when the provider
+ * last confirmed its record (takeover H3).
+ */
+const MIGRATION_2 = `
+CREATE TABLE ledger_coverage (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  scope TEXT NOT NULL,
+  network TEXT NOT NULL CHECK (network IN ('testnet','public')),
+  from_cursor TEXT,
+  to_cursor TEXT,
+  complete INTEGER NOT NULL CHECK (complete IN (0,1)),
+  latest_ledger INTEGER NOT NULL,
+  pages INTEGER NOT NULL,
+  observed_at TEXT NOT NULL
+) STRICT;
+CREATE INDEX ledger_coverage_scope ON ledger_coverage (scope, id);
+CREATE TRIGGER ledger_coverage_no_update BEFORE UPDATE ON ledger_coverage BEGIN SELECT RAISE(ABORT, 'coverage log is append-only'); END;
+CREATE TRIGGER ledger_coverage_no_delete BEFORE DELETE ON ledger_coverage BEGIN SELECT RAISE(ABORT, 'coverage log is append-only'); END;
+-- takeover H3: when the provider last confirmed this record (a successful listing alone does not refresh records it omits)
+ALTER TABLE intents ADD COLUMN provider_observed_at TEXT;
+`;
+
+export const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
+  { version: 1, sql: MIGRATION_1 },
+  { version: 2, sql: MIGRATION_2 },
+];
 
 export function migrate(db: Db, now: () => string = () => new Date().toISOString()): number[] {
   db.exec(

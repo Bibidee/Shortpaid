@@ -10,6 +10,7 @@ export interface WorldOptions {
   graceMs?: number;
   validWindowSeconds?: number;
   pageSize?: number;
+  maxPagesPerScan?: number;
   payoutCap?: bigint;
   retries?: number;
   /** start the fake clock at wall-clock now + this offset (needed when a child process uses the real clock) */
@@ -92,6 +93,7 @@ export class World {
       worker,
       ...(crash ? { crash } : {}),
       ...(this.opts.pageSize ? { pageSize: this.opts.pageSize } : {}),
+      ...(this.opts.maxPagesPerScan ? { maxPagesPerScan: this.opts.maxPagesPerScan } : {}),
     });
     return this.recon;
   }

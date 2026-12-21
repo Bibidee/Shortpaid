@@ -111,15 +111,37 @@ export class Reconciler {
 
   // ------------------------------------------------------------------ scan
 
-  /** Refresh provider records; returns false if the provider could not be read (never inferred as healthy). */
-  async refreshProvider(): Promise<boolean> {
+  /**
+   * Refresh provider records. Returns the instant the refresh started, or null if the provider could not be read
+   * (never inferred as healthy). A successful listing only refreshes the records it returned: any stored intent it
+   * omitted is re-read individually, and one that still cannot be read is left un-refreshed, so it is evaluated as
+   * PROVIDER_UNAVAILABLE rather than on its old snapshot (takeover H3).
+   */
+  async refreshProvider(): Promise<string | null> {
+    const startedAt = this.store.now();
     try {
       const snaps = await this.provider.listIntents();
-      for (const s of snaps) this.store.upsertIntentSnapshot(s);
-      return true;
+      const seen = new Set<string>();
+      for (const s of snaps) {
+        this.store.upsertIntentSnapshot(s);
+        seen.add(s.intent.id);
+      }
+      const omitted = this.store.listIntents().filter((i) => !seen.has(i.id));
+      for (const i of omitted) {
+        try {
+          const one = await this.provider.getIntent(i.id);
+          if (one) this.store.upsertIntentSnapshot(one);
+          else this.store.audit('system', 'PROVIDER_RECORD_MISSING', i.id, {});
+        } catch (e) {
+          this.store.audit('system', 'PROVIDER_RECORD_UNREADABLE', i.id, { error: (e as Error).message });
+        }
+      }
+      if (omitted.length > 0)
+        this.store.audit('system', 'PROVIDER_LISTING_INCOMPLETE', null, { omitted: omitted.length });
+      return startedAt;
     } catch (e) {
       this.store.audit('system', 'PROVIDER_UNAVAILABLE', null, { error: (e as Error).message });
-      return false;
+      return null;
     }
   }
 
@@ -162,6 +184,8 @@ export class Reconciler {
         };
 
       let cursor = store.getCheckpoint(name);
+      const startCursor = cursor;
+      let reachedEnd = false;
       for (; pages < this.maxPages;) {
         const page = await fetchPaymentsPage(
           horizon,
@@ -171,6 +195,16 @@ export class Reconciler {
           this.pageSize,
         );
         pages++;
+        if (page.rawCount >= this.pageSize && (!page.nextCursor || page.nextCursor === cursor)) {
+          // a full page that does not move the cursor would make us re-read the same window forever
+          store.audit('system', 'LEDGER_CURSOR_STUCK', null, { cursor });
+          return {
+            status: 'cursor_reset',
+            detail: 'a full page did not advance the cursor',
+            pages,
+            inserted,
+          };
+        }
         const r = store.commitScanPage(
           name,
           page.nextCursor || cursor || '0',
@@ -179,13 +213,36 @@ export class Reconciler {
         inserted += r.inserted;
         cursor = page.nextCursor || cursor;
         this.crashAfterPage?.(pages);
-        if (page.rawCount < this.pageSize) break;
+        if (page.rawCount < this.pageSize) {
+          reachedEnd = true;
+          break;
+        }
       }
       // high-water mark: a lagging replica must never ratchet the reference downwards
       store.setCheckpoint(
         `latest-ledger:${config.network}`,
         String(Math.max(health.latestLedger, prev === null ? 0 : Number(prev))),
       );
+      // coverage: only a scan that read the feed to its end (a short page) covers the account up to the observed tip.
+      // Stopping at the page budget leaves an unread suffix that could hold a conflicting payment (takeover H1).
+      store.recordCoverage({
+        scope: name,
+        network: config.network,
+        fromCursor: startCursor,
+        toCursor: cursor,
+        complete: reachedEnd,
+        latestLedger: health.latestLedger,
+        pages,
+      });
+      if (!reachedEnd) {
+        store.audit('system', 'LEDGER_COVERAGE_INCOMPLETE', null, { pages, cursor });
+        return {
+          status: 'partial',
+          detail: `stopped after ${pages} page(s) with more of the feed unread`,
+          pages,
+          inserted,
+        };
+      }
       return { status: 'ok', detail: `latest ledger ${health.latestLedger}`, pages, inserted };
     } catch (e) {
       if (e instanceof HorizonError) {
@@ -204,11 +261,14 @@ export class Reconciler {
   crashAfterPage?: (page: number) => void;
 
   /** Evaluate every stored intent against stored operations and the freshly read provider state. */
-  evaluateAll(ledger: LedgerStatus, providerOk: boolean): Verdict[] {
+  evaluateAll(ledger: LedgerStatus, providerRefreshedAt: string | null): Verdict[] {
     const intents = this.store.listIntents();
     const provider: Record<string, { state: string; version: number }> = {};
-    if (providerOk)
-      for (const i of intents) provider[i.id] = { state: i.providerState, version: i.providerVersion };
+    // only records the provider confirmed during this refresh are current evidence (takeover H3)
+    if (providerRefreshedAt !== null)
+      for (const i of intents)
+        if (i.providerObservedAt !== null && i.providerObservedAt >= providerRefreshedAt)
+          provider[i.id] = { state: i.providerState, version: i.providerVersion };
     const verdicts = evaluate({
       intents,
       ops: this.store.listOperations(),
@@ -222,9 +282,10 @@ export class Reconciler {
   }
 
   async scan(): Promise<ScanSummary> {
-    const providerOk = await this.refreshProvider();
+    const refreshedAt = await this.refreshProvider();
+    const providerOk = refreshedAt !== null;
     const l = await this.scanLedger();
-    const verdicts = this.evaluateAll(l.status, providerOk);
+    const verdicts = this.evaluateAll(l.status, refreshedAt);
     return {
       ledger: l.status,
       ledgerDetail: l.detail,
@@ -670,7 +731,11 @@ export class Reconciler {
     };
   }
 
-  /** After the ledger confirms the payout, tell the provider (idempotent, retried on every resume until acknowledged). */
+  /**
+   * After the ledger confirms the payout, tell the provider (idempotent at the provider, retried on every resume
+   * until acknowledged). The acknowledgement is persisted with its own compare-and-set, not the execution lease,
+   * which by design cannot be taken once a recovery is FINAL_CONFIRMED (takeover H2).
+   */
   private async completeAtProvider(rec: RecoveryRow, fence: number | null): Promise<ExecuteOutcome> {
     const txHash = rec.outboundTxHash as string;
     if (rec.providerCompletedAt) return { status: 'CONFIRMED', txHash, providerCompleted: true };
@@ -678,22 +743,12 @@ export class Reconciler {
     if (!res.ok) {
       if (fence !== null)
         this.store.note(rec.intentId, fence, { lastError: `provider completion pending: ${res.code}` });
+      this.store.audit('system', 'PROVIDER_ACK_PENDING', rec.intentId, { code: res.code });
       return { status: 'CONFIRMED', txHash, providerCompleted: false };
     }
     this.store.upsertIntentSnapshot(res.snapshot);
-    if (fence !== null)
-      this.store.note(rec.intentId, fence, { providerCompletedAt: this.store.now(), lastError: null });
-    else {
-      const f = this.store.claimExecution(rec.intentId, this.worker, 30_000);
-      if (f !== null) {
-        try {
-          this.store.note(rec.intentId, f, { providerCompletedAt: this.store.now(), lastError: null });
-        } finally {
-          this.store.releaseExecution(rec.intentId, f);
-        }
-      }
-    }
-    this.store.audit('system', 'PROVIDER_COMPLETED', rec.intentId, { txHash });
+    if (this.store.recordProviderAcknowledgement(rec.intentId))
+      this.store.audit('system', 'PROVIDER_COMPLETED', rec.intentId, { txHash });
     return { status: 'CONFIRMED', txHash, providerCompleted: true };
   }
 

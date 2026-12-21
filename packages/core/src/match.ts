@@ -167,6 +167,13 @@ export function evaluate(input: EvaluateInput): Verdict[] {
         reason: 'LEDGER_UNAVAILABLE',
         operationIds: ids(cands),
       });
+    // added 2026-12-21 (takeover H1): an unfinished scan cannot rule out a conflicting payment on a later page
+    if (input.ledger === 'partial')
+      return verdict(i.id, {
+        classification: 'INCONCLUSIVE',
+        reason: 'LEDGER_COVERAGE_INCOMPLETE',
+        operationIds: ids(cands),
+      });
     if (input.ledger === 'cursor_reset')
       return verdict(i.id, {
         classification: 'INCONCLUSIVE',
