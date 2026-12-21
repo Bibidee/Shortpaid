@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Shortpaid",
-  "status": "READY_FOR_OWNER",
-  "revision": "868c0b6",
-  "updated_at_utc": "2026-12-19T11:20:00Z",
+  "status": "TAKEOVER_IN_PROGRESS",
+  "revision": "1034bef",
+  "updated_at_utc": "2026-12-21T08:40:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
-  "next_action": "Owner actions only (docs/submission.md checklist): read the Official Rules, confirm deadline time and Hobby eligibility, optional video/outreach/contribution, submit.",
+  "next_action": "Takeover: architecture assessment, ADRs, evidence matrix, privacy threat model, SDK/quickstart, operator workspace, handover (docs/takeover/). main stays at 6abc491 until the owner authorizes a merge.",
   "blockers": [
     {
       "id": "owner-actions",
-      "detail": "Official Rules (eligibility, payout verification) not seen; deadline time unconfirmed. Submission, external contact and any paid service need the owner."
+      "detail": "Merging the takeover branch into main (which deploys production), submission, external contact and any paid service need the owner."
     }
   ],
   "checks": [
@@ -121,6 +121,32 @@
         "docs/limitations.md"
       ],
       "note": "Exact-stroop amount verification (browser + verifier) with tamper proofs; measured per-anchor grace; independent adversarial review, R1/B1-B3/K3-K4 fixed with tests, K1/K2/K5/K6 disclosed; preview of 9bd3016 inspected desktop+mobile. Production promotion, rules, video and submission remain owner actions."
+    },
+    {
+      "id": "takeover-defects",
+      "status": "passed",
+      "evidence": [
+        "docs/takeover/defects.md",
+        "tests/takeover-repro.test.ts",
+        "evidence/mutation/results.json"
+      ],
+      "note": "H1-H8 reproduced and fixed with guards (24/24 mutants caught at a853ce8); H9 documented scope boundary; H10 partly addressed."
+    },
+    {
+      "id": "takeover-receipt-testnet",
+      "status": "passed",
+      "evidence": ["evidence/receipts/receipt-20261221T083520Z/run.json", "scripts/receipt-verify.ts"],
+      "note": "SP-RECEIPT-1: one bounded testnet recovery; receipt verified live by an independent verifier; doctored copy rejected. Controlled fixture provider; testnet XLM stand-in."
+    },
+    {
+      "id": "takeover-performance",
+      "status": "passed",
+      "evidence": [
+        "evidence/bench/bench-20261221T082746Z.json",
+        "evidence/bench/bench-20261221T082925Z.json",
+        "tests/differential-matcher.test.ts"
+      ],
+      "note": "Single-run measurements on a shared 4-core container; not a capacity guarantee."
     }
   ]
 }

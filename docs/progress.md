@@ -57,6 +57,24 @@ session console (not Git, not evidence). Errors are now scrubbed (`evidence/atte
 | Fresh checkout      | `9bd3016`: `pnpm install --frozen-lockfile`, `pnpm check` (186 tests), `evidence:verify` 124/0/0, `verify:judge` 37/37; CI `check` success (run 50478091289)                                                                         | this file                                            |
 | Browser             | Preview of `9bd3016` (public, asset names identical to the clean build): six routes desktop + 375 px mobile, no overflow, no console errors; `/provider` live re-read 8/8; `/verify` claims behave; three saved runs "Live verified" | `docs/audit.md`                                      |
 
+## Takeover round (2026-12-21, takeover brief; branch `claude/busy-hamilton-2f955g`, `main` untouched at `6abc491`)
+
+Defect hypotheses were reproduced before being called defects (`docs/takeover/defects.md`, `tests/takeover-repro.test.ts`).
+
+| Slice                        | Outcome                                                                                                                                                                      | Evidence                                                                |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| H1–H3 coverage and freshness | Partial scans are `LEDGER_COVERAGE_INCOMPLETE`; acknowledgement persists after a crash; omitted provider records re-read or `PROVIDER_UNAVAILABLE`                           | `59331b3`, M8–M10                                                       |
+| H7 policies                  | `DetectionPolicy` bound by digest; uncalibrated or out-of-scope policies cannot support recovery                                                                             | `b212198`                                                               |
+| H4–H6 revalidation           | Re-check before claim and before first submission; envelope decoded before every submission; ledger search for a prior payout survives database loss; review closure guarded | `6eb5ff9`, `5326721`, M11–M15                                           |
+| Reports and receipts         | `shortpaid.exception-report/1` (allowlisted shared projection), `shortpaid.resolution-receipt/1`, signed fixture acknowledgements, independent `receipt-verify.ts`           | `6833c8f`, `5f8f875`, M16–M20                                           |
+| Modes and ports              | Observe/Review/Resolve; ObservationPort vs ResolutionPort; SEP-24 and import adapters are observation-only; `health()`                                                       | `b8c59a6`, M21–M23                                                      |
+| H8 verifier completeness     | Complete paged histories in the CLI and browser verifiers; N1 is a checked absence                                                                                           | `86af794`; `evidence:verify` 132/0/0 live; `verify:judge` 37/37         |
+| Performance                  | Matcher indexed: 100k operations × 1,000 intents 11.8 s → 0.3 s on this container; identical verdicts on 5,000 random worlds versus the frozen previous matcher              | `844fd60`, `evidence/bench/`, `tests/differential-matcher.test.ts`, M25 |
+| SP-RECEIPT-1 (testnet)       | One 2 XLM recovery: customer tx `2d3f7056…`, payout tx `5d22a395…`, signed receipt verified live by the independent verifier (exit 0), doctored copy rejected (exit 1)       | `evidence/receipts/receipt-20261221T083520Z/`                           |
+
+At `1034bef`: `pnpm check` pass (242 tests), mutation test 24/24 caught. The fixture remains a controlled fixture and
+every payout is a testnet XLM stand-in. These are automated tests and an agent review, not an independent audit.
+
 ## Verified at the last checkpoint
 
 - `pnpm check` (format, lint, typecheck, 186 tests, build): pass locally (2026-12-19).
