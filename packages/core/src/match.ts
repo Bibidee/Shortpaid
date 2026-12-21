@@ -133,10 +133,28 @@ export function evaluate(input: EvaluateInput): Verdict[] {
     ...v,
   });
 
+  // operations grouped by memo identity once, in ledger-feed order (takeover §21: was a full scan per intent).
+  // Each group keeps the order `ops.filter` produced, so verdicts and digests are unchanged.
+  const byMemo = new Map<string, LedgerOperation[]>();
+  for (const o of ops) {
+    const id = memoIdentity(o.memo);
+    if (id === null) continue;
+    const g = byMemo.get(id);
+    if (g) g.push(o);
+    else byMemo.set(id, [o]);
+  }
   const candidatesOf = (i: IntentRecord): LedgerOperation[] => {
     const id = memoIdentity(i.memo);
-    return id === null ? [] : ops.filter((o) => memoIdentity(o.memo) === id);
+    return id === null ? [] : (byMemo.get(id) ?? []);
   };
+  // stray-payment search needs an exact destination and amount: group by both, feed order kept within a group
+  const byDestAmount = new Map<string, LedgerOperation[]>();
+  for (const o of ops) {
+    const k = `${o.destination}|${o.amountStroops}`;
+    const g = byDestAmount.get(k);
+    if (g) g.push(o);
+    else byDestAmount.set(k, [o]);
+  }
 
   // Pass 1: satisfying sets S(i)
   const satisfying = new Map<string, LedgerOperation[]>();
@@ -187,7 +205,7 @@ export function evaluate(input: EvaluateInput): Verdict[] {
     // 3-4. successful candidates only; failed transactions are never receipts
     const succ = cands.filter((o) => o.success);
     if (succ.length === 0) {
-      const stray = ops.filter(
+      const stray = (byDestAmount.get(`${i.destination}|${i.amountStroops}`) ?? []).filter(
         (o) =>
           o.success &&
           o.type === 'payment' &&

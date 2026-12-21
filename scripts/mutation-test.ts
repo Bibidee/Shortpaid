@@ -204,6 +204,14 @@ const MUTANTS: Mutant[] = [
     file: 'apps/runner/src/reconciler.ts',
     edits: [['    } else if (d.config.payoutSecret) {', '    } else if (false) {']],
   },
+  {
+    id: 'M25',
+    guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
+    file: 'packages/core/src/match.ts',
+    edits: [
+      ['byDestAmount.get(`${i.destination}|${i.amountStroops}`)', 'byDestAmount.get(`${i.destination}`)'],
+    ],
+  },
 ];
 
 const OUT_DIR = mkdtempSync(join(tmpdir(), 'shortpaid-mut-'));
