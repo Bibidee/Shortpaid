@@ -23,6 +23,7 @@
     "demo:seed": "node --disable-warning=ExperimentalWarning scripts/demo-seed.ts",
     "demo:testnet": "node --disable-warning=ExperimentalWarning scripts/demo-testnet.ts",
     "evidence:export": "node --disable-warning=ExperimentalWarning scripts/evidence-export.ts",
+    "bench": "node --disable-warning=ExperimentalWarning scripts/bench.ts",
     "receipt:verify": "node --disable-warning=ExperimentalWarning scripts/receipt-verify.ts",
     "evidence:verify": "node --disable-warning=ExperimentalWarning scripts/evidence-verify.ts",
     "verify:judge": "node --disable-warning=ExperimentalWarning scripts/verify-judge.ts",
