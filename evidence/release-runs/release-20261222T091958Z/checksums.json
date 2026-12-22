@@ -1,0 +1,24 @@
+{
+  "files": [
+    {
+      "path": "receipt-A.json",
+      "sha256": "50fbc2a755e0462c2ff22a120b05fc008bc28a8a0579b8f515e1c5f5179768cf",
+      "bytes": 3465
+    },
+    {
+      "path": "receipt-C.json",
+      "sha256": "68e62d00dfb5d3d4950c864dcff6c7c9b61c22d7392fce43a94954100ecac5f7",
+      "bytes": 3465
+    },
+    {
+      "path": "run.json",
+      "sha256": "9e917a01fbba81884acbd583b07cb2c3d24a803f27ea7b1afce1d182d73bcbf3",
+      "bytes": 6338
+    },
+    {
+      "path": "verification.json",
+      "sha256": "9ae44db95469c66adb3ec4ecc627f4fb904d877a9843152208a731e1d231ed1a",
+      "bytes": 10721
+    }
+  ]
+}

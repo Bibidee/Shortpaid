@@ -1,0 +1,272 @@
+{
+  "A": {
+    "exitCode": 0,
+    "claims": [
+      {
+        "claim": "schema",
+        "class": "INTERNALLY_CONSISTENT",
+        "detail": "shortpaid.resolution-receipt/2"
+      },
+      {
+        "claim": "receipt id",
+        "class": "INTERNALLY_CONSISTENT",
+        "detail": "content hashes to 81821ce8782c11128bf09e9d46a0a64570c796eb045080a53029022c68cb02e0"
+      },
+      {
+        "claim": "issuer signature",
+        "class": "SIGNATURE_VERIFIED",
+        "detail": "signed by GDKFJ6452BPLYEMZXGYPSJU7GJJT3QS4ERSQ2XEHRQ6XG6QWGKZQ7IVV (pinned)"
+      },
+      {
+        "claim": "provider acknowledgement",
+        "class": "SIGNATURE_VERIFIED",
+        "detail": "fixture says \"completed\" for this payout, signed by GDKX4RLLGCUEJU34WKYLMGWVRMTKA7SEXIWWMFIVYS4C5YYKTQIIJUMP (pinned); scope kind: controlled-fixture"
+      },
+      {
+        "claim": "disposition",
+        "class": "INTERNALLY_CONSISTENT",
+        "detail": "RESOLVED is consistent with recovery state FINAL_CONFIRMED and the provider's \"completed\""
+      },
+      {
+        "claim": "payout bound to this obligation",
+        "class": "INTERNALLY_CONSISTENT",
+        "detail": "memo derives from the inbound operation; amount, asset, recipient and the acknowledgement agree"
+      },
+      {
+        "claim": "issuer: recoveryState",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"FINAL_CONFIRMED\""
+      },
+      {
+        "claim": "issuer: approvedBy",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"operator\""
+      },
+      {
+        "claim": "issuer: approvedAt",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"2026-12-22T09:21:20.513Z\""
+      },
+      {
+        "claim": "issuer: policyDigest",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8\""
+      },
+      {
+        "claim": "issuer: evidenceDigest",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"80f11d9c4b7b3f4a1bad784721c3d06b356cb9dfe5227b59db3c90fefaca2161\""
+      },
+      {
+        "claim": "issuer: coverage",
+        "class": "ISSUER_ASSERTION",
+        "detail": "{\"complete\":true,\"latestLedger\":6381524,\"observedAt\":\"2026-12-22T09:21:20.510Z\"}"
+      },
+      {
+        "claim": "issuer: stored records",
+        "class": "ISSUER_ASSERTION",
+        "detail": "proposal 47ddfd51c1826619081015098f3c03ecccb1191891b58dbf649e5feaf4c6eafe, approval 83166fb1ffe991ae6dd493b7d320ce111e0ed0cfc140f8a396e10d96e0dfdd42 (digests of the issuer's records; only the issuer holds them)"
+      },
+      {
+        "claim": "inbound payment",
+        "class": "CHAIN_VERIFIED",
+        "detail": "operation 27408389634023425: 2.0000000 XLM to the provider with memo \"sp-fec68e3db0\""
+      },
+      {
+        "claim": "payout",
+        "class": "CHAIN_VERIFIED",
+        "detail": "2.0000000 XLM from GDKHB6QKPNCGAYAQR5SWZTLTFZLWXTKVAMNZRZXWVJOASF64LH4SJ5CN to GBGMCD6OIJ5OGECWLOO5ER3W4JYVSFJ6L3DUUZS2IB247DVSNI22LW5P, memo \"sp:b10d59261fa88c50\""
+      },
+      {
+        "claim": "payouts with the receipt memo",
+        "class": "CHAIN_VERIFIED",
+        "detail": "the full payout history (1 page(s)) has exactly this one payout carrying memo \"sp:b10d59261fa88c50\""
+      },
+      {
+        "claim": "payouts for this obligation",
+        "class": "CHAIN_VERIFIED",
+        "detail": "the full payout history (1 page(s)) has exactly this one payout for this obligation (searched obligation memo \"sp:b10d59261fa88c50\" and recovery-key memo \"sp:ad05228460b0ae6d\"; recovery-key memos of other provider intent ids for this payment cannot be derived from a receipt)"
+      }
+    ]
+  },
+  "C": {
+    "exitCode": 0,
+    "claims": [
+      {
+        "claim": "schema",
+        "class": "INTERNALLY_CONSISTENT",
+        "detail": "shortpaid.resolution-receipt/2"
+      },
+      {
+        "claim": "receipt id",
+        "class": "INTERNALLY_CONSISTENT",
+        "detail": "content hashes to 41ff7dd64c2f1910ebb6627292bc5d980566e3f6fbe665f00579a06e543e36ae"
+      },
+      {
+        "claim": "issuer signature",
+        "class": "SIGNATURE_VERIFIED",
+        "detail": "signed by GDKFJ6452BPLYEMZXGYPSJU7GJJT3QS4ERSQ2XEHRQ6XG6QWGKZQ7IVV (pinned)"
+      },
+      {
+        "claim": "provider acknowledgement",
+        "class": "SIGNATURE_VERIFIED",
+        "detail": "fixture says \"completed\" for this payout, signed by GDKX4RLLGCUEJU34WKYLMGWVRMTKA7SEXIWWMFIVYS4C5YYKTQIIJUMP (pinned); scope kind: controlled-fixture"
+      },
+      {
+        "claim": "disposition",
+        "class": "INTERNALLY_CONSISTENT",
+        "detail": "RESOLVED is consistent with recovery state FINAL_CONFIRMED and the provider's \"completed\""
+      },
+      {
+        "claim": "payout bound to this obligation",
+        "class": "INTERNALLY_CONSISTENT",
+        "detail": "memo derives from the inbound operation; amount, asset, recipient and the acknowledgement agree"
+      },
+      {
+        "claim": "issuer: recoveryState",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"FINAL_CONFIRMED\""
+      },
+      {
+        "claim": "issuer: approvedBy",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"operator\""
+      },
+      {
+        "claim": "issuer: approvedAt",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"2026-12-22T09:22:26.070Z\""
+      },
+      {
+        "claim": "issuer: policyDigest",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8\""
+      },
+      {
+        "claim": "issuer: evidenceDigest",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"7f56ee19f7591c52113a05447d10ae3181d0ced25d8b44da0433cdb0dfb2a7d7\""
+      },
+      {
+        "claim": "issuer: coverage",
+        "class": "ISSUER_ASSERTION",
+        "detail": "{\"complete\":true,\"latestLedger\":6381537,\"observedAt\":\"2026-12-22T09:22:26.068Z\"}"
+      },
+      {
+        "claim": "issuer: stored records",
+        "class": "ISSUER_ASSERTION",
+        "detail": "proposal b065eeecebef8b30d83121080823e8dc4160338fef5a9d3b7c22dded93573920, approval 2b5d2d9b4b08d8926d43422e994c61332d6f33385f31ee2fa52a0eab5338bf58 (digests of the issuer's records; only the issuer holds them)"
+      },
+      {
+        "claim": "inbound payment",
+        "class": "CHAIN_VERIFIED",
+        "detail": "operation 27408398223962113: 1.0000000 XLM to the provider with memo \"sp-7c23e5aa34\""
+      },
+      {
+        "claim": "payout",
+        "class": "CHAIN_VERIFIED",
+        "detail": "1.0000000 XLM from GDKHB6QKPNCGAYAQR5SWZTLTFZLWXTKVAMNZRZXWVJOASF64LH4SJ5CN to GBGMCD6OIJ5OGECWLOO5ER3W4JYVSFJ6L3DUUZS2IB247DVSNI22LW5P, memo \"sp:e98b2bd0cd625e71\""
+      },
+      {
+        "claim": "payouts with the receipt memo",
+        "class": "CHAIN_VERIFIED",
+        "detail": "the full payout history (1 page(s)) has exactly this one payout carrying memo \"sp:e98b2bd0cd625e71\""
+      },
+      {
+        "claim": "payouts for this obligation",
+        "class": "CHAIN_VERIFIED",
+        "detail": "the full payout history (1 page(s)) has exactly this one payout for this obligation (searched obligation memo \"sp:e98b2bd0cd625e71\" and recovery-key memo \"sp:f5896ebd83ce3fae\"; recovery-key memos of other provider intent ids for this payment cannot be derived from a receipt)"
+      }
+    ]
+  },
+  "doctored_A": {
+    "exitCode": 1,
+    "claims": [
+      {
+        "claim": "schema",
+        "class": "INTERNALLY_CONSISTENT",
+        "detail": "shortpaid.resolution-receipt/2"
+      },
+      {
+        "claim": "receipt id",
+        "class": "CONTRADICTED",
+        "detail": "the receipt was changed after it was issued"
+      },
+      {
+        "claim": "issuer signature",
+        "class": "CONTRADICTED",
+        "detail": "signature does not match the receipt and signer"
+      },
+      {
+        "claim": "provider acknowledgement",
+        "class": "SIGNATURE_VERIFIED",
+        "detail": "fixture says \"completed\" for this payout, signed by GDKX4RLLGCUEJU34WKYLMGWVRMTKA7SEXIWWMFIVYS4C5YYKTQIIJUMP (pinned); scope kind: controlled-fixture"
+      },
+      {
+        "claim": "disposition",
+        "class": "INTERNALLY_CONSISTENT",
+        "detail": "RESOLVED is consistent with recovery state FINAL_CONFIRMED and the provider's \"completed\""
+      },
+      {
+        "claim": "payout bound to this obligation",
+        "class": "CONTRADICTED",
+        "detail": "payout amount 200000000 differs from the obligation 20000000"
+      },
+      {
+        "claim": "issuer: recoveryState",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"FINAL_CONFIRMED\""
+      },
+      {
+        "claim": "issuer: approvedBy",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"operator\""
+      },
+      {
+        "claim": "issuer: approvedAt",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"2026-12-22T09:21:20.513Z\""
+      },
+      {
+        "claim": "issuer: policyDigest",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8\""
+      },
+      {
+        "claim": "issuer: evidenceDigest",
+        "class": "ISSUER_ASSERTION",
+        "detail": "\"80f11d9c4b7b3f4a1bad784721c3d06b356cb9dfe5227b59db3c90fefaca2161\""
+      },
+      {
+        "claim": "issuer: coverage",
+        "class": "ISSUER_ASSERTION",
+        "detail": "{\"complete\":true,\"latestLedger\":6381524,\"observedAt\":\"2026-12-22T09:21:20.510Z\"}"
+      },
+      {
+        "claim": "issuer: stored records",
+        "class": "ISSUER_ASSERTION",
+        "detail": "proposal 47ddfd51c1826619081015098f3c03ecccb1191891b58dbf649e5feaf4c6eafe, approval 83166fb1ffe991ae6dd493b7d320ce111e0ed0cfc140f8a396e10d96e0dfdd42 (digests of the issuer's records; only the issuer holds them)"
+      },
+      {
+        "claim": "inbound payment",
+        "class": "CHAIN_VERIFIED",
+        "detail": "operation 27408389634023425: 2.0000000 XLM to the provider with memo \"sp-fec68e3db0\""
+      },
+      {
+        "claim": "payout",
+        "class": "CONTRADICTED",
+        "detail": "amount 2.0000000"
+      },
+      {
+        "claim": "payouts with the receipt memo",
+        "class": "CHAIN_VERIFIED",
+        "detail": "the full payout history (1 page(s)) has exactly this one payout carrying memo \"sp:b10d59261fa88c50\""
+      },
+      {
+        "claim": "payouts for this obligation",
+        "class": "CHAIN_VERIFIED",
+        "detail": "the full payout history (1 page(s)) has exactly this one payout for this obligation (searched obligation memo \"sp:b10d59261fa88c50\" and recovery-key memo \"sp:ad05228460b0ae6d\"; recovery-key memos of other provider intent ids for this payment cannot be derived from a receipt)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "schema": "shortpaid.release-run/1",
+  "run_id": "release-20261222T091958Z",
+  "kind": "SP-RELEASE-1",
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "git_revision": "07fa66cd0f44f17d4d5d0a2a4d379180baf4daff",
+  "started_utc": "2026-12-22T09:19:58.393Z",
+  "finished_utc": "2026-12-22T09:22:46.699Z",
+  "disclosure": [
+    "The provider is the controlled fixture in this repository, not an independent provider.",
+    "Payouts are testnet XLM transfers standing in for provider payouts; they are not fiat delivery.",
+    "The issuer and provider signing keys are unfunded statement keys generated for this run."
+  ],
+  "accounts": {
+    "customer": "GCPOVAM6JWSFTWPDT2XCA25TYDJJKPMLGRFMFEOB3H5G22G3W4NYISCV",
+    "receiving": "GCTOQSTJLTKQWZW5YICVKZNQRVJ2ORKATEZ46MB6FADO4M2XULGNPALV",
+    "payout": "GDKHB6QKPNCGAYAQR5SWZTLTFZLWXTKVAMNZRZXWVJOASF64LH4SJ5CN",
+    "recipient": "GBGMCD6OIJ5OGECWLOO5ER3W4JYVSFJ6L3DUUZS2IB247DVSNI22LW5P"
+  },
+  "keys": {
+    "receipt_issuer": "GDKFJ6452BPLYEMZXGYPSJU7GJJT3QS4ERSQ2XEHRQ6XG6QWGKZQ7IVV",
+    "provider_acknowledgement": "GDKX4RLLGCUEJU34WKYLMGWVRMTKA7SEXIWWMFIVYS4C5YYKTQIIJUMP"
+  },
+  "obligations": {
+    "A": {
+      "id": "ext-67751737ae",
+      "memo": "sp-fec68e3db0",
+      "txs": [
+        "88261d944c983c11fdfcb5759efadfc8c72291134ae2d9ed79d7f53d4c24279f"
+      ]
+    },
+    "B": {
+      "id": "ext-f92f864825",
+      "memo": "sp-20bd6f6606",
+      "txs": [
+        "0f74b36947b93c55bd5e46aba1b753a041e2f8b09a94fb2c011e2d13c4e554e4"
+      ]
+    },
+    "C": {
+      "id": "ext-9c7f1eb243",
+      "memo": "sp-7c23e5aa34",
+      "txs": [
+        "b288652330f4c2cb5318d8c1e5ca39e739b100366f19a9470427d65c63b6d2d4"
+      ]
+    },
+    "D": {
+      "id": "ext-f9681de243",
+      "memo": "sp-dbbb7fe236",
+      "txs": [
+        "7c0d4a2b3af8095155bac8e09ec6ca3a38b953e18b0add293d15f73f41c19d7a",
+        "753e7b35731f450ef8a0b2e65afdc1c19802bfd67576a960ec678ad5b9158002"
+      ]
+    },
+    "E": {
+      "id": "ext-3f734e4cb9",
+      "memo": "sp-cae7754499",
+      "txs": [
+        "3008724cf56ab79895ea7abcce4ff820d790f2fe529bd7f0355ebcf89026fd0d"
+      ]
+    }
+  },
+  "results": [
+    {
+      "case": "A authorized recovery",
+      "intent": "ext-67751737ae",
+      "outcome": {
+        "status": "CONFIRMED",
+        "txHash": "b13268ee150a30f0266f2abba5b4cf630656cafcf819a415eb89e8b5958b6055",
+        "providerCompleted": true
+      },
+      "verifier_exit": 0,
+      "doctored_copy_exit": 1,
+      "pass": true
+    },
+    {
+      "case": "C interrupted after submission, before the result was recorded",
+      "intent": "ext-9c7f1eb243",
+      "process_died": "PROCESS_DIED_AFTER_SUBMIT",
+      "resumed": {
+        "status": "CONFIRMED",
+        "txHash": "a130ff05da8b2130cbac1675378c58784a52f07cfe49884fdc63e13dea6c3df2",
+        "providerCompleted": true
+      },
+      "verifier_exit": 0,
+      "pass": true
+    },
+    {
+      "case": "B approval expired before the first submission; closed; claim released",
+      "intent": "ext-f92f864825",
+      "signed_then_process_died": "PROCESS_DIED_AFTER_SIGNING",
+      "envelope_hash": "6833b45f264ed6e248032a86c6ffd550126f9598a57f297d864b9f8dd87cfba3",
+      "valid_until": "2026-12-22T09:22:08.000Z",
+      "resumed_after_expiry": {
+        "status": "REVIEW",
+        "detail": "APPROVAL_EXPIRED_BEFORE_FIRST_SUBMISSION: the approval window ended before the signed envelope was first submitted; it was never submitted and will not be; close the case once the ledger passes its time bound"
+      },
+      "last_error": "APPROVAL_EXPIRED_BEFORE_FIRST_SUBMISSION: the approval window ended before the signed envelope was first submitted; it was never submitted and will not be; close the case once the ledger passes its time bound",
+      "close": {
+        "ok": true,
+        "providerClaimRetained": true
+      },
+      "release": {
+        "ok": true,
+        "mode": "provider",
+        "idempotent": false
+      },
+      "provider_state_after_release": "pending_sender",
+      "payouts_on_ledger_with_memo": 0,
+      "pass": true
+    },
+    {
+      "case": "D obligation paid twice",
+      "intent": "ext-f9681de243",
+      "customer_txs": [
+        "7c0d4a2b3af8095155bac8e09ec6ca3a38b953e18b0add293d15f73f41c19d7a",
+        "753e7b35731f450ef8a0b2e65afdc1c19802bfd67576a960ec678ad5b9158002"
+      ],
+      "verdict": {
+        "classification": "REVIEW",
+        "reason": "AMBIGUOUS_ONE_TO_MANY",
+        "proposal": false
+      },
+      "propose": "REFUSED: no proposal: REVIEW/AMBIGUOUS_ONE_TO_MANY",
+      "pass": true
+    },
+    {
+      "case": "E restored database running beside the original",
+      "intent": "ext-3f734e4cb9",
+      "restored_epoch": 1,
+      "restored_copy_execute": {
+        "status": "REVIEW",
+        "detail": "APPROVAL_EXPIRED: INHERITED_FROM_BACKUP: approved before this database was restored (epoch 0 < 1); nothing was signed or sent; renew with --original-stopped to take it over, or close the case"
+      },
+      "restored_last_error": "APPROVAL_EXPIRED: INHERITED_FROM_BACKUP: approved before this database was restored (epoch 0 < 1); nothing was signed or sent; renew with --original-stopped to take it over, or close the case",
+      "original_execute": {
+        "status": "CONFIRMED",
+        "txHash": "af6322eaae74720c754167b92465cad4ecb23dccb6512684c9d484b41b571915",
+        "providerCompleted": true
+      },
+      "takeover_attempt": {
+        "ok": false,
+        "denial": "PRIOR_PAYOUT_ON_LEDGER",
+        "detail": "af6322eaae74720c754167b92465cad4ecb23dccb6512684c9d484b41b571915"
+      },
+      "payouts_on_ledger_with_memo": 1,
+      "pass": true
+    },
+    {
+      "case": "F Horizon answers 404 for an account (missing history)",
+      "account": "GCH7BBMVUGVM4RYNO4JRRXBT2WEI4CLEUZ4QQVRX25YPFOX4M6H2SMGT",
+      "scan_ledger": "timeout",
+      "prior_payout_check": {
+        "status": "unknown",
+        "detail": "Horizon has no payment history for the payout account (404): absence of a payout cannot be shown"
+      },
+      "pass": true
+    }
+  ],
+  "pass": true,
+  "how_to_check": "node scripts/receipt-verify.ts evidence/release-runs/release-20261222T091958Z/receipt-A.json --issuer-key GDKFJ6452BPLYEMZXGYPSJU7GJJT3QS4ERSQ2XEHRQ6XG6QWGKZQ7IVV --provider-key GDKX4RLLGCUEJU34WKYLMGWVRMTKA7SEXIWWMFIVYS4C5YYKTQIIJUMP"
+}
