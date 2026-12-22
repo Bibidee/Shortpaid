@@ -113,11 +113,21 @@ export class World {
   }
 
   /** A second, independent runner process view (own connection) on the same database file. */
-  extraReconciler(worker: string): { recon: Reconciler; close(): void } {
+  extraReconciler(
+    worker: string,
+    lease: { leaseMs?: number; heartbeatMs?: number } = {},
+  ): { recon: Reconciler; close(): void } {
     const db = openDb(this.dbPath);
     const store = new Store(db, { clock: () => new Date(this.t).toISOString() });
     const horizon = new HorizonClient({ baseUrl: this.fh.url, timeoutMs: 400, retries: 1, backoffMs: 1 });
-    const recon = new Reconciler({ store, horizon, provider: this.client, config: this.config, worker });
+    const recon = new Reconciler({
+      store,
+      horizon,
+      provider: this.client,
+      config: this.config,
+      worker,
+      ...lease,
+    });
     return { recon, close: () => db.close() };
   }
 

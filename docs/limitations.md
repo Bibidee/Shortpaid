@@ -30,11 +30,15 @@
   unsupported; path payments are not treated as satisfying.
 - **Replica lag** of 1–3 ledgers is tolerated (found live in Batch F); larger regressions are refused.
 - **Audit risks (2026-12-19)**: the 60 s execution lease is not renewed during a long submit loop (a second
-  worker can take over, but can only resubmit the same stored envelope) — still open; the outbound `sp:` memo is not
+  worker can take over, but can only resubmit the same stored envelope) — _fixed later_ (release finding D2: a
+  heartbeat renews the lease while a worker is alive, renewal is a compare-and-set on fence and holder, and a worker
+  re-proves ownership before the provider claim, signing and every submission; a paused worker loses it); the outbound `sp:` memo is not
   read back from the ledger, so duplicate protection depends on the SQLite file surviving — _fixed later_ (H5, R8,
   R10: the payout account's complete history is searched for the obligation memo before the claim and before the first
-  submission); a provider claim is not released when a recovery ends in REVIEW — still open (needs a provider release
-  capability); `resolveReview` does not check envelope expiry — _fixed later_ (H6: refused while a stored envelope
+  submission); a provider claim is not released when a recovery ends in REVIEW — _fixed later_ (release finding D1: an
+  operator releases it after the case is closed, only on complete ledger evidence of no payout and no live envelope,
+  through the provider's `resolve.release` capability or recorded as a manual release at the provider; never
+  automatic); `resolveReview` does not check envelope expiry — _fixed later_ (H6: refused while a stored envelope
   could still apply; exposed as `close-review` since R18).
 - **Second review risks (2026-12-19, disclosed, not changed)**: on `/provider`, a case with no payment to read (N1)
   shows ✓ because there is nothing to contradict; neither the page nor the verifier looks for _undeclared_ payments

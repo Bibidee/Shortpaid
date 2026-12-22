@@ -940,6 +940,24 @@ export class Store {
     return { attempts: attempts.length, last, deadLetter, nextAttemptAt, history: attempts };
   }
 
+  /**
+   * Extend the execution lease (release finding D2). Compare-and-set on the fence AND the holder: every other worker
+   * must claim first, which bumps the fence, so an unchanged fence proves nobody else has acted since this worker's
+   * claim, even if the lease ran out meanwhile. Returns false when ownership is lost.
+   */
+  renewExecution(intentId: string, worker: string, fence: number, leaseMs: number): boolean {
+    const until = new Date(Date.parse(this.now()) + leaseMs).toISOString();
+    return (
+      this.db.run(
+        'UPDATE recoveries SET lease_expires_at=? WHERE intent_id=? AND fence=? AND claimed_by=?',
+        until,
+        intentId,
+        BigInt(fence),
+        worker,
+      ).changes === 1
+    );
+  }
+
   releaseExecution(intentId: string, fence: number): void {
     this.db.run(
       'UPDATE recoveries SET claimed_by=NULL, lease_expires_at=NULL WHERE intent_id=? AND fence=?',

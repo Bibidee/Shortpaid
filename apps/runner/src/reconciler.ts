@@ -86,6 +86,9 @@ export interface ReconcilerDeps {
   maxSubmitAttempts?: number;
   /** how long an approval may wait before its provider claim; afterwards it is revoked unused (default 15 min) */
   approvalTtlMs?: number;
+  /** execution lease length (default 60 s) and heartbeat period (default a third of it; 0 disables, tests only) */
+  leaseMs?: number;
+  heartbeatMs?: number;
 }
 
 export interface ScanSummary {
@@ -178,6 +181,8 @@ export class Reconciler {
   private maxSubmitAttempts: number;
   readonly policy: DetectionPolicy;
   private approvalTtlMs: number;
+  private leaseMs: number;
+  private heartbeatMs: number;
 
   constructor(d: ReconcilerDeps) {
     this.store = d.store;
@@ -192,6 +197,8 @@ export class Reconciler {
     this.maxSubmitAttempts = d.maxSubmitAttempts ?? 5;
     this.policy = d.config.policy ?? fixturePolicy(d.config.graceMs);
     this.approvalTtlMs = d.approvalTtlMs ?? 15 * 60_000;
+    this.leaseMs = d.leaseMs ?? 60_000;
+    this.heartbeatMs = d.heartbeatMs ?? Math.floor(this.leaseMs / 3);
     const resolvable = canResolve(d.provider);
     this.mode = d.config.mode ?? (d.config.payoutSecret && resolvable ? 'resolve' : 'review');
     if (this.mode === 'resolve') {
@@ -682,8 +689,22 @@ export class Reconciler {
     if (!['AUTHORIZED', 'SUBMISSION_PENDING', 'UNKNOWN_OUTCOME', 'RECONCILE'].includes(rec.state))
       return { status: 'NOT_AUTHORIZED', state: rec.state };
 
-    const fence = store.claimExecution(intentId, this.worker, 60_000);
+    const fence = store.claimExecution(intentId, this.worker, this.leaseMs);
     if (fence === null) return { status: 'BUSY' };
+    // Release finding D2: keep the lease while this worker is alive and working (slow provider, slow submission,
+    // slow confirmation). A worker that stops renewing (paused, killed) loses it after leaseMs; another worker may
+    // then claim, which bumps the fence, and every later write or external step of this one is refused.
+    const beat =
+      this.heartbeatMs > 0
+        ? setInterval(() => {
+            try {
+              store.renewExecution(intentId, this.worker, fence, this.leaseMs);
+            } catch {
+              /* the next holdLease() decides */
+            }
+          }, this.heartbeatMs)
+        : null;
+    beat?.unref();
     try {
       rec = store.getRecovery(intentId) as RecoveryRow;
       const payload = JSON.parse(rec.immutablePayload as string) as PayoutPayload;
@@ -707,8 +728,20 @@ export class Reconciler {
       if (e instanceof StaleWorkerError) return { status: 'STALE_WORKER' };
       throw e;
     } finally {
+      if (beat) clearInterval(beat);
       store.releaseExecution(intentId, fence);
     }
+  }
+
+  /**
+   * Renew-or-stop, immediately before an external step (provider claim, signing, submission): the renewal succeeds
+   * only if no other worker has claimed since this one did, and it gives this worker a fresh exclusive window for the
+   * step. An in-flight request cannot be recalled if ownership is lost during it; what it can do is bounded: claims
+   * are idempotent per key, and a submission is always of the single stored envelope.
+   */
+  private holdLease(intentId: string, fence: number): void {
+    if (!this.store.renewExecution(intentId, this.worker, fence, this.leaseMs))
+      throw new StaleWorkerError(`lost the execution lease for ${intentId} (fence ${fence})`);
   }
 
   /** AUTHORIZED -> (provider claim) -> envelope stored -> SUBMISSION_PENDING. Returns an outcome to stop early. */
@@ -752,6 +785,7 @@ export class Reconciler {
     if (!rec.providerClaimedAt) {
       const stale = await this.revalidateBeforeClaim(rec, payload, fence);
       if (stale) return stale;
+      this.holdLease(rec.intentId, fence);
       const claim = await this.resolver().claimRecovery(
         rec.intentId,
         payload.providerVersion,
@@ -827,6 +861,8 @@ export class Reconciler {
       });
       return { status: 'REVIEW', detail: why };
     }
+    // renew for the signing step; a stale worker would sign but its fenced envelope write is refused (defense in depth)
+    this.holdLease(rec.intentId, fence);
     const validForSeconds = Math.min(config.validWindowSeconds, Math.floor(remainingMs / 1000));
     let built;
     try {
@@ -1226,6 +1262,7 @@ export class Reconciler {
       }
 
       this.crash('beforeSubmit');
+      this.holdLease(rec.intentId, fence);
       store.note(rec.intentId, fence, { lastError: null }, true);
       const result = await submitEnvelope(this.horizon, rec.signedEnvelopeXdr as string);
       this.crash('afterSubmitBeforeRecord');

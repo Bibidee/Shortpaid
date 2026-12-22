@@ -503,6 +503,23 @@ const MUTANTS: Mutant[] = [
     ],
   },
   {
+    id: 'M61',
+    guard: 'release D2: a live worker renews its lease while it works (heartbeat)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['      this.heartbeatMs > 0\n', '      false\n']],
+  },
+  {
+    id: 'M62',
+    guard: 'release D2: lease renewal is a compare-and-set on the fence',
+    file: 'packages/store/src/store.ts',
+    edits: [
+      [
+        "'UPDATE recoveries SET lease_expires_at=? WHERE intent_id=? AND fence=? AND claimed_by=?'",
+        "'UPDATE recoveries SET lease_expires_at=? WHERE intent_id=? AND (fence=? OR 1) AND claimed_by IS NOT NULL AND ? IS NOT NULL'",
+      ],
+    ],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',
