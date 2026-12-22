@@ -67,3 +67,26 @@ mutation suite that breaks each guard.
 Shortpaid is a credible hackathon entry and a sound technical base for an Observe product. Its safety and
 verification work is past what a demo needs. Its commercial case is unproven. The next milestone is not code: it is
 one real team running Observe on its own records and confirming one finding.
+
+## Final assessment at v0.1.0 (2026-12-22)
+
+**What is strong.** The safety core. Every way we found to get a second payout, or a payout on weak evidence, was
+reproduced by a failing test before it was fixed (26 register rows). Each fixed guard is backed by a mutant the suite
+catches, and the important ones were confirmed on the real testnet ledger. The receipt verifier is independent and
+published, so anyone can check a recovery without trusting us or cloning the repository.
+
+**What is honest about the limits.** At most one payout per obligation is shown, not exactly-once. It depends on the
+provider enforcing its claim compare-and-set and on Horizon serving complete history. Resolution, claim release and
+restore takeover exist only against our fixture, because no real provider offers those ports. Nothing has been used
+by a real team.
+
+**What decides whether this becomes a product.**
+
+1. An Observe pilot with one team that reconciles anchor or provider payments today (`docs/commercial/pilot-package.md`).
+   It needs no keys and no write access.
+2. A provider willing to expose claim and acknowledgement semantics. Without one, Shortpaid is a detector and an
+   evidence generator, which may be the right first product anyway.
+3. An independent security review before any real money.
+
+**Recommendation.** Submit as is, with the limitations stated as plainly as the docs state them. Spend the next week
+on (1), not on more code.
