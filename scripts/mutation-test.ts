@@ -439,6 +439,35 @@ const MUTANTS: Mutant[] = [
     ],
   },
   {
+    id: 'M53',
+    guard: 'release C: a 404 for the payout account history is unknown, never "no earlier payout"',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        "        if (p.notFound)\n          return {\n            status: 'unknown',",
+        "        if (false)\n          return {\n            status: 'unknown',",
+      ],
+    ],
+  },
+  {
+    id: 'M54',
+    guard: 'release C: a 404 for the receiving account is incomplete coverage, never the end of the feed',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['        if (page.notFound) {', '        if (false) {']],
+  },
+  {
+    id: 'M55',
+    guard: 'release C: a paging token that does not move forward is not progress',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['return BigInt(next) > BigInt(prev);', 'return true;']],
+  },
+  {
+    id: 'M56',
+    guard: 'release C: a malformed history-origin record is an unknown origin',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [["    if (o.kind === 'creation' || o.kind === 'boundary')", '    if (true)']],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',

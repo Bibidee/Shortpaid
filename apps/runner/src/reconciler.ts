@@ -125,6 +125,31 @@ export type ExecuteOutcome =
 
 export const checkpointName = (account: string): string => `payments:${account}`;
 
+/** A stored history origin, or null when it is missing or not a well-formed record (then the origin is unknown). */
+export function parseOrigin(raw: string | null): HistoryOrigin | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as { kind?: unknown; at?: unknown };
+    if (o.kind === 'creation' || o.kind === 'boundary')
+      return typeof o.at === 'string' && !Number.isNaN(Date.parse(o.at))
+        ? ({ kind: o.kind, at: o.at } as HistoryOrigin)
+        : null;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A paging cursor must move forward. Horizon paging tokens are decimal integers; a token equal to or below the previous
+ * one (an inconsistent replica, a reset) would re-read or skip history, so it is treated as not advancing.
+ */
+export function cursorAdvances(prev: string | null, next: string | null | undefined): boolean {
+  if (!next || next === prev) return false;
+  if (prev && /^\d+$/.test(prev) && /^\d+$/.test(next)) return BigInt(next) > BigInt(prev);
+  return true;
+}
+
 /**
  * What this runner may do (takeover §7). Observe: read the provider and the ledger, classify, report; holds no signing
  * key. Review: also records reviewable proposals; still no signing key and no provider writes. Resolve: an authorized
@@ -302,7 +327,31 @@ export class Reconciler {
           this.pageSize,
         );
         pages++;
-        if (page.rawCount >= this.pageSize && (!page.nextCursor || page.nextCursor === cursor)) {
+        if (page.notFound) {
+          // release finding C: not the end of the feed. The account may not exist, or its history is unavailable,
+          // pruned or reset; coverage stays incomplete and nothing read here supports a proposal.
+          store.audit('system', 'LEDGER_HISTORY_UNAVAILABLE', null, {
+            account: config.receivingAccount,
+            pages,
+            cursor,
+          });
+          store.recordCoverage({
+            scope: name,
+            network: config.network,
+            fromCursor: startCursor,
+            toCursor: cursor,
+            complete: false,
+            latestLedger: health.latestLedger,
+            pages,
+          });
+          return {
+            status: 'timeout',
+            detail: 'Horizon has no payment history for the receiving account (404): coverage incomplete',
+            pages,
+            inserted,
+          };
+        }
+        if (page.rawCount >= this.pageSize && !cursorAdvances(cursor, page.nextCursor)) {
           // a full page that does not move the cursor would make us re-read the same window forever
           store.audit('system', 'LEDGER_CURSOR_STUCK', null, { cursor });
           return {
@@ -395,8 +444,9 @@ export class Reconciler {
    */
   private applyHistoryBoundary(v: Verdict, intents: StoredIntent[]): Verdict {
     if (v.classification !== 'MATCHED') return v;
-    const raw = this.store.getCheckpoint(`history-origin:${checkpointName(this.config.receivingAccount)}`);
-    const origin = raw ? (JSON.parse(raw) as HistoryOrigin) : null;
+    const origin = parseOrigin(
+      this.store.getCheckpoint(`history-origin:${checkpointName(this.config.receivingAccount)}`),
+    );
     if (origin?.kind === 'creation') return v;
     const intent = intents.find((i) => i.id === v.intentId);
     if (origin?.kind === 'boundary' && intent && Date.parse(intent.createdAt) >= Date.parse(origin.at))
@@ -1046,7 +1096,17 @@ export class Reconciler {
     try {
       for (let page = 0; page < this.maxPages; page++) {
         const p = await fetchPaymentsPage(this.horizon, payload.from, this.config.network, cursor, 200);
-        if (page === 0 && !p.notFound) {
+        // Release finding C: a 404 means "no such account", "not ingested", "pruned" or "reset"; none of them shows
+        // that no payout happened. Only a readable history that starts at the account's creation can.
+        if (p.notFound)
+          return {
+            status: 'unknown',
+            detail:
+              page === 0
+                ? 'Horizon has no payment history for the payout account (404): absence of a payout cannot be shown'
+                : `the payout account's history became unavailable after ${page} page(s) (404)`,
+          };
+        if (page === 0) {
           // the end of the available pages proves nothing about pruned history (post-takeover §6)
           const origin = historyOrigin(payload.from, p.raw[0]);
           if (origin.kind !== 'creation')
@@ -1065,7 +1125,8 @@ export class Reconciler {
         );
         if (hit) return { status: 'found', txHash: hit.op.txHash };
         if (p.rawCount < 200) return { status: 'none' };
-        if (p.nextCursor === cursor) return { status: 'unknown', detail: 'cursor did not advance' };
+        if (!cursorAdvances(cursor, p.nextCursor))
+          return { status: 'unknown', detail: 'cursor did not advance' };
         cursor = p.nextCursor;
       }
       return { status: 'unknown', detail: 'payout history longer than the scan budget' };
@@ -1420,7 +1481,7 @@ export class Reconciler {
          */
         historyOrigin: ((): unknown => {
           const raw = store.getCheckpoint(`history-origin:${checkpointName(config.receivingAccount)}`);
-          return raw ? (JSON.parse(raw) as unknown) : null;
+          return raw === null ? null : (parseOrigin(raw) ?? { kind: 'malformed' });
         })(),
       },
       policy: {

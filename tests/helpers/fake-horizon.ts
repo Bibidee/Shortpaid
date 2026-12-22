@@ -55,6 +55,8 @@ export class FakeHorizon {
     loseSubmitResponseNext: 0, // apply the tx but answer 504 / drop
     rejectSubmitNext: null as null | string, // result code for next submit (tx not applied)
     resetBelowLedger: null as null | number,
+    /** answer 404 to requests this predicate selects (history temporarily unavailable, pruned or reset) */
+    notFoundWhen: null as null | ((method: string, path: string, search: string) => boolean),
   };
   passphrase = TESTNET_PASSPHRASE;
   /** called before every request is answered (tests use it to move the clock in the middle of an await) */
@@ -153,6 +155,8 @@ export class FakeHorizon {
       this.faults.timeoutSubmitNext--;
       return;
     }
+    if (this.faults.notFoundWhen?.(req.method ?? 'GET', url.pathname, url.search))
+      return this.json(res, 404, { status: 404, title: 'Resource Missing' });
     if (this.faults.http503Next > 0) {
       this.faults.http503Next--;
       return this.json(res, 503, { title: 'Service Unavailable' });
