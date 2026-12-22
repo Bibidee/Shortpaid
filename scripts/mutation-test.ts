@@ -388,6 +388,36 @@ const MUTANTS: Mutant[] = [
     ],
   },
   {
+    id: 'M48',
+    guard:
+      'release A: the approval window is checked again immediately before signing (after the sequence lookup)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['    if (remainingMs < MIN_SIGNING_WINDOW_MS) {', '    if (false) {']],
+  },
+  {
+    id: 'M49',
+    guard: "release A: the envelope's ledger time bound never exceeds the approval window",
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        '    const validForSeconds = Math.min(config.validWindowSeconds, Math.floor(remainingMs / 1000));',
+        '    const validForSeconds = config.validWindowSeconds;',
+      ],
+    ],
+  },
+  {
+    id: 'M50',
+    guard:
+      'release A: a first submission needs a live approval (checked before and after the ledger re-check)',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        '    if (!notAfter || Date.parse(this.store.now()) <= Date.parse(notAfter)) return null;',
+        '    return null;',
+      ],
+    ],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',

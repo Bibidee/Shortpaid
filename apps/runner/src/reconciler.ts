@@ -58,6 +58,9 @@ import {
 } from '@shortpaid/receipts';
 import { fixturePolicy, type RunnerConfig } from './config.ts';
 
+/** The least approval time left at signing; less than this and nothing is signed (release finding A). */
+export const MIN_SIGNING_WINDOW_MS = 30_000;
+
 export type CrashPoint =
   | 'afterProviderClaim'
   | 'afterEnvelopeStored'
@@ -749,22 +752,47 @@ export class Reconciler {
         detail: 'payout key unavailable or does not match the approved sender',
       };
     }
+    let seq: string;
+    try {
+      seq = await loadSequence(this.horizon, payload.from);
+    } catch (e) {
+      store.note(rec.intentId, fence, { lastError: `cannot build envelope: ${(e as Error).message}` });
+      return { status: 'RETRY_LATER', detail: 'could not read the sender sequence; nothing was sent' };
+    }
+    // Release finding A: the window is checked again immediately before signing (the sequence lookup above is an
+    // await), and the envelope's ledger time bound never exceeds the approval window, so a signed envelope cannot
+    // apply after its authorization ended even if a resumed or stale worker tried to submit it.
+    const nowMs = Date.parse(store.now());
+    const remainingMs = notAfter ? Date.parse(notAfter) - nowMs : Infinity;
+    if (remainingMs < MIN_SIGNING_WINDOW_MS) {
+      const why =
+        `APPROVAL_EXPIRED: ${remainingMs <= 0 ? 'the approval window ended' : 'too little of the approval window remained'} ` +
+        'before the payout was signed; nothing was signed or sent; the provider claim is held (renew the approval on ' +
+        'fresh evidence, or close the case)';
+      store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVIEW', { lastError: why });
+      store.audit('system', 'EXECUTION_REFUSED', rec.intentId, {
+        reason: 'APPROVAL_EXPIRED',
+        stage: 'before-signing',
+        notAfter,
+      });
+      return { status: 'REVIEW', detail: why };
+    }
+    const validForSeconds = Math.min(config.validWindowSeconds, Math.floor(remainingMs / 1000));
     let built;
     try {
-      const seq = await loadSequence(this.horizon, payload.from);
       built = buildPayout({
         secret,
         destination: payload.to,
         amountStroops: BigInt(payload.amountStroops),
         memoText: payload.memoText,
         currentSequence: seq,
-        validForSeconds: config.validWindowSeconds,
-        nowSeconds: Math.floor(Date.parse(store.now()) / 1000),
+        validForSeconds,
+        nowSeconds: Math.floor(nowMs / 1000),
         passphrase: config.passphrase,
       });
     } catch (e) {
       store.note(rec.intentId, fence, { lastError: `cannot build envelope: ${(e as Error).message}` });
-      return { status: 'RETRY_LATER', detail: 'could not read the sender sequence; nothing was sent' };
+      return { status: 'RETRY_LATER', detail: 'could not build the envelope; nothing was sent' };
     }
     store.transition(rec.intentId, fence, 'AUTHORIZED', 'SUBMISSION_PENDING', {
       signedEnvelopeXdr: built.xdr,
@@ -882,6 +910,29 @@ export class Reconciler {
       };
     }
     return null;
+  }
+
+  /**
+   * The approval window ended before the stored envelope was ever submitted (attempts = 0, recorded durably and fenced
+   * before every submission). The envelope is held, never submitted and never replaced; the case goes to REVIEW. It
+   * can be closed as unpaid once the ledger is past the envelope's own time bound (resolveReview), which also lets the
+   * provider claim be released.
+   */
+  private refuseExpiredFirstSubmission(rec: RecoveryRow, fence: number): ExecuteOutcome | null {
+    const payload = JSON.parse(rec.immutablePayload as string) as PayoutPayload;
+    const notAfter = this.approvalNotAfter(rec, payload);
+    if (!notAfter || Date.parse(this.store.now()) <= Date.parse(notAfter)) return null;
+    const why =
+      'APPROVAL_EXPIRED_BEFORE_FIRST_SUBMISSION: the approval window ended before the signed envelope was first ' +
+      'submitted; it was never submitted and will not be; close the case once the ledger passes its time bound';
+    this.store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'REVIEW', { lastError: why });
+    this.store.audit('system', 'EXECUTION_REFUSED', rec.intentId, {
+      reason: 'APPROVAL_EXPIRED',
+      stage: 'before-first-submission',
+      notAfter,
+      txHash: rec.outboundTxHash,
+    });
+    return { status: 'REVIEW', detail: why };
   }
 
   /** Other successful payments for this intent's destination and memo, from the stored (scanned) ledger. */
@@ -1051,7 +1102,13 @@ export class Reconciler {
       }
       if (found.found) return this.settleFound(rec, fence, found);
 
-      // 2. not on the ledger: only re-submit while the envelope is still valid and attempts remain
+      // 2. never submitted and the approval has ended: hold the envelope (release finding A)
+      if (rec.attempts === 0 && rec.state === 'SUBMISSION_PENDING') {
+        const expired = this.refuseExpiredFirstSubmission(rec, fence);
+        if (expired) return expired;
+      }
+
+      // 3. not on the ledger: only re-submit while the envelope is still valid and attempts remain
       if (rec.attempts >= this.maxSubmitAttempts) {
         store.transition(rec.intentId, fence, ['SUBMISSION_PENDING', 'RECONCILE'], 'REVIEW', {
           lastError: 'submission attempts exhausted; outcome unresolved',
@@ -1097,8 +1154,14 @@ export class Reconciler {
         };
       }
       if (rec.attempts === 0 && rec.state === 'SUBMISSION_PENDING') {
+        // A first submission is a new financial action and needs a live approval, checked before and after the
+        // ledger re-check (which awaits). A re-send (attempts > 0) is of the same envelope whose earlier submission
+        // may already have applied, so it is not blocked by expiry; it can only happen while the envelope itself is
+        // still valid on the ledger, and that bound never exceeds the approval window.
         const blocked = await this.revalidateBeforeFirstSubmit(rec, fence);
         if (blocked) return blocked;
+        const expiredAfter = this.refuseExpiredFirstSubmission(rec, fence);
+        if (expiredAfter) return expiredAfter;
       }
 
       this.crash('beforeSubmit');

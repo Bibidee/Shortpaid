@@ -57,6 +57,8 @@ export class FakeHorizon {
     resetBelowLedger: null as null | number,
   };
   passphrase = TESTNET_PASSPHRASE;
+  /** called before every request is answered (tests use it to move the clock in the middle of an await) */
+  onRequest: ((method: string, path: string) => void | Promise<void>) | null = null;
 
   async start(): Promise<this> {
     this.server = createServer((req, res) => void this.handle(req, res));
@@ -142,6 +144,7 @@ export class FakeHorizon {
   private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? '/', this.url);
     this.requests.push(`${req.method} ${url.pathname}${url.search}`);
+    if (this.onRequest) await this.onRequest(req.method ?? 'GET', url.pathname);
     if (this.faults.timeoutNext > 0) {
       this.faults.timeoutNext--;
       return; // never answer
