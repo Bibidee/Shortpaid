@@ -74,6 +74,9 @@ export interface RecoveryRow {
   /** when the provider claim was released (release finding D1), and how (JSON: mode, actor, note) */
   providerClaimReleasedAt: string | null;
   providerClaimRelease: string | null;
+  /** the deployment epoch that owns this recovery, and the claim key it was given when taken over (release finding E) */
+  ownerEpoch: number;
+  takeoverClaimKey: string | null;
   attempts: number;
   lastError: string | null;
   createdAt: string;
@@ -639,6 +642,8 @@ export class Store {
       providerAckAttestation: strOrNull(r.provider_ack_attestation),
       providerClaimReleasedAt: strOrNull(r.provider_claim_released_at),
       providerClaimRelease: strOrNull(r.provider_claim_release),
+      ownerEpoch: num(r.owner_epoch),
+      takeoverClaimKey: strOrNull(r.takeover_claim_key),
       attempts: num(r.attempts),
       lastError: strOrNull(r.last_error),
       createdAt: str(r.created_at),
@@ -669,6 +674,34 @@ export class Store {
     return true;
   }
 
+  /** The current deployment epoch: 0 for a database that was never restored, n after the n-th restore (finding E). */
+  deploymentEpoch(): number {
+    const r = this.db.get('SELECT COALESCE(MAX(epoch), 0) AS e FROM deployment_epochs') as { e: unknown };
+    return num(r.e);
+  }
+
+  /**
+   * Take over a recovery inherited from an earlier deployment epoch (release finding E): only an unsigned REVIEW case
+   * that never held a provider claim; it moves to the current epoch with a fresh claim key, so the provider refuses one
+   * of the original and the restored deployment. Returns false if anything changed meanwhile.
+   */
+  takeOverInherited(intentId: string, actor: string, claimKey: string): boolean {
+    const epoch = this.deploymentEpoch();
+    const r = this.db.run(
+      `UPDATE recoveries SET owner_epoch=?, takeover_claim_key=?, updated_at=?
+       WHERE intent_id=? AND owner_epoch < ? AND state='REVIEW' AND signed_envelope_xdr IS NULL
+         AND provider_claimed_at IS NULL`,
+      epoch,
+      claimKey,
+      this.now(),
+      intentId,
+      epoch,
+    );
+    if (r.changes !== 1) return false;
+    this.audit(actor, 'DEPLOYMENT_TAKEOVER', intentId, { epoch });
+    return true;
+  }
+
   getRecovery(intentId: string): RecoveryRow | undefined {
     const r = this.db.get('SELECT * FROM recoveries WHERE intent_id = ?', intentId);
     return r ? this.toRecovery(r) : undefined;
@@ -685,7 +718,11 @@ export class Store {
    * immutable approval, so a second Shortpaid deployment with its own database claims with a different key and the
    * provider's compare-and-set excludes it (post-takeover R9). Older approvals claimed with the recovery key.
    */
-  static claimKeyOf(rec: Pick<RecoveryRow, 'immutablePayload' | 'idempotencyKey'>): string {
+  static claimKeyOf(
+    rec: Pick<RecoveryRow, 'immutablePayload' | 'idempotencyKey'> & { takeoverClaimKey?: string | null },
+  ): string {
+    // a recovery taken over after a restore claims under its own key, never the original deployment's (finding E)
+    if (rec.takeoverClaimKey && /^[0-9a-f]{64}$/.test(rec.takeoverClaimKey)) return rec.takeoverClaimKey;
     if (rec.immutablePayload) {
       const k = (JSON.parse(rec.immutablePayload) as { claimKey?: unknown }).claimKey;
       if (typeof k === 'string' && /^[0-9a-f]{64}$/.test(k)) return k;
@@ -861,8 +898,12 @@ export class Store {
   renewApproval(intentId: string, actor: string, notAfter: string, evidence: unknown): RecoveryRow | null {
     return this.db.transaction(() => {
       const r = this.db.run(
-        `UPDATE recoveries SET state='AUTHORIZED', last_error=NULL, updated_at=?
+        // the renewal has just confirmed the provider claim under this recovery's key: record it (a takeover after a
+        // restore claims for the first time here)
+        `UPDATE recoveries SET state='AUTHORIZED', last_error=NULL, updated_at=?,
+           provider_claimed_at=COALESCE(provider_claimed_at, ?)
          WHERE intent_id=? AND state='REVIEW' AND signed_envelope_xdr IS NULL AND immutable_payload IS NOT NULL`,
+        this.now(),
         this.now(),
         intentId,
       );

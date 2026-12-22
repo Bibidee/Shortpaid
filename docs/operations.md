@@ -74,6 +74,36 @@ The restore refuses in these cases:
 
 The replaced database is renamed, not deleted, and the restore is written to the audit log.
 
+**Deployment epochs (release finding E).** Every restore starts a new deployment epoch (`/healthz` →
+`deployment.epoch`, `deployment.inheritedOpen`). What the restored copy inherited cannot start a payout by itself:
+
+- An approval made before the backup, with nothing signed, goes to REVIEW (`INHERITED_FROM_BACKUP`) when it is
+  executed. To take it over, renew it with `--original-stopped`; the renewal re-reads the ledger and the provider and
+  claims under a fresh key. If the original deployment is in fact still running and claimed first, the provider
+  refuses the takeover.
+- A provider claim taken before the backup cannot be taken over (`INHERITED_CLAIM`). Close the case
+  (`close-review`), then `release-claim … --original-stopped` hands the obligation back to the provider.
+- An envelope signed before the backup is only reconciled: the restored copy re-sends that same envelope and never
+  signs another.
+
+A database copied by hand (not with `shortpaid restore`) starts no new epoch, and Shortpaid cannot tell it apart
+from the original. Use `shortpaid restore`.
+
+## Releasing a provider claim (release finding D1)
+
+A case closed as no payout keeps its provider claim, so the provider does not process the obligation on its own.
+To hand it back:
+
+```sh
+pnpm shortpaid release-claim <intent-id> --confirm <intent-id> --note "<why>" --operator-token <token> [--manual]
+```
+
+The release is refused unless the case is closed (REVOKED), still holds a claim, and the payout account's complete
+history shows no payout for the obligation under any memo the runner derives, and any stored envelope failed or
+expired with the ledger past its time bound. Unreadable history refuses. A provider with the `resolve.release`
+capability releases by compare-and-set on the claim key; for a provider without it, release the claim at the
+provider and record it with `--manual` (the same ledger checks run first). Nothing is ever released automatically.
+
 After a restore, the runner has forgotten whatever happened after the backup was taken. The ledger has not. Before
 any new payout, the runner re-reads the payout account's history for this obligation's memo: before the provider
 claim, at renewal, and before the first submission. A payout made after the backup ends the obligation (REVOKED or

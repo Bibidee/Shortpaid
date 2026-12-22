@@ -753,6 +753,23 @@ export class Reconciler {
     const { store, config } = this;
     const intent = store.getIntent(rec.intentId) as StoredIntent;
 
+    // Release finding E: an approval inherited from before a restore never starts a payout here. The original
+    // deployment may still be running with the same approval and claim key; only an explicit takeover (an operator
+    // confirms the original is stopped; the recovery gets a fresh claim key) can authorize it again.
+    const epoch = store.deploymentEpoch();
+    if (rec.ownerEpoch < epoch) {
+      const why =
+        `APPROVAL_EXPIRED: INHERITED_FROM_BACKUP: approved before this database was restored (epoch ${rec.ownerEpoch} < ${epoch}); ` +
+        'nothing was signed or sent; renew with --original-stopped to take it over, or close the case';
+      store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVIEW', { lastError: why });
+      store.audit('system', 'EXECUTION_REFUSED', rec.intentId, {
+        reason: 'INHERITED_FROM_BACKUP',
+        ownerEpoch: rec.ownerEpoch,
+        epoch,
+      });
+      return { status: 'REVIEW', detail: why };
+    }
+
     // the approved payout must still be exactly what the provider's intent says (no different recipient/asset/amount/network)
     const drift = this.payloadDrift(payload, intent, rec);
     if (drift) {
@@ -1052,6 +1069,7 @@ export class Reconciler {
   async renewApproval(
     intentId: string,
     actor: string,
+    o: { originalStopped?: boolean } = {},
   ): Promise<{ ok: true; notAfter: string } | { ok: false; denial: string; detail?: string }> {
     const { store } = this;
     const deny = (denial: string, detail?: string) => {
@@ -1068,7 +1086,24 @@ export class Reconciler {
       !rec.lastError?.startsWith('APPROVAL_EXPIRED')
     )
       return deny('NOT_RENEWABLE', 'only an approval that expired before anything was signed can be renewed');
-    const payload = JSON.parse(rec.immutablePayload) as PayoutPayload;
+    let rec2 = rec;
+    if (rec.ownerEpoch < store.deploymentEpoch()) {
+      // release finding E: an explicit takeover of an inherited recovery
+      if (rec.providerClaimedAt)
+        return deny(
+          'INHERITED_CLAIM',
+          'the provider claim was taken before the restore, by the original deployment; close the case and release the claim once the original is stopped',
+        );
+      if (!o.originalStopped)
+        return deny(
+          'TAKEOVER_REQUIRED',
+          'inherited from before a restore: confirm that the original deployment is stopped (--original-stopped)',
+        );
+      if (!store.takeOverInherited(intentId, actor, randomBytes(32).toString('hex')))
+        return deny('CONCURRENT_CHANGE');
+      rec2 = store.getRecovery(intentId) as RecoveryRow;
+    }
+    const payload = JSON.parse(rec2.immutablePayload as string) as PayoutPayload;
     if (payload.policyDigest && payload.policyDigest !== policyDigest(this.policy))
       return deny('POLICY_CHANGED');
     const summary = await this.scan();
@@ -1089,7 +1124,7 @@ export class Reconciler {
     const claim = await this.resolver().claimRecovery(
       intentId,
       payload.providerVersion,
-      Store.claimKeyOf(rec),
+      Store.claimKeyOf(rec2),
     );
     if (!claim.ok) return deny('PROVIDER_CLAIM_NOT_CONFIRMED', claim.code);
     if (claim.snapshot.providerState !== 'pending_receiver')
@@ -1498,9 +1533,16 @@ export class Reconciler {
     const recs = store.listRecoveries();
     const count = (pred: (r: RecoveryRow) => boolean) => recs.filter(pred).length;
     const refusal = this.policyRefusal();
+    const epoch = store.deploymentEpoch();
     return {
       mode: this.mode,
       network: config.network,
+      deployment: {
+        epoch,
+        inheritedOpen: count(
+          (r) => r.ownerEpoch < epoch && !['FINAL_CONFIRMED', 'REVOKED'].includes(r.state),
+        ),
+      },
       revision: process.env.SHORTPAID_REVISION ?? 'unrecorded',
       provider: {
         scope: this.provider.scope,
@@ -1933,8 +1975,8 @@ export class Reconciler {
   }
 
   /** Release finding E hook: true when this recovery's approval came from a database restored from a backup. */
-  private inheritedFromBackup(_rec: RecoveryRow): boolean {
-    return false;
+  private inheritedFromBackup(rec: RecoveryRow): boolean {
+    return rec.ownerEpoch < this.store.deploymentEpoch() && rec.takeoverClaimKey === null;
   }
 }
 

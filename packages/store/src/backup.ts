@@ -82,13 +82,36 @@ export function restoreDatabase(
   const db = openDb(dbPath);
   try {
     migrate(db);
-    db.run(
-      'INSERT INTO audit_events (at, actor, event, intent_id, details) VALUES (?, ?, ?, NULL, ?)',
-      now,
-      o.actor ?? 'operator',
-      'RESTORED_FROM_BACKUP',
-      JSON.stringify({ backupCreatedAt: manifest.createdAt, sha256: manifest.sha256, replacedFile }),
-    );
+    // release finding E: the restored file is a new deployment epoch; what it inherited cannot start a payout
+    db.transaction(() => {
+      const e = db.get('SELECT COALESCE(MAX(epoch), 0) + 1 AS e FROM deployment_epochs') as {
+        e: number | bigint;
+      };
+      const detail = JSON.stringify({
+        backupCreatedAt: manifest.createdAt,
+        sha256: manifest.sha256,
+        replacedFile,
+      });
+      db.run(
+        'INSERT INTO deployment_epochs (epoch, at, reason, detail) VALUES (?, ?, ?, ?)',
+        e.e,
+        now,
+        'restore',
+        detail,
+      );
+      db.run(
+        'INSERT INTO audit_events (at, actor, event, intent_id, details) VALUES (?, ?, ?, NULL, ?)',
+        now,
+        o.actor ?? 'operator',
+        'RESTORED_FROM_BACKUP',
+        JSON.stringify({
+          epoch: Number(e.e),
+          backupCreatedAt: manifest.createdAt,
+          sha256: manifest.sha256,
+          replacedFile,
+        }),
+      );
+    });
   } finally {
     db.close();
   }

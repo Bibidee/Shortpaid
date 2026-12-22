@@ -41,6 +41,19 @@ Shortpaid's control.
 - Revalidation of evidence before the claim.
 - A re-read of the payout history before the claim, at renewal, and before the first submission.
 - REVIEW on any ambiguity.
+- **Execution ownership (release D2).** The execution lease is renewed by a heartbeat while a worker is alive, and
+  re-proved (compare-and-set on fence and holder) before the provider claim, before signing and before every
+  submission. A worker that stops renewing loses the lease; the next claim bumps the fence and every later write of
+  the stale worker is refused. A request already in flight when ownership is lost cannot be recalled; it is bounded:
+  claims are idempotent per key, and a submission is always the single stored envelope.
+- **Deployment epochs (release E).** `shortpaid restore` starts a new, append-only deployment epoch. An approval
+  inherited from an earlier epoch never starts a payout: execution moves it to REVIEW. Only an explicit takeover
+  (renewal with `--original-stopped`, on re-checked evidence) authorizes it again, and only if no provider claim was
+  taken before the backup; the takeover claims under a fresh key. An envelope signed before the backup is only
+  reconciled, never re-signed. A claim taken before the backup can only be closed and released (D1), with the
+  operator confirming the original is stopped.
+- **Claim release (release D1).** Only by an operator, only for a case closed without payout, only on complete ledger
+  evidence that no payout for the obligation exists and no stored envelope can still apply; never automatic.
 
 **Dependent on the provider**
 
@@ -48,10 +61,15 @@ Shortpaid's control.
   excludes a second deployment only if the provider enforces it.
 - **The acknowledgement.** Its signature proves who signed, not that the statement is true. A completion is
   recorded only for a valid statement, or for an unsigned one when the provider declares no signing capability.
+- **Restored copies, with claim enforcement (release E).** Inherited approvals are refused, and a takeover claims
+  under a new key, so a provider that enforces its compare-and-set lets at most one of the original and the restored
+  copy hold the claim, even if the operator wrongly confirmed that the original was stopped.
 - **Without claim enforcement,** only the ledger guards stand between two deployments and a second payout. Those
   guards cannot close the window between a deployment's last ledger read and its submission. This is the residual
   risk recorded in `docs/takeover/defects.md`, and an operating rule covers it: never run two deployments, or a
   restored copy alongside the original.
+- **Raw file copies.** A database copied outside `shortpaid restore` carries no new epoch and cannot be told apart
+  from the original. Shortpaid cannot detect it; the operating rule above is the only control.
 
 **Dependent on Stellar and Horizon**
 

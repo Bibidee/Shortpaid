@@ -227,7 +227,14 @@ export async function startOperatorServer(
           }
           if (m[2] === 'acknowledge') return send(res, 200, await r.retryAcknowledgement(id, actor));
           if (m[2] === 'renew') {
-            const n = await r.renewApproval(id, actor);
+            let originalStopped = false;
+            try {
+              originalStopped =
+                (JSON.parse(body || '{}') as { originalStopped?: unknown }).originalStopped === true;
+            } catch {
+              return send(res, 400, { code: 'BAD_JSON' });
+            }
+            const n = await r.renewApproval(id, actor, { originalStopped });
             return n.ok
               ? send(res, 200, { renewed: true, notAfter: n.notAfter })
               : send(res, 409, { renewed: false, denial: n.denial, detail: n.detail ?? null });

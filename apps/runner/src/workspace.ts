@@ -154,8 +154,14 @@ async function openCase(id) {
     const i = el('input'); i.id = 'confirm-renew'; i.autocomplete = 'off';
     const b = el('button', 'Renew the approval'); b.type = 'button'; b.disabled = true;
     i.addEventListener('input', () => { b.disabled = i.value !== id; });
-    b.addEventListener('click', () => act(id, 'renew'));
-    a.append(l, i, b);
+    const inherited = String(rec.lastError || '').includes('INHERITED_FROM_BACKUP');
+    const ol = el('label', ''); const o = el('input'); o.type = 'checkbox'; o.id = 'original-stopped';
+    ol.htmlFor = 'original-stopped'; ol.append(o, document.createTextNode(' The original deployment is stopped (required: this approval came from before a restore)'));
+    if (inherited) { i.addEventListener('input', () => { b.disabled = i.value !== id || !o.checked; }); o.addEventListener('change', () => { b.disabled = i.value !== id || !o.checked; }); }
+    b.addEventListener('click', () => act(id, 'renew', inherited ? { originalStopped: o.checked } : undefined));
+    a.append(l, i);
+    if (inherited) a.append(ol);
+    a.append(b);
   } else if (mode !== 'resolve') a.append(el('p', 'This runner is in ' + mode + ' mode: it cannot approve or send anything.', 'note'));
   else if (rs === 'FINAL_CONFIRMED' && rec && !rec.providerCompletedAt) {
     a.append(el('p', 'The payout is confirmed on the ledger; the provider has not acknowledged it yet.', 'note'));

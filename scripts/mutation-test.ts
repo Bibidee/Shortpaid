@@ -520,6 +520,25 @@ const MUTANTS: Mutant[] = [
     ],
   },
   {
+    id: 'M63',
+    guard: 'release E: an approval inherited from before a restore never starts a payout by itself',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['    if (rec.ownerEpoch < epoch) {', '    if (false) {']],
+  },
+  {
+    id: 'M64',
+    guard:
+      'release E: a takeover claims under its own key, so the provider excludes the original or the copy',
+    file: 'packages/store/src/store.ts',
+    edits: [['    if (rec.takeoverClaimKey && ', '    if (false && rec.takeoverClaimKey && ']],
+  },
+  {
+    id: 'M65',
+    guard: 'release E: a takeover needs the operator to confirm the original deployment is stopped',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [['      if (!o.originalStopped)', '      if (false)']],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',

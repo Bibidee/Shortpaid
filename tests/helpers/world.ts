@@ -6,7 +6,14 @@ import {
   type ProviderHandle,
 } from '@shortpaid/provider';
 import { Reconciler, type CrashPoint, type RunnerConfig } from '@shortpaid/runner';
-import { migrate, openDb, Store, type ProviderIntentSnapshot } from '@shortpaid/store';
+import {
+  backupDatabase,
+  migrate,
+  openDb,
+  restoreDatabase,
+  Store,
+  type ProviderIntentSnapshot,
+} from '@shortpaid/store';
 import { TESTNET_PASSPHRASE } from '@shortpaid/stellar';
 import { FakeHorizon } from './fake-horizon.ts';
 import { tmpPath } from './fixtures.ts';
@@ -129,6 +136,34 @@ export class World {
       ...lease,
     });
     return { recon, close: () => db.close() };
+  }
+
+  /**
+   * A restored deployment (release finding E): a verified backup of OUR database, restored into its own file with the
+   * supported restore command, running beside the original. The operator's --original-stopped is taken at its word.
+   */
+  restoredInstance(o: { worker?: string; crash?: (p: CrashPoint) => void } = {}): {
+    recon: Reconciler;
+    store: Store;
+    close(): void;
+  } {
+    const backup = tmpPath('backup.sqlite');
+    backupDatabase(this.store.db, backup);
+    const target = tmpPath('restored.sqlite');
+    restoreDatabase(backup, target, { originalStopped: true, now: new Date(this.t).toISOString() });
+    const db = openDb(target);
+    migrate(db);
+    const store = new Store(db, { clock: () => new Date(this.t).toISOString() });
+    const horizon = new HorizonClient({ baseUrl: this.fh.url, timeoutMs: 400, retries: 1, backoffMs: 1 });
+    const recon = new Reconciler({
+      store,
+      horizon,
+      provider: this.client,
+      config: this.config,
+      worker: o.worker ?? 'restored',
+      ...(o.crash ? { crash: o.crash } : {}),
+    });
+    return { recon, store, close: () => db.close() };
   }
 
   /**

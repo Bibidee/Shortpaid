@@ -268,6 +268,31 @@ WHEN OLD.provider_claim_released_at IS NOT NULL AND NEW.state <> OLD.state
 BEGIN SELECT RAISE(ABORT, 'a recovery whose claim was released stays closed'); END;
 `;
 
+// Release finding E: deployment ownership after a restore. Each restore starts a new deployment epoch (append-only).
+// A recovery remembers the epoch that owns it; one inherited from an earlier epoch never starts a new payout: it can
+// only reconcile an envelope it already signed, or be taken over explicitly, which gives it a new provider claim key
+// so the provider's compare-and-set lets at most one of the original and the restored copy hold the claim.
+const MIGRATION_8 = `
+CREATE TABLE deployment_epochs (
+  epoch INTEGER PRIMARY KEY CHECK (epoch >= 1),
+  at TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  detail TEXT NOT NULL
+) STRICT;
+CREATE TRIGGER deployment_epochs_no_update BEFORE UPDATE ON deployment_epochs BEGIN SELECT RAISE(ABORT, 'deployment epochs are append-only'); END;
+CREATE TRIGGER deployment_epochs_no_delete BEFORE DELETE ON deployment_epochs BEGIN SELECT RAISE(ABORT, 'deployment epochs are append-only'); END;
+ALTER TABLE recoveries ADD COLUMN owner_epoch INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE recoveries ADD COLUMN takeover_claim_key TEXT;
+CREATE TRIGGER recoveries_owner_epoch_on_insert AFTER INSERT ON recoveries
+BEGIN UPDATE recoveries SET owner_epoch = (SELECT COALESCE(MAX(epoch), 0) FROM deployment_epochs) WHERE intent_id = NEW.intent_id; END;
+CREATE TRIGGER recoveries_ownership_forward BEFORE UPDATE OF owner_epoch, takeover_claim_key ON recoveries
+WHEN NEW.owner_epoch < OLD.owner_epoch
+  OR NEW.owner_epoch > (SELECT COALESCE(MAX(epoch), 0) FROM deployment_epochs)
+  OR (NEW.takeover_claim_key IS NOT OLD.takeover_claim_key AND (
+        OLD.signed_envelope_xdr IS NOT NULL OR OLD.provider_claimed_at IS NOT NULL OR NEW.takeover_claim_key IS NULL))
+BEGIN SELECT RAISE(ABORT, 'ownership only moves forward, and only before a claim or a signature'); END;
+`;
+
 export const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
   { version: 1, sql: MIGRATION_1 },
   { version: 2, sql: MIGRATION_2 },
@@ -276,6 +301,7 @@ export const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
   { version: 5, sql: MIGRATION_5 },
   { version: 6, sql: MIGRATION_6 },
   { version: 7, sql: MIGRATION_7 },
+  { version: 8, sql: MIGRATION_8 },
 ];
 
 export const LATEST_SCHEMA = Math.max(...MIGRATIONS.map((m) => m.version));

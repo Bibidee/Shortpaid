@@ -25,7 +25,7 @@ const USAGE = `usage: shortpaid <command> [args]
   propose <intent-id>             record the reviewable proposal (read-only for the provider)
   approve <intent-id> --confirm <intent-id> --network testnet --operator-token <token>
                                   one-time approval, then execute
-  renew <intent-id> --confirm <intent-id> --network testnet --operator-token <token>
+  renew <intent-id> [--original-stopped] --confirm <intent-id> --network testnet --operator-token <token>
                                   renew an approval that expired after the provider claim and before
                                   anything was signed (fresh evidence is re-checked), then execute
   close-review <intent-id> --confirm <intent-id> --note <text> --operator-token <token>
@@ -199,7 +199,9 @@ async function main(argv: string[]): Promise<number> {
         store.audit('unauthenticated', 'RENEWAL_DENIED', id, { denial: 'BAD_OPERATOR_TOKEN' });
         return (console.error('refused: operator token rejected'), 3);
       }
-      const n = await r.renewApproval(id, 'operator');
+      const n = await r.renewApproval(id, 'operator', {
+        originalStopped: rest.includes('--original-stopped'),
+      });
       if (!n.ok) return (json(n), 4);
       json(await r.execute(id));
       return 0;
