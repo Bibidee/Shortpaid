@@ -62,7 +62,8 @@ describe('receipt-verify', () => {
     expect(classOf(cs, 'payout bound to this obligation')).toBe('INTERNALLY_CONSISTENT');
     expect(classOf(cs, 'inbound payment')).toBe('CHAIN_VERIFIED');
     expect(classOf(cs, 'payout')).toBe('CHAIN_VERIFIED');
-    expect(classOf(cs, 'no duplicate payout')).toBe('CHAIN_VERIFIED');
+    expect(classOf(cs, 'payouts with the receipt memo')).toBe('CHAIN_VERIFIED');
+    expect(classOf(cs, 'payouts for this obligation')).toBe('CHAIN_VERIFIED');
     expect(classOf(cs, 'issuer: approvedBy')).toBe('ISSUER_ASSERTION');
     expect(cs.some((c) => c.class === 'CONTRADICTED')).toBe(false);
     expect(exitCodeFor(cs)).toBe(0);
@@ -119,10 +120,11 @@ describe('receipt-verify', () => {
       txHash: 'f'.repeat(64),
     });
     const cs = await verifyReceipt(asFile(signed), opts());
-    expect(classOf(cs, 'no duplicate payout')).toBe('CONTRADICTED');
+    expect(classOf(cs, 'payouts with the receipt memo')).toBe('CONTRADICTED');
+    expect(classOf(cs, 'payouts for this obligation')).toBe('CONTRADICTED');
     // the explanation names both payouts, so a reader can look them up
-    const detail = cs.find((c) => c.claim === 'no duplicate payout')?.detail ?? '';
-    expect(detail).toMatch(/^2 payouts carry memo/);
+    const detail = cs.find((c) => c.claim === 'payouts with the receipt memo')?.detail ?? '';
+    expect(detail).toMatch(/^2 payouts carrying memo/);
     expect(detail).toContain(ob.txHash);
     expect(detail).toContain('f'.repeat(64));
     expect(exitCodeFor(cs)).toBe(1);
@@ -140,9 +142,9 @@ describe('receipt-verify', () => {
         memo: `x${i}`,
       });
     const cs = await verifyReceipt(asFile(signed), { ...opts(), maxPages: 1 });
-    expect(classOf(cs, 'no duplicate payout')).toBe('INCOMPLETE');
+    expect(classOf(cs, 'payouts for this obligation')).toBe('INCOMPLETE');
     expect(exitCodeFor(cs)).toBe(3);
-    expect(classOf(await verifyReceipt(asFile(signed), opts()), 'no duplicate payout')).toBe(
+    expect(classOf(await verifyReceipt(asFile(signed), opts()), 'payouts for this obligation')).toBe(
       'CHAIN_VERIFIED',
     );
   });
@@ -383,7 +385,69 @@ describe('receipt-verify: pruned payout history', () => {
     const payoutTx = w.fh.records.find((r) => r.txHash === ob.txHash)!;
     w.fh.prunedBelowId = BigInt(payoutTx.id); // creation (and everything before the payout) pruned
     const cs = await verifyReceipt(asFile(signed), opts());
-    expect(classOf(cs, 'no duplicate payout')).toBe('INCOMPLETE');
+    expect(classOf(cs, 'payouts for this obligation')).toBe('INCOMPLETE');
     expect(exitCodeFor(cs)).toBe(3);
+  });
+});
+
+describe('receipt-verify: duplicate payouts across memo generations (release finding B)', () => {
+  it('a legacy recovery-key-memo payout plus the obligation-memo payout for the same obligation is a contradiction', async () => {
+    const { signed } = await resolvedWorld();
+    const r = signed.receipt as any;
+    expect(r.bindings.memoRule).toBe('obligation-1');
+    const ob = r.chainFacts.outbound;
+    // the memo an older runner (before obligation memos) put on a payout for this recovery
+    const legacyMemo = `sp:${r.issuerAssertions.idempotencyKey.slice(0, 16)}`;
+    expect(legacyMemo).not.toBe(ob.memoText);
+    w.fh.addPayment({
+      from: ob.from,
+      to: ob.to,
+      amount: '2.5000000',
+      memoType: 'text',
+      memo: legacyMemo,
+      txHash: 'e'.repeat(64),
+    });
+    const cs = await verifyReceipt(asFile(signed), opts());
+    // memo level: still only one payment carries the receipt's own memo
+    expect(classOf(cs, 'payouts with the receipt memo')).toBe('CHAIN_VERIFIED');
+    // obligation level: two payouts for one obligation
+    expect(classOf(cs, 'payouts for this obligation')).toBe('CONTRADICTED');
+    expect(cs.find((c) => c.claim === 'payouts for this obligation')?.detail).toContain('e'.repeat(64));
+    expect(exitCodeFor(cs)).toBe(1);
+  });
+
+  it('a v1 receipt (recovery-key memo) is contradicted by a later obligation-memo payout for the same inbound payment', async () => {
+    const { signed } = await resolvedWorld();
+    const r = signed.receipt as any;
+    const obligationMemo = `sp:${r.obligation.key.slice(0, 16)}`;
+    w.fh.addPayment({
+      from: r.chainFacts.outbound.from,
+      to: r.chainFacts.outbound.to,
+      amount: '2.5000000',
+      memoType: 'text',
+      memo: obligationMemo === r.chainFacts.outbound.memoText ? 'sp:0000000000000000' : obligationMemo,
+      txHash: 'd'.repeat(64),
+    });
+    // the runner's payout already carries the obligation memo, so add a legacy one too and expect 2 identified
+    w.fh.addPayment({
+      from: r.chainFacts.outbound.from,
+      to: r.chainFacts.outbound.to,
+      amount: '2.5000000',
+      memoType: 'text',
+      memo: `sp:${r.issuerAssertions.idempotencyKey.slice(0, 16)}`,
+      txHash: 'c'.repeat(64),
+    });
+    const cs = await verifyReceipt(asFile(signed), opts());
+    expect(classOf(cs, 'payouts for this obligation')).toBe('CONTRADICTED');
+  });
+
+  it('the obligation-level claim names its scope: the memos it could derive', async () => {
+    const { signed } = await resolvedWorld();
+    const cs = await verifyReceipt(asFile(signed), opts());
+    const c = cs.find((x) => x.claim === 'payouts for this obligation');
+    expect(c?.class).toBe('CHAIN_VERIFIED');
+    expect(c?.detail).toMatch(/obligation memo/);
+    expect(c?.detail).toMatch(/recovery-key memo/);
+    expect(c?.detail).toMatch(/cannot be derived/);
   });
 });

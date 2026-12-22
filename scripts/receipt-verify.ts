@@ -562,11 +562,28 @@ export async function verifyReceipt(signed: any, o: Options): Promise<Claim[]> {
       );
     }
 
-    // 7. complete payout history: exactly one successful payment carries this recovery's memo
+    // 7. complete payout history (release finding B). Two separate claims:
+    //    - memo level: how many successful payouts carry the receipt's own memo;
+    //    - obligation level: how many successful payouts carry ANY memo this verifier can derive for the obligation:
+    //      the obligation memo (from the inbound operation, schema-independent) and the recovery-key memo used before
+    //      obligation memos existed (from the receipt's recovery key). Recovery keys of other provider intent ids for the
+    //      same payment cannot be derived from a receipt, and the claim says so.
+    const obligationKeyHex = sha256(
+      canon({
+        v: 'shortpaid-obligation-1',
+        network: r.scope.network,
+        operationId: r.chainFacts.inbound.operationId,
+      }),
+    ).toString('hex');
+    const derived = new Map<string, string>([
+      [`sp:${obligationKeyHex.slice(0, 16)}`, 'obligation memo'],
+      [`sp:${String(r.issuerAssertions.idempotencyKey).slice(0, 16)}`, 'recovery-key memo'],
+    ]);
     let cursor = '';
     let pages = 0;
     let reachedEnd = false;
-    const hits: string[] = [];
+    const memoHits: string[] = [];
+    const obligationHits: string[] = [];
     let readable = true;
     let originMissing = false;
     while (pages < o.maxPages) {
@@ -584,14 +601,15 @@ export async function verifyReceipt(signed: any, o: Options): Promise<Claim[]> {
         originMissing = true;
         break;
       }
-      for (const x of recs)
-        if (
-          x.transaction_successful === true &&
-          x.source_account === outb.from &&
-          (x.transaction?.memo ?? null) === outb.memoText &&
-          !hits.includes(x.transaction_hash)
-        )
-          hits.push(x.transaction_hash);
+      for (const x of recs) {
+        if (x.transaction_successful !== true || x.source_account !== outb.from) continue;
+        const isText = x.transaction?.memo_type === 'text';
+        const memo = isText ? (x.transaction?.memo ?? null) : null;
+        if (memo === outb.memoText && !memoHits.includes(x.transaction_hash))
+          memoHits.push(x.transaction_hash);
+        if (memo !== null && derived.has(memo) && !obligationHits.includes(x.transaction_hash))
+          obligationHits.push(x.transaction_hash);
+      }
       if (recs.length < 200) {
         reachedEnd = true;
         break;
@@ -600,37 +618,29 @@ export async function verifyReceipt(signed: any, o: Options): Promise<Claim[]> {
       if (!next || next === cursor) break;
       cursor = next;
     }
-    if (!readable) add('no duplicate payout', 'UNAVAILABLE', 'payout account history unreadable');
-    else if (originMissing)
-      add(
-        'no duplicate payout',
-        'INCOMPLETE',
-        "the payout account's history on this Horizon does not start at its creation (pruned): absence cannot be shown",
-      );
-    else if (hits.length > 1)
-      add(
-        'no duplicate payout',
-        'CONTRADICTED',
-        `${hits.length} payouts carry memo "${outb.memoText}": ${hits.join(', ')}`,
-      );
-    else if (!reachedEnd)
-      add(
-        'no duplicate payout',
-        'INCOMPLETE',
-        `history not fully read in ${pages} pages (raise --max-pages)`,
-      );
-    else if (hits.length === 1 && hits[0] === outb.txHash)
-      add(
-        'no duplicate payout',
-        'CHAIN_VERIFIED',
-        `the full payout history (${pages} page(s)) has exactly this one payout with the memo`,
-      );
-    else
-      add(
-        'no duplicate payout',
-        'CONTRADICTED',
-        `history shows ${hits.join(', ') || 'no payout'} for this memo`,
-      );
+    const scope = `searched ${[...derived].map(([m, k]) => `${k} "${m}"`).join(' and ')}; recovery-key memos of other provider intent ids for this payment cannot be derived from a receipt`;
+    const judge = (name: string, hits: string[], what: string, extra = '') => {
+      if (!readable) return add(name, 'UNAVAILABLE', 'payout account history unreadable');
+      if (originMissing)
+        return add(
+          name,
+          'INCOMPLETE',
+          "the payout account's history on this Horizon does not start at its creation (pruned): absence cannot be shown",
+        );
+      if (hits.length > 1)
+        return add(name, 'CONTRADICTED', `${hits.length} payouts ${what}: ${hits.join(', ')}${extra}`);
+      if (!reachedEnd)
+        return add(name, 'INCOMPLETE', `history not fully read in ${pages} pages (raise --max-pages)`);
+      if (hits.length === 1 && hits[0] === outb.txHash)
+        return add(
+          name,
+          'CHAIN_VERIFIED',
+          `the full payout history (${pages} page(s)) has exactly this one payout ${what}${extra}`,
+        );
+      return add(name, 'CONTRADICTED', `history shows ${hits.join(', ') || 'no payout'} ${what}${extra}`);
+    };
+    judge('payouts with the receipt memo', memoHits, `carrying memo "${outb.memoText}"`);
+    judge('payouts for this obligation', obligationHits, 'for this obligation', ` (${scope})`);
   }
   return out;
 }

@@ -158,13 +158,13 @@ const MUTANTS: Mutant[] = [
     id: 'M17',
     guard: 'verifier: duplicate payout in the history (takeover §14)',
     file: 'scripts/receipt-verify.ts',
-    edits: [['    else if (hits.length > 1)\n', '    else if (hits.length > 99)\n']],
+    edits: [['      if (hits.length > 1)\n', '      if (hits.length > 99)\n']],
   },
   {
     id: 'M18',
     guard: 'verifier: incomplete history is not a pass (takeover §14)',
     file: 'scripts/receipt-verify.ts',
-    edits: [['    else if (!reachedEnd)\n', '    else if (false)\n']],
+    edits: [['      if (!reachedEnd)\n', '      if (false)\n']],
   },
   {
     id: 'M19',
@@ -414,6 +414,27 @@ const MUTANTS: Mutant[] = [
       [
         '    if (!notAfter || Date.parse(this.store.now()) <= Date.parse(notAfter)) return null;',
         '    return null;',
+      ],
+    ],
+  },
+  {
+    id: 'M51',
+    guard:
+      'release B: the verifier counts payouts under the legacy recovery-key memo as payouts for the obligation',
+    file: 'scripts/receipt-verify.ts',
+    edits: [
+      ["      [`sp:${String(r.issuerAssertions.idempotencyKey).slice(0, 16)}`, 'recovery-key memo'],\n", ''],
+    ],
+  },
+  {
+    id: 'M52',
+    guard:
+      'release B: the obligation-level claim is judged on the obligation-level hits, not the memo-level ones',
+    file: 'scripts/receipt-verify.ts',
+    edits: [
+      [
+        "    judge('payouts for this obligation', obligationHits,",
+        "    judge('payouts for this obligation', memoHits,",
       ],
     ],
   },
