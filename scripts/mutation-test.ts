@@ -263,6 +263,9 @@ const MUTANTS: Mutant[] = [
   },
   {
     id: 'M34',
+    // Since release finding A the window is checked twice (after the claim, and again just before signing); removing
+    // only the first is not observable (the full run at 9a7a5ac reported it SURVIVED for that reason), so this mutant
+    // removes the guard as a whole and M48 covers the second check alone.
     guard:
       'no envelope is built after the approval window, even when the provider claim succeeded (post-takeover §7)',
     file: 'apps/runner/src/reconciler.ts',
@@ -271,6 +274,7 @@ const MUTANTS: Mutant[] = [
         '    if (notAfter && Date.parse(store.now()) > Date.parse(notAfter)) {\n      const why =',
         '    if (false) {\n      const why =',
       ],
+      ['    if (remainingMs < MIN_SIGNING_WINDOW_MS) {', '    if (false) {'],
     ],
   },
   {
