@@ -71,6 +71,9 @@ export interface RecoveryRow {
   providerCompletedAt: string | null;
   /** the provider's signed acknowledgement (JSON), when it gave a valid one */
   providerAckAttestation: string | null;
+  /** when the provider claim was released (release finding D1), and how (JSON: mode, actor, note) */
+  providerClaimReleasedAt: string | null;
+  providerClaimRelease: string | null;
   attempts: number;
   lastError: string | null;
   createdAt: string;
@@ -634,11 +637,36 @@ export class Store {
       providerClaimedAt: strOrNull(r.provider_claimed_at),
       providerCompletedAt: strOrNull(r.provider_completed_at),
       providerAckAttestation: strOrNull(r.provider_ack_attestation),
+      providerClaimReleasedAt: strOrNull(r.provider_claim_released_at),
+      providerClaimRelease: strOrNull(r.provider_claim_release),
       attempts: num(r.attempts),
       lastError: strOrNull(r.last_error),
       createdAt: str(r.created_at),
       updatedAt: str(r.updated_at),
     };
+  }
+
+  /**
+   * Record a provider claim release once (release finding D1). Compare-and-set on a closed (REVOKED) recovery that
+   * held a claim and has no release yet; the database triggers enforce the same rules.
+   */
+  recordClaimRelease(
+    intentId: string,
+    actor: string,
+    detail: { mode: 'provider' | 'manual'; note: string; providerVersion?: number },
+  ): boolean {
+    const at = this.now();
+    const r = this.db.run(
+      `UPDATE recoveries SET provider_claim_released_at=?, provider_claim_release=?, updated_at=?
+       WHERE intent_id=? AND state='REVOKED' AND provider_claimed_at IS NOT NULL AND provider_claim_released_at IS NULL`,
+      at,
+      JSON.stringify({ ...detail, actor }),
+      at,
+      intentId,
+    );
+    if (r.changes !== 1) return false;
+    this.audit(actor, 'PROVIDER_CLAIM_RELEASED', intentId, detail);
+    return true;
   }
 
   getRecovery(intentId: string): RecoveryRow | undefined {

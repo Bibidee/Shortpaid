@@ -24,7 +24,8 @@ export type ProviderCapability =
   | 'observe.version' // records carry a monotonic version
   | 'resolve.claim' // atomic recovery claim on an exact version
   | 'resolve.acknowledge' // durable completion acknowledgement
-  | 'resolve.signed-acknowledgement'; // the acknowledgement is signed by the provider
+  | 'resolve.signed-acknowledgement' // the acknowledgement is signed by the provider
+  | 'resolve.release'; // a claim can be released, by its holder only, while nothing was paid (release finding D1)
 
 export type RecommendedAction =
   | 'NONE'

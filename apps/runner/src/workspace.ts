@@ -175,6 +175,23 @@ async function openCase(id) {
     b.addEventListener('click', () => act(id, 'close-review', { note: n.value }));
     a.append(h, p, nl, n, cl, c, b);
   }
+  if (rs === 'REVOKED' && rec && rec.providerClaimedAt && !rec.providerClaimReleasedAt && mode === 'resolve') {
+    const h = el('h3', 'Release the provider claim');
+    const p = el('p', 'The case is closed without a payout, and the provider still holds this claim. Releasing hands the obligation back to the provider. Refused unless the ledger shows no payout for this obligation and no stored envelope that could still apply. Nothing is released automatically.', 'note');
+    const nl = el('label', 'Why (recorded in the audit log and sent to the provider)'); nl.htmlFor = 'release-note';
+    const n = el('input'); n.id = 'release-note'; n.autocomplete = 'off';
+    const ml = el('label', ''); const m = el('input'); m.type = 'checkbox'; m.id = 'release-manual';
+    ml.htmlFor = 'release-manual'; ml.append(m, document.createTextNode(' I released it at the provider myself (for a provider that cannot release)'));
+    const cl = el('label', 'Type the intent id exactly'); cl.htmlFor = 'confirm-release';
+    const c = el('input'); c.id = 'confirm-release'; c.autocomplete = 'off';
+    const b = el('button', 'Release the claim', 'secondary'); b.type = 'button'; b.disabled = true;
+    const upd = () => { b.disabled = c.value !== id || n.value.trim().length < 3; };
+    n.addEventListener('input', upd); c.addEventListener('input', upd);
+    b.addEventListener('click', () => act(id, 'release-claim', { note: n.value, manual: m.checked }));
+    a.append(h, p, nl, n, ml, cl, c, b);
+  } else if (rec && rec.providerClaimReleasedAt) {
+    a.append(el('p', 'The provider claim was released at ' + rec.providerClaimReleasedAt + '.', 'note'));
+  }
   const rc = await api('/api/cases/' + encodeURIComponent(id) + '/receipt');
   $('receipt').textContent = rc.status === 200 ? JSON.stringify(rc.body, null, 2) : 'No recovery for this case.';
   $('detail-h').focus();

@@ -177,9 +177,10 @@ export async function startOperatorServer(
           // the shared view only: the salts that open its commitments are not sent anywhere
           return send(res, 200, m[2] === 'report' ? rep : shareReport(rep).shared);
         }
-        m = /^\/api\/cases\/([^/]{1,480})\/(propose|approve|renew|acknowledge|resume|close-review)$/.exec(
-          path,
-        );
+        m =
+          /^\/api\/cases\/([^/]{1,480})\/(propose|approve|renew|acknowledge|resume|close-review|release-claim)$/.exec(
+            path,
+          );
         const pid = m ? caseId(m[1] as string) : null;
         if (req.method === 'POST' && m && pid) {
           const id = pid;
@@ -193,6 +194,21 @@ export async function startOperatorServer(
             }
             if (note.length < 3) return send(res, 400, { code: 'NOTE_REQUIRED' });
             const out = await r.resolveReview(id, actor, note.slice(0, 500));
+            return send(res, out.ok ? 200 : 409, out);
+          }
+          if (m[2] === 'release-claim') {
+            let b: { note?: unknown; manual?: unknown; originalStopped?: unknown };
+            try {
+              b = JSON.parse(body || '{}') as typeof b;
+            } catch {
+              return send(res, 400, { code: 'BAD_JSON' });
+            }
+            const note = String(b.note ?? '').trim();
+            if (note.length < 3) return send(res, 400, { code: 'NOTE_REQUIRED' });
+            const out = await r.releaseClaim(id, actor, note.slice(0, 500), {
+              manual: b.manual === true,
+              inheritedAcknowledged: b.originalStopped === true,
+            });
             return send(res, out.ok ? 200 : 409, out);
           }
           if (m[2] === 'propose') {

@@ -251,6 +251,23 @@ CREATE TRIGGER acknowledgement_attempts_no_update BEFORE UPDATE ON acknowledgeme
 CREATE TRIGGER acknowledgement_attempts_no_delete BEFORE DELETE ON acknowledgement_attempts BEGIN SELECT RAISE(ABORT, 'acknowledgement log is append-only'); END;
 `;
 
+// Release finding D1: a provider claim held for a recovery that ended without a payout can be released, once, by the
+// holder. Recorded write-once: the release itself, and how it happened (through the provider's capability, or by an
+// operator at the provider for providers without one).
+const MIGRATION_7 = `
+ALTER TABLE recoveries ADD COLUMN provider_claim_released_at TEXT;
+ALTER TABLE recoveries ADD COLUMN provider_claim_release TEXT;
+CREATE TRIGGER recoveries_claim_release_once BEFORE UPDATE OF provider_claim_released_at ON recoveries
+WHEN OLD.provider_claim_released_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'a provider claim release is recorded once'); END;
+CREATE TRIGGER recoveries_claim_release_rules BEFORE UPDATE OF provider_claim_released_at ON recoveries
+WHEN NEW.provider_claim_released_at IS NOT NULL AND (NEW.state <> 'REVOKED' OR NEW.provider_claimed_at IS NULL)
+BEGIN SELECT RAISE(ABORT, 'only a claim held by a recovery closed without payout can be released'); END;
+CREATE TRIGGER recoveries_released_stays_closed BEFORE UPDATE OF state ON recoveries
+WHEN OLD.provider_claim_released_at IS NOT NULL AND NEW.state <> OLD.state
+BEGIN SELECT RAISE(ABORT, 'a recovery whose claim was released stays closed'); END;
+`;
+
 export const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
   { version: 1, sql: MIGRATION_1 },
   { version: 2, sql: MIGRATION_2 },
@@ -258,6 +275,7 @@ export const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
   { version: 4, sql: MIGRATION_4 },
   { version: 5, sql: MIGRATION_5 },
   { version: 6, sql: MIGRATION_6 },
+  { version: 7, sql: MIGRATION_7 },
 ];
 
 export const LATEST_SCHEMA = Math.max(...MIGRATIONS.map((m) => m.version));

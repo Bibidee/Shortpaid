@@ -29,6 +29,9 @@ const USAGE = `usage: shortpaid <command> [args]
                                   renew an approval that expired after the provider claim and before
                                   anything was signed (fresh evidence is re-checked), then execute
   close-review <intent-id> --confirm <intent-id> --note <text> --operator-token <token>
+  release-claim <intent-id> --confirm <intent-id> --note <text> --operator-token <token> [--manual]
+                                  [--original-stopped]  release a closed case's provider claim after ledger checks;
+                                  --manual records a release made at a provider that cannot release
                                   close a REVIEW case as "no payout" (refused while the stored envelope could
                                   still apply or is on the ledger); a provider claim stays with the provider
   ack-retry <intent-id>           ask the provider again to acknowledge a confirmed payout (also after a dead letter)
@@ -212,6 +215,23 @@ async function main(argv: string[]): Promise<number> {
         return (console.error('refused: operator token rejected'), 3);
       }
       const out = await r.resolveReview(id, 'operator', note.slice(0, 500));
+      json(out);
+      return out.ok ? 0 : 4;
+    }
+    case 'release-claim': {
+      if (!id) return (console.error(USAGE), 2);
+      if (flag('confirm') !== id)
+        return (console.error('refused: --confirm must repeat the intent id exactly'), 2);
+      const note = flag('note') ?? '';
+      if (note.trim().length < 3) return (console.error('refused: --note must say why (it is audited)'), 2);
+      if (!safeEqual(flag('operator-token') ?? '', config.operatorToken)) {
+        store.audit('unauthenticated', 'CLAIM_RELEASE_DENIED', id, { denial: 'BAD_OPERATOR_TOKEN' });
+        return (console.error('refused: operator token rejected'), 3);
+      }
+      const out = await r.releaseClaim(id, 'operator', note.slice(0, 500), {
+        manual: rest.includes('--manual'),
+        inheritedAcknowledged: rest.includes('--original-stopped'),
+      });
       json(out);
       return out.ok ? 0 : 4;
     }

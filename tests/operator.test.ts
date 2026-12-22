@@ -108,6 +108,20 @@ describe('operator API (R11)', () => {
     expect(await ok.json()).toEqual({ ok: true, providerClaimRetained: true });
     expect(w.store.getRecovery(id)?.state).toBe('REVOKED');
     expect((await close(JSON.stringify({ note: 'again' }))).status).toBe(409);
+    // release finding D1: the closed case's provider claim can be released through the API
+    const release = (body: string) =>
+      call(srv!.url, `/api/cases/${id}/release-claim`, {
+        method: 'POST',
+        body,
+        headers: { 'content-type': 'application/json' },
+      });
+    expect((await release('{}')).status).toBe(400);
+    const rel = await release(JSON.stringify({ note: 'provider takes the obligation back' }));
+    expect(rel.status).toBe(200);
+    expect(await rel.json()).toEqual({ ok: true, mode: 'provider', idempotent: false });
+    expect((await release(JSON.stringify({ note: 'again please' }))).status).toBe(409);
+    const detail = await (await call(srv.url, `/api/cases/${id}`)).json();
+    expect(detail.recovery.providerClaimReleasedAt).not.toBeNull();
     expect(w.payoutsOnLedger()).toBe(0);
   });
 
@@ -235,6 +249,27 @@ describe('CLI refusals (R11)', () => {
     expect(w.store.listAudit(id).map((a) => a.event)).toEqual(
       expect.arrayContaining(['REVIEW_CLOSE_DENIED', 'REVIEW_RESOLVED_NO_PAYOUT']),
     );
+    // release finding D1: release the claim from the CLI, with the same confirm, note and token rules
+    w.store.db.close();
+    (w as unknown as { store?: unknown }).store = undefined;
+    const rel = [
+      'release-claim',
+      id,
+      '--confirm',
+      id,
+      '--note',
+      'provider takes it back',
+      '--operator-token',
+    ];
+    expect((await runCli([...rel, 'nope'], env)).code).toBe(3);
+    expect((await runCli(['release-claim', id, '--note', 'x y z', '--operator-token', tok], env)).code).toBe(
+      2,
+    );
+    const released = await runCli([...rel, tok], env);
+    expect(released.code, released.err).toBe(0);
+    expect(JSON.parse(released.out)).toEqual({ ok: true, mode: 'provider', idempotent: false });
+    w.newReconciler();
+    expect(w.store.getRecovery(id)?.providerClaimReleasedAt).not.toBeNull();
     expect(w.payoutsOnLedger()).toBe(0);
   });
 

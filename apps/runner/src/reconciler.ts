@@ -16,7 +16,7 @@ import {
   type Memo,
   type Verdict,
 } from '@shortpaid/core';
-import { canResolve, type ObservationPort, type ResolutionPort } from '@shortpaid/provider';
+import { canRelease, canResolve, type ObservationPort, type ResolutionPort } from '@shortpaid/provider';
 import type { HorizonClient } from '@shortpaid/stellar';
 import {
   HorizonError,
@@ -1809,7 +1809,115 @@ export class Reconciler {
     this.store.audit(actor, 'REVIEW_RESOLVED_NO_PAYOUT', intentId, { note, providerClaimRetained });
     return { ok: true, providerClaimRetained };
   }
+
+  /**
+   * Release the provider claim of a recovery that ended without a payout (release finding D1), so the provider can
+   * handle the obligation itself. Never automatic: an operator asks for it, and it is refused unless the ledger shows,
+   * from complete history, that
+   *   - no stored envelope of this recovery applied or can still apply (failed, or absent with the ledger past its
+   *     time bound), and
+   *   - no payout for this obligation exists in the payout account under any memo the runner derives for it.
+   * Unreadable evidence refuses (the claim stays held). The provider compares and sets on the claim key and its
+   * claimed, unfinished state, so only the holder can release, and only once. A provider without a release capability
+   * keeps the claim: the operator releases it there and records that here (`manual`), after the same ledger checks.
+   */
+  async releaseClaim(
+    intentId: string,
+    actor: string,
+    note: string,
+    o: { manual?: boolean; inheritedAcknowledged?: boolean } = {},
+  ): Promise<
+    | { ok: true; mode: 'provider' | 'manual'; idempotent: boolean }
+    | { ok: false; denial: ReleaseDenial; detail?: string }
+  > {
+    const { store } = this;
+    const deny = (denial: ReleaseDenial, detail?: string) => {
+      store.audit(actor, 'CLAIM_RELEASE_DENIED', intentId, { denial, detail: detail ?? null });
+      return detail === undefined ? { ok: false as const, denial } : { ok: false as const, denial, detail };
+    };
+    const trimmed = note.trim();
+    if (trimmed.length < 3 || trimmed.length > 500)
+      return deny('INVALID_NOTE', 'a note of 3 to 500 characters is required');
+    const rec = store.getRecovery(intentId);
+    if (!rec) return deny('NO_RECOVERY');
+    if (rec.providerClaimReleasedAt) return deny('ALREADY_RELEASED', rec.providerClaimReleasedAt);
+    if (rec.state !== 'REVOKED')
+      return deny('NOT_CLOSED', `recovery is ${rec.state}; close it as unpaid first`);
+    if (!rec.providerClaimedAt) return deny('NO_CLAIM_HELD');
+    if (this.inheritedFromBackup(rec) && !o.inheritedAcknowledged)
+      return deny(
+        'INHERITED_CLAIM',
+        'this claim was inherited from a restored backup; the original deployment may still hold it: confirm the original is stopped',
+      );
+    if (rec.outboundTxHash) {
+      let found: TxLookup;
+      try {
+        found = await lookupTransaction(this.horizon, rec.outboundTxHash);
+      } catch (e) {
+        return deny('LEDGER_UNREADABLE', (e as Error).message);
+      }
+      if (found.found && found.successful) return deny('PAYOUT_ON_LEDGER', rec.outboundTxHash);
+      if (!found.found) {
+        const dead = await this.envelopeExpired(rec);
+        if (dead === 'unknown') return deny('LEDGER_UNREADABLE', 'cannot read ledger time');
+        if (dead !== 'expired') return deny('ENVELOPE_STILL_VALID', rec.outboundTxHash);
+      }
+    }
+    const payload = JSON.parse(rec.immutablePayload as string) as PayoutPayload;
+    const prior = await this.priorPayoutOnLedger(payload, null);
+    if (prior.status === 'found') return deny('PAYOUT_ON_LEDGER', prior.txHash);
+    if (prior.status === 'unknown') return deny('PAYOUT_HISTORY_UNREADABLE', prior.detail);
+
+    if (o.manual) {
+      if (!store.recordClaimRelease(intentId, actor, { mode: 'manual', note: trimmed }))
+        return deny('CONCURRENT_CHANGE');
+      return { ok: true, mode: 'manual', idempotent: false };
+    }
+    if (!canRelease(this.provider))
+      return deny(
+        'MANUAL_RELEASE_REQUIRED',
+        `${this.provider.scope} offers no claim release; release it at the provider, then record it with --manual`,
+      );
+    const r = await this.provider.releaseClaim(intentId, Store.claimKeyOf(rec), trimmed);
+    if (!r.ok) {
+      if (r.snapshot) store.upsertIntentSnapshot(r.snapshot);
+      return deny(r.code === 'NOT_FOUND' ? 'PROVIDER_STATE_CHANGED' : r.code, r.snapshot?.providerState);
+    }
+    store.upsertIntentSnapshot(r.snapshot);
+    if (
+      !store.recordClaimRelease(intentId, actor, {
+        mode: 'provider',
+        note: trimmed,
+        providerVersion: r.snapshot.providerVersion,
+      })
+    )
+      return deny('CONCURRENT_CHANGE');
+    return { ok: true, mode: 'provider', idempotent: r.idempotent };
+  }
+
+  /** Release finding E hook: true when this recovery's approval came from a database restored from a backup. */
+  private inheritedFromBackup(_rec: RecoveryRow): boolean {
+    return false;
+  }
 }
+
+/** Why a claim release was refused; nothing was changed at the provider or here. */
+export type ReleaseDenial =
+  | 'NO_RECOVERY'
+  | 'NOT_CLOSED'
+  | 'NO_CLAIM_HELD'
+  | 'ALREADY_RELEASED'
+  | 'PAYOUT_ON_LEDGER'
+  | 'ENVELOPE_STILL_VALID'
+  | 'LEDGER_UNREADABLE'
+  | 'PAYOUT_HISTORY_UNREADABLE'
+  | 'INHERITED_CLAIM'
+  | 'MANUAL_RELEASE_REQUIRED'
+  | 'CLAIM_MISMATCH'
+  | 'PROVIDER_STATE_CHANGED'
+  | 'PROVIDER_UNAVAILABLE'
+  | 'CONCURRENT_CHANGE'
+  | 'INVALID_NOTE';
 
 export interface PayoutPayload {
   kind: 'testnet-payout-proxy';

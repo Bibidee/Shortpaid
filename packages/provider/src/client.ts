@@ -1,7 +1,7 @@
 import type { Attestation, ProviderAcknowledgementStatement } from '@shortpaid/receipts';
 import { parseStroops, type IntentRecord } from '@shortpaid/core';
 import type { ProviderIntentSnapshot } from '@shortpaid/store';
-import type { ClaimResult, CompleteResult, ProviderPort } from './port.ts';
+import type { ClaimReleasePort, ClaimResult, CompleteResult, ReleaseResult } from './port.ts';
 
 interface ProviderRecordJson {
   id: string;
@@ -42,7 +42,7 @@ export function toSnapshot(scope: string, r: ProviderRecordJson): ProviderIntent
 }
 
 /** ProviderPort implementation for the controlled fixture (HTTP, bearer token, loopback). */
-export class FixtureProviderClient implements ProviderPort {
+export class FixtureProviderClient implements ClaimReleasePort {
   readonly scope: string;
   readonly capabilities = [
     'observe.list',
@@ -51,6 +51,7 @@ export class FixtureProviderClient implements ProviderPort {
     'resolve.claim',
     'resolve.acknowledge',
     'resolve.signed-acknowledgement',
+    'resolve.release',
   ] as const;
   private readonly baseUrl: string;
   private readonly token: string;
@@ -140,6 +141,32 @@ export class FixtureProviderClient implements ProviderPort {
           ok: false,
           code: 'PROVIDER_STATE_CHANGED',
           snapshot: j?.record ? toSnapshot(this.scope, j.record) : null,
+        };
+      return { ok: false, code: 'PROVIDER_UNAVAILABLE', snapshot: null };
+    } catch {
+      return { ok: false, code: 'PROVIDER_UNAVAILABLE', snapshot: null };
+    }
+  }
+
+  async releaseClaim(id: string, claimKey: string, reason: string): Promise<ReleaseResult> {
+    try {
+      const { status, json } = await this.call(
+        'POST',
+        `/intents/${encodeURIComponent(id)}/recovery-release`,
+        {
+          claim_key: claimKey,
+          reason,
+        },
+      );
+      const j = json as { idempotent?: boolean; record?: ProviderRecordJson; code?: string } | null;
+      const snapshot = j?.record ? toSnapshot(this.scope, j.record) : null;
+      if (status === 200 && snapshot) return { ok: true, idempotent: j?.idempotent === true, snapshot };
+      if (status === 404) return { ok: false, code: 'NOT_FOUND', snapshot: null };
+      if (status === 409)
+        return {
+          ok: false,
+          code: j?.code === 'CLAIM_MISMATCH' ? 'CLAIM_MISMATCH' : 'PROVIDER_STATE_CHANGED',
+          snapshot,
         };
       return { ok: false, code: 'PROVIDER_UNAVAILABLE', snapshot: null };
     } catch {

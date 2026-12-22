@@ -468,6 +468,41 @@ const MUTANTS: Mutant[] = [
     edits: [["    if (o.kind === 'creation' || o.kind === 'boundary')", '    if (true)']],
   },
   {
+    id: 'M57',
+    guard: 'release D1: a claim is never released while a payout for the obligation is on the ledger',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [["    if (prior.status === 'found') return deny('PAYOUT_ON_LEDGER', prior.txHash);", '']],
+  },
+  {
+    id: 'M58',
+    guard: 'release D1: a claim is never released while a stored envelope could still apply',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [["        if (dead !== 'expired') return deny('ENVELOPE_STILL_VALID', rec.outboundTxHash);", '']],
+  },
+  {
+    id: 'M59',
+    guard: 'release D1: the provider releases only for the holder of the claim (compare-and-set on the key)',
+    file: 'packages/provider/src/server.ts',
+    edits: [
+      [
+        "          if (r.claim_key !== b.claim_key)\n            return send(res, 409, { code: 'CLAIM_MISMATCH', record: record(r) });\n          if (r.state !== 'pending_receiver')",
+        "          if (r.state !== 'pending_receiver')",
+      ],
+      [
+        "WHERE id=? AND state='pending_receiver' AND claim_key=? AND payout_tx_hash IS NULL\",\n              iso(),\n              id,\n              b.claim_key,",
+        "WHERE id=? AND state='pending_receiver' AND payout_tx_hash IS NULL\",\n              iso(),\n              id,",
+      ],
+    ],
+  },
+  {
+    id: 'M60',
+    guard: 'release D1: a payout-history guard that cannot be read refuses the release',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      ["    if (prior.status === 'unknown') return deny('PAYOUT_HISTORY_UNREADABLE', prior.detail);", ''],
+    ],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',

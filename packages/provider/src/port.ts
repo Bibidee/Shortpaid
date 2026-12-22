@@ -49,6 +49,32 @@ export interface ResolutionPort extends ObservationPort {
   completeRecovery(id: string, claimKey: string, payoutTxHash: string): Promise<CompleteResult>;
 }
 
+export type ReleaseResult =
+  | { ok: true; idempotent: boolean; snapshot: ProviderIntentSnapshot }
+  | {
+      ok: false;
+      code: 'CLAIM_MISMATCH' | 'PROVIDER_STATE_CHANGED' | 'PROVIDER_UNAVAILABLE' | 'NOT_FOUND';
+      snapshot: ProviderIntentSnapshot | null;
+    };
+
+/**
+ * Optional claim release (release finding D1): the holder of a claim hands the obligation back to the provider when
+ * no payout was made. The provider must compare-and-set on the claim key and the claimed, unfinished state; a released
+ * key can never claim again. A provider without it keeps the claim, and an operator releases it there manually.
+ */
+export interface ClaimReleasePort extends ResolutionPort {
+  releaseClaim(id: string, claimKey: string, reason: string): Promise<ReleaseResult>;
+}
+
+/** True only for a resolution port that declares and implements claim release. */
+export function canRelease(p: ObservationPort): p is ClaimReleasePort {
+  return (
+    canResolve(p) &&
+    p.capabilities.includes('resolve.release') &&
+    typeof (p as Partial<ClaimReleasePort>).releaseClaim === 'function'
+  );
+}
+
 /** The fixture's full port (kept as the historical name). */
 export type ProviderPort = ResolutionPort;
 

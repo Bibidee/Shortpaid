@@ -50,6 +50,9 @@ const createBody = z
     expiry_seconds: z.number().int().min(60).max(86_400).optional(),
   })
   .strict();
+const releaseBody = z
+  .object({ claim_key: z.string().regex(/^[0-9a-f]{64}$/), reason: z.string().min(3).max(500) })
+  .strict();
 const claimBody = z
   .object({ expected_version: z.number().int().min(1), claim_key: z.string().regex(/^[0-9a-f]{64}$/) })
   .strict();
@@ -390,6 +393,14 @@ export async function startProvider(o: ProviderOptions): Promise<ProviderHandle>
           const b = claimBody.parse(await readJson(req));
           const r = getRow(id);
           if (!r) return send(res, 404, { code: 'NOT_FOUND' });
+          if (
+            db.get(
+              'SELECT 1 AS x FROM provider_released_claims WHERE intent_id = ? AND claim_key = ?',
+              id,
+              b.claim_key,
+            )
+          )
+            return send(res, 409, { code: 'CLAIM_RELEASED', record: record(r) });
           // atomic exclusion: only the exact pending_sender version can be claimed; a late callback then no-ops
           const u = db.run(
             "UPDATE provider_intents SET state='pending_receiver', claim_key=?, version=version+1, updated_at=? WHERE id=? AND state='pending_sender' AND version=?",
@@ -406,6 +417,52 @@ export async function startProvider(o: ProviderOptions): Promise<ProviderHandle>
           const cur = getRow(id) as IntentRow;
           if (cur.claim_key === b.claim_key) return send(res, 200, { idempotent: true, record: record(cur) });
           return send(res, 409, { code: 'PROVIDER_STATE_CHANGED', record: record(cur) });
+        }
+        m = /^\/intents\/([\w-]{1,64})\/recovery-release$/.exec(path);
+        if (req.method === 'POST' && m) {
+          // Release finding D1: only the holder of the claim can release it, and only while the intent is still
+          // claimed and unfinished. The intent returns to the provider's own handling (pending_sender, new version);
+          // a released claim key can never be used again. Repeating a release with the same key is idempotent.
+          const id = m[1] as string;
+          const b = releaseBody.parse(await readJson(req));
+          const r = getRow(id);
+          if (!r) return send(res, 404, { code: 'NOT_FOUND' });
+          const done = db.get(
+            'SELECT released_at FROM provider_released_claims WHERE intent_id = ? AND claim_key = ?',
+            id,
+            b.claim_key,
+          );
+          if (done) return send(res, 200, { idempotent: true, record: record(r) });
+          if (r.claim_key !== b.claim_key)
+            return send(res, 409, { code: 'CLAIM_MISMATCH', record: record(r) });
+          if (r.state !== 'pending_receiver')
+            return send(res, 409, { code: 'PROVIDER_STATE_CHANGED', record: record(r) });
+          let released = false;
+          db.transaction(() => {
+            const u = db.run(
+              "UPDATE provider_intents SET state='pending_sender', claim_key=NULL, version=version+1, updated_at=? WHERE id=? AND state='pending_receiver' AND claim_key=? AND payout_tx_hash IS NULL",
+              iso(),
+              id,
+              b.claim_key,
+            );
+            if (u.changes !== 1) return;
+            db.run(
+              'INSERT INTO provider_released_claims (intent_id, claim_key, released_at, reason) VALUES (?, ?, ?, ?)',
+              id,
+              b.claim_key,
+              iso(),
+              b.reason,
+            );
+            released = true;
+          });
+          if (!released)
+            return send(res, 409, {
+              code: 'PROVIDER_STATE_CHANGED',
+              record: record(getRow(id) as IntentRow),
+            });
+          const row = getRow(id) as IntentRow;
+          history(id, Number(row.version), 'pending_sender', `recovery claim released: ${b.reason}`);
+          return send(res, 200, { idempotent: false, record: record(row) });
         }
         m = /^\/intents\/([\w-]{1,64})\/complete$/.exec(path);
         if (req.method === 'POST' && m) {

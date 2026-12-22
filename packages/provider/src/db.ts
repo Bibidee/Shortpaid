@@ -35,6 +35,13 @@ CREATE TABLE IF NOT EXISTS provider_history (
   at TEXT NOT NULL,
   note TEXT NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS provider_released_claims (
+  intent_id TEXT NOT NULL REFERENCES provider_intents(id),
+  claim_key TEXT NOT NULL,
+  released_at TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  PRIMARY KEY (intent_id, claim_key)
+) STRICT;
 CREATE TABLE IF NOT EXISTS provider_cursor (name TEXT PRIMARY KEY, cursor TEXT NOT NULL) STRICT;
 `);
 }
