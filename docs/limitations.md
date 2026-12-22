@@ -51,5 +51,5 @@
 - **Independence**: the verifier shares Horizon as data source and Node built-ins with the product; it shares no
   matching code.
 - **Hosting**: the static site is deployed on Vercel Hobby (https://shortpaid-proof.vercel.app). Hobby is personal/non-commercial; eligibility for a prize event is unconfirmed. `wrangler.jsonc` (Cloudflare) remains prepared, not deployed.
-- **Not done / not possible here**: Node 24 (22 used), a recorded video (script provided in `docs/submission.md`), a release tag, external feedback, confirmation of the official rules page (it was not
+- **Not done / not possible here**: Node 24 (22 used), a narrated video (a silent walkthrough recording is in `evidence/demo/` since 2026-12-22; the script is in `docs/submission.md`), the release tag (`v0.1.0` is prepared and needs the owner's merge authorization), external feedback, confirmation of the official rules page (it was not
   retrievable: HTTP 405), so the cutoff and rubric weights remain provisional.

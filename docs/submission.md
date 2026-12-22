@@ -1,4 +1,4 @@
-# Submission package. Status: READY_FOR_OWNER (not submitted)
+# Submission package. Status: READY_FOR_OWNER (not submitted; release v0.1.0)
 
 Submitting requires the owner's explicit authorization. Event: Stellar Hacks: Full Orbit.
 
@@ -78,36 +78,45 @@ The real-anchor adapter (`packages/anchor`) maps SEP-24 records into the same ma
   - provider: the fixture
   - runner: the CLI and the loopback API
   - web: the static judge site
-- **Tests:** 186, including:
+- **Tests:** 379 (at `v0.1.0`), including:
   - a 6-process approval race
   - 40 frozen matcher cases
   - runner fault injection
   - an anchor adapter suite with SEP-10 signature checks
   - exact-stroop payment verification for the browser and the verifier, including a 1-stroop tamper and multi-operation transactions
-- **Mutation testing:** 7 of 7 deliberately broken guards were caught.
+- **Mutation testing:** every financial guard is broken once on a clean tree (64 mutants at `v0.1.0`;
+  `evidence/mutation/`); a surviving mutant is analyzed and recorded, never hidden.
+- **SDK on npm:** `@shortpaid/core@0.1.0`, `@shortpaid/receipts@0.1.0`; verify a receipt with
+  `npx -p @shortpaid/receipts shortpaid-verify-receipt receipt.json` (`docs/sdk.md`).
 - **CI:** GitHub Actions runs `pnpm check`.
 
 ## Transaction references (testnet; re-check at `https://horizon-testnet.stellar.org/transactions/<hash>`)
 
-| What                                                 | Hash                                                               |
-| ---------------------------------------------------- | ------------------------------------------------------------------ |
-| Fixture: missed customer payment (H-M1)              | `4a26143f7b066360e4574590d7c200b37cda76f185c46e08ec06e63e17444fbe` |
-| Fixture: its one recovery                            | `0b73d29093e20c2cff6b4053963ef355ac0d5e555373aad038c92f90ace876ca` |
-| Anchor: healthy payment H1 (anchor completed it)     | `3b5e6c0fa300446a1e875891af191d7dca8805f20a68b586f2d4acf37cc0e350` |
-| Anchor: wrong-memo payment W1 (anchor still pending) | `ea26ea479bd13cc932d25cd4405650fd8b4fd8993780ab882bbfe1c4067d34a5` |
-| Anchor: underpayment A1 (anchor still pending)       | `10e8022d9d9320e2da06457fa626f4f12ca16c48cc173cf0d8999212794f704d` |
-| Anchor: double payment D1, unrecorded second         | `887832042a3d985b460432c97dfa9decccc888030f023e63984fb089a17278bb` |
+| What                                                      | Hash                                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------------ |
+| Fixture: missed customer payment (H-M1)                   | `4a26143f7b066360e4574590d7c200b37cda76f185c46e08ec06e63e17444fbe` |
+| Fixture: its one recovery                                 | `0b73d29093e20c2cff6b4053963ef355ac0d5e555373aad038c92f90ace876ca` |
+| Anchor: healthy payment H1 (anchor completed it)          | `3b5e6c0fa300446a1e875891af191d7dca8805f20a68b586f2d4acf37cc0e350` |
+| Anchor: wrong-memo payment W1 (anchor still pending)      | `ea26ea479bd13cc932d25cd4405650fd8b4fd8993780ab882bbfe1c4067d34a5` |
+| Anchor: underpayment A1 (anchor still pending)            | `10e8022d9d9320e2da06457fa626f4f12ca16c48cc173cf0d8999212794f704d` |
+| Anchor: double payment D1, unrecorded second              | `887832042a3d985b460432c97dfa9decccc888030f023e63984fb089a17278bb` |
+| Release run: authorized recovery (case A)                 | `b13268ee150a30f0266f2abba5b4cf630656cafcf819a415eb89e8b5958b6055` |
+| Release run: recovery resumed after a crash (C)           | `a130ff05da8b2130cbac1675378c58784a52f07cfe49884fdc63e13dea6c3df2` |
+| Release run: original's payout beside a restored copy (E) | `af6322eaae74720c754167b92465cad4ecb23dccb6512684c9d484b41b571915` |
 
-Every hash is listed in `evidence/manifest.json` and `evidence/anchor/*/run.json`.
+Every hash is listed in `evidence/manifest.json`, `evidence/anchor/*/run.json` and
+`evidence/release-runs/*/run.json`.
 
 ## Verification instructions
 
 1. **Browser:**
    - On `/provider`, press "Re-read every payment on testnet".
    - On `/verify`, paste any hash above.
-2. **Terminal:** run `pnpm install && pnpm evidence:verify`. The latest run reported 124 passed and 0 failed. A tampered
-   file causes it to report MISMATCH.
-3. **Full re-run:** run `pnpm check` and `pnpm verify:judge`. To create new real transactions, run `pnpm anchor:run`.
+2. **Terminal:** run `pnpm install && pnpm evidence:verify`. The latest run (2026-12-22) reported 132 passed, 0 failed,
+   0 unavailable. A tampered file causes it to report MISMATCH.
+3. **Receipts, no checkout:** `npx -p @shortpaid/receipts shortpaid-verify-receipt receipt.json` on any receipt under
+   `evidence/receipts/` or `evidence/release-runs/` (exit 0 verified, 1 contradicted, 3 unavailable).
+4. **Full re-run:** run `pnpm check` and `pnpm verify:judge`. To create new real transactions, run `pnpm anchor:run`.
 
 ## Before and after
 
@@ -141,7 +150,10 @@ The full list is in `docs/limitations.md`. Repeat these in the form:
 
 See `docs/judge.md`.
 
-## Demo video script (about 110 s). No video has been recorded; the owner records it.
+## Demo video script (about 110 s)
+
+A silent screen recording of the live site is in `evidence/demo/` (headless browser, no voice-over). A narrated
+video, if wanted, is the owner's to record.
 
 1. **0:00–0:12. Home page.** "On Stellar, a user can pay and the ledger confirms it, but the provider's record still
    says waiting. The standards leave it to you to notice. Shortpaid notices, and recovers exactly once."
@@ -160,12 +172,12 @@ See `docs/judge.md`.
 
 ## Rubric to evidence (reported weights; this maps claims to evidence and is not a self-score)
 
-| Criterion            | Evidence                                                                                                                                                                                                                       | Candid weakness                                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Working product (30) | Live site; real testnet runs; one recovery per obligation, verified on-chain; crash and resume; read-only run against an independent anchor, 8/8; judge suite 37/37 including a testnet outage; exact-amount live verification | Recovery runs only against our fixture; no real provider lost a correct payment                                                             |
-| Innovation (25)      | Ledger-versus-provider reconciliation that refuses ambiguity; one recovery that stores the envelope first and settles by hash; an anchor-claim cross-check                                                                     | Reconciliation as an idea is not new; what's new here is the safety boundary and the evidence behind it                                     |
-| Market fit (25)      | Standards and support pages that document the gap (`ecosystem-validation.md`); real record/ledger gaps observed at SDF's anchor                                                                                                | **No users, interviews or feedback.** Prevalence unknown. Anchors run their own observers.                                                  |
-| Code quality (20)    | Strict TypeScript; pure matcher; DB-level guards; 186 tests; mutation check; independent verifier; an audit that found and fixed a bug; CI green                                                                               | Disclosed audit risks: no lease renewal; DB is the only duplicate guard; the release review found and fixed loose browser-side claim checks |
+| Criterion            | Evidence                                                                                                                                                                                                                       | Candid weakness                                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Working product (30) | Live site; real testnet runs; one recovery per obligation, verified on-chain; crash and resume; read-only run against an independent anchor, 8/8; judge suite 37/37 including a testnet outage; exact-amount live verification | Recovery runs only against our fixture; no real provider lost a correct payment                                                               |
+| Innovation (25)      | Ledger-versus-provider reconciliation that refuses ambiguity; one recovery that stores the envelope first and settles by hash; an anchor-claim cross-check                                                                     | Reconciliation as an idea is not new; what's new here is the safety boundary and the evidence behind it                                       |
+| Market fit (25)      | Standards and support pages that document the gap (`ecosystem-validation.md`); real record/ledger gaps observed at SDF's anchor                                                                                                | **No users, interviews or feedback.** Prevalence unknown. Anchors run their own observers.                                                    |
+| Code quality (20)    | Strict TypeScript; pure matcher; DB-level guards; 379 tests; full mutation suite; independent verifier published on npm; 26 reproduced-and-fixed defects (R1–R26); CI green                                                    | Self-review, not an independent audit; at-most-once depends on provider claim enforcement and complete Horizon history (`docs/invariants.md`) |
 
 ## Deployment
 

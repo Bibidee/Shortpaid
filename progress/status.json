@@ -2,18 +2,22 @@
   "schema_version": 1,
   "project": "Shortpaid",
   "status": "READY_FOR_OWNER_REVIEW",
-  "revision": "50c3ab5",
-  "updated_at_utc": "2026-12-21T14:45:00Z",
+  "revision": "claude/busy-hamilton-2f955g (release v0.1.0 prepared)",
+  "updated_at_utc": "2026-12-22T10:00:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
-  "next_action": "Owner: submit the hackathon entry after confirming the rules (docs/submission.md). Next product step is an Observe pilot with a real team (docs/commercial/pilot-package.md), which needs the owner.",
+  "next_action": "Owner: authorize merging the branch into main (deploys production) and the v0.1.0 tag; revoke the npm publish token shared in chat; set up npm Trusted Publishing; submit the hackathon entry after confirming the rules (docs/submission.md).",
   "blockers": [
     {
       "id": "owner-actions",
-      "detail": "Submission, contacting providers or prospects, publishing the SDK, allowing read-only mainnet observation and any paid service need the owner."
+      "detail": "Merge to main, the release tag, production deployment, submission, contacting providers and any paid service need the owner."
+    },
+    {
+      "id": "npm-token-revocation",
+      "detail": "The npm publish token used for 0.1.0 was shared in chat; only the owner can revoke it on npmjs.com."
     },
     {
       "id": "no-real-provider-claim-port",
-      "detail": "Resolve needs an atomic claim and acknowledgement port; no real provider offers one. Resolve stays fixture-only."
+      "detail": "Resolve, claim release and restore takeover need provider claim/acknowledgement/release ports; no real provider offers them. Resolve stays fixture-only."
     }
   ],
   "checks": [
@@ -208,6 +212,42 @@
       "status": "passed",
       "evidence": ["docs/progress.md"],
       "note": "Owner authorized the merge: main fast-forwarded 0afb5b0 -> 50c3ab5; Vercel production deployment dpl_3EzAXNkUzmYSe5MJ9VQH5VUofozt READY and aliased to shortpaid-proof.vercel.app; live pages 200, Verify shows the receipts section, no page errors."
+    },
+    {
+      "id": "release-findings-a-e",
+      "status": "passed",
+      "evidence": ["docs/takeover/defects.md"],
+      "note": "R21-R26 reproduced by failing tests before each fix; mutants M48-M65 (a pre-sign renewal mutant for D2 was dropped as redundant, stated)."
+    },
+    {
+      "id": "release-mutation",
+      "status": "passed",
+      "evidence": ["evidence/mutation/results-9a7a5ac.json", "evidence/mutation/results.json"],
+      "note": "Full run at 9a7a5ac: 63/64, M34 survived as redundant with the finding-A check; re-pointed and caught. Final full run at the release head recorded in results.json."
+    },
+    {
+      "id": "release-sdk-npm",
+      "status": "passed",
+      "evidence": ["docs/sdk.md", "evidence/sdk/consumer-registry-20261222T091543Z.json"],
+      "note": "@shortpaid/core@0.1.0 and @shortpaid/receipts@0.1.0 published; registry integrity equals the local build; fresh consumer installs from the registry pass. No provenance for 0.1.0."
+    },
+    {
+      "id": "release-testnet-validation",
+      "status": "passed",
+      "evidence": ["evidence/release-runs/release-20261222T091958Z/run.json"],
+      "note": "SP-RELEASE-1: 6/6 cases on the real ledger; receipts verified live; doctored copy rejected."
+    },
+    {
+      "id": "release-verification",
+      "status": "passed",
+      "evidence": ["docs/progress.md"],
+      "note": "pnpm check (379 tests), evidence:verify 132/0/0 live, verify:judge 39/0/0, verify:workspace 21/0."
+    },
+    {
+      "id": "release-merge-and-deploy",
+      "status": "pending",
+      "evidence": ["docs/takeover/handover.md"],
+      "note": "Needs the owner: merge to main, v0.1.0 tag, production verification."
     }
   ]
 }

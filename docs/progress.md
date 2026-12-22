@@ -104,6 +104,23 @@ deployment `dpl_3EzAXNkUzmYSe5MJ9VQH5VUofozt` READY at https://shortpaid-proof.v
 site: `/`, `/verify`, `/demo`, `/provider` return 200 with no page errors, and Verify shows the receipts section with
 the v2 run. These are automated tests and an agent review, not an independent audit.
 
+## Release-hardening round (2026-12-22, final release brief; baseline `a0a03a2`, work on the branch)
+
+| Item                                           | Result                                                                                                                    | Evidence                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| A: approval expiry before the first submission | Fixed (R21)                                                                                                               | `97a7eb8`, `tests/approval-boundaries.test.ts`                        |
+| B: duplicates across memo generations          | Fixed (R22)                                                                                                               | `616efdf`, `tests/receipt-verify.test.ts`                             |
+| C: a 404 is not "no prior payout"              | Fixed (R23)                                                                                                               | `a51c2fd`, `tests/history-availability.test.ts`                       |
+| D1: provider claim release                     | Added (R24, migration 7)                                                                                                  | `c6a64bd`, `tests/claim-release.test.ts`                              |
+| D2: lease heartbeat and fencing                | Fixed (R25)                                                                                                               | `11f261a`, `tests/lease-heartbeat.test.ts`                            |
+| E: restored databases, deployment epochs       | Fixed (R26, migration 8)                                                                                                  | `9a7a5ac`, `tests/restored-deployment.test.ts`                        |
+| Mutation suite (full, clean tree)              | 63/64 at `9a7a5ac` (M34 redundant, re-pointed, caught); final run at the release head in `evidence/mutation/results.json` | `evidence/mutation/results-9a7a5ac.json`                              |
+| SDK                                            | `@shortpaid/core@0.1.0`, `@shortpaid/receipts@0.1.0` published (owner-authorized); registry bytes equal the build         | `docs/sdk.md`, `evidence/sdk/consumer-registry-20261222T091543Z.json` |
+| Testnet validation SP-RELEASE-1                | 6/6 cases, 4 XLM of testnet payouts                                                                                       | `evidence/release-runs/release-20261222T091958Z/`                     |
+| Comprehensive checks                           | `pnpm check` 379 tests; evidence:verify 132/0/0 live; verify:judge 39/0/0; verify:workspace 21/0                          | this section                                                          |
+| Demo recording                                 | 53 s silent walkthrough of the release build                                                                              | `evidence/demo/`                                                      |
+| Release                                        | `v0.1.0`: `CHANGELOG.md`, `docs/releases/v0.1.0.md`; merge, tag and production need the owner                             | `docs/takeover/handover.md`                                           |
+
 ## Verified at the 2026-12-19 checkpoint
 
 - `pnpm check` (format, lint, typecheck, 186 tests, build): pass locally (2026-12-19).
