@@ -1,8 +1,8 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "f454d977ab",
-  "ran_utc": "2026-12-21T14:12:23.714Z",
-  "baseline_tests": 334,
+  "commit": "ea2d82ac9b",
+  "ran_utc": "2026-12-22T10:04:55.391Z",
+  "baseline_tests": 379,
   "mutants": [
     {
       "id": "M1",
@@ -139,6 +139,7 @@
       "caught": true,
       "failing_tests": [
         "when the provider does not enforce claims the payout history is re-read before the first submission: the second instance stops in REVIEW",
+        "payout-history guard: 404 is not an empty history a 404 during the re-check before the first submission: the envelope is not submitted",
         "H4 evidence revalidated between approval and every external effect a second payment appearing after the claim stops the FIRST submission (REVIEW, envelope never sent)",
         "H6 closing a review never strands a live envelope an operator cannot close a REVIEW recovery while its stored envelope is still valid"
       ]
@@ -327,13 +328,13 @@
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
+        "approval expiry between the window check and signing expires during the sender sequence lookup: nothing is signed or sent",
+        "approval expiry between the window check and signing is not signed when the remaining window is too short to submit in",
+        "payout-history guard: 404 is not an empty history the renewal guard treats a 404 the same way",
         "approval expiry after the provider claim claim succeeds, crash before the envelope is built, approval expires: nothing is built or sent",
         "renewing an approval that expired before anything was signed a renewal on fresh evidence authorizes exactly the approved payout, once",
         "renewing an approval that expired before anything was signed is refused when another payment for the obligation appeared, and nothing is signed",
-        "renewing an approval that expired before anything was signed is refused when the payout account already shows a payout for this obligation (restored database)",
-        "renewing an approval that expired before anything was signed is refused when the ledger cannot be read completely",
-        "operator API (R11) opens cases of independent providers (scoped ids with \":\") and closes a review only with a note",
-        "CLI refusals (R11) close-review closes an unsigned REVIEW case as no payout, only with confirm, a note and the token"
+        "renewing an approval that expired before anything was signed is refused when the payout account already shows a payout for this obligation (restored database)"
       ]
     },
     {
@@ -388,6 +389,7 @@
         "financial invariants under random schedules (docs/invariants.md) the schedules reached payouts, crashes, refusals, restores and races (the model is not vacuous)",
         "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice",
         "receipt-verify: structure, cross-field consistency and exact chain identity the payout must be the one this obligation and recovery key call for",
+        "receipt-verify: duplicate payouts across memo generations (release finding B) a legacy recovery-key-memo payout plus the obligation-memo payout for the same obligation is a contradiction",
         "recovery lifecycle happy path: propose -> approve once -> execute -> one payout -> replay changes nothing"
       ]
     },
@@ -416,6 +418,7 @@
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
+        "restored deployment ownership takeover needs --original-stopped; if the original still claims first, the provider refuses the takeover",
         "REVIEW cases whose envelope settles later the settled payout is confirmed and acknowledged, not left in REVIEW",
         "REVIEW cases whose envelope settles later a REVIEW case whose envelope never applied stays in REVIEW and builds nothing new",
         "crash, restart and unknown outcomes (R07, R17) R17: validity window ends with the hash absent -> REVIEW for the operator, never a second envelope"
@@ -455,6 +458,7 @@
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
+        "receiving-account scan: 404 is not the end of the feed a malformed history-origin record is treated as unknown origin, not as a crash or as complete history",
         "history that does not reach the account creation inbound: a duplicate hidden behind a retention boundary cannot make a pruned single candidate look unambiguous"
       ]
     },
@@ -487,6 +491,177 @@
         "financial invariants under random schedules (docs/invariants.md) seed 23",
         "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice",
         "H5 duplicate protection that survives losing the database a fresh database with an amnesiac provider still refuses to pay an obligation already paid on the ledger"
+      ]
+    },
+    {
+      "id": "M48",
+      "guard": "release A: the approval window is checked again immediately before signing (after the sequence lookup)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "approval expiry between the window check and signing expires during the sender sequence lookup: nothing is signed or sent",
+        "approval expiry between the window check and signing is not signed when the remaining window is too short to submit in"
+      ]
+    },
+    {
+      "id": "M49",
+      "guard": "release A: the envelope's ledger time bound never exceeds the approval window",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "the envelope cannot outlive its authorization the signed envelope is valid on the ledger no later than the approval window"
+      ]
+    },
+    {
+      "id": "M50",
+      "guard": "release A: a first submission needs a live approval (checked before and after the ledger re-check)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "first submission after the approval expired signed in time, crash before the first submission, resumed after expiry: the envelope is never submitted",
+        "first submission after the approval expired expires during the ledger re-check immediately before the first submission: not submitted",
+        "first submission after the approval expired a second worker picking the case up after expiry does not submit it"
+      ]
+    },
+    {
+      "id": "M51",
+      "guard": "release B: the verifier counts payouts under the legacy recovery-key memo as payouts for the obligation",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify: duplicate payouts across memo generations (release finding B) a legacy recovery-key-memo payout plus the obligation-memo payout for the same obligation is a contradiction",
+        "receipt-verify: duplicate payouts across memo generations (release finding B) a v1 receipt (recovery-key memo) is contradicted by a later obligation-memo payout for the same inbound payment"
+      ]
+    },
+    {
+      "id": "M52",
+      "guard": "release B: the obligation-level claim is judged on the obligation-level hits, not the memo-level ones",
+      "file": "scripts/receipt-verify.ts",
+      "caught": true,
+      "failing_tests": [
+        "receipt-verify: duplicate payouts across memo generations (release finding B) a legacy recovery-key-memo payout plus the obligation-memo payout for the same obligation is a contradiction",
+        "receipt-verify: duplicate payouts across memo generations (release finding B) a v1 receipt (recovery-key memo) is contradicted by a later obligation-memo payout for the same inbound payment"
+      ]
+    },
+    {
+      "id": "M53",
+      "guard": "release C: a 404 for the payout account history is unknown, never \"no earlier payout\"",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "payout-history guard: 404 is not an empty history a 404 after successful pages (history disappears mid-read): unknown"
+      ]
+    },
+    {
+      "id": "M54",
+      "guard": "release C: a 404 for the receiving account is incomplete coverage, never the end of the feed",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "receiving-account scan: 404 is not the end of the feed a 404 for the receiving account mid-scan leaves coverage incomplete and supports no proposal",
+        "receiving-account scan: 404 is not the end of the feed a 404 after earlier successful scans does not hide a second payment for the same intent"
+      ]
+    },
+    {
+      "id": "M55",
+      "guard": "release C: a paging token that does not move forward is not progress",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "paging and origin records are validated, not trusted a cursor must move forward: equal, missing or lower tokens do not advance"
+      ]
+    },
+    {
+      "id": "M56",
+      "guard": "release C: a malformed history-origin record is an unknown origin",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "paging and origin records are validated, not trusted only a well-formed origin record counts"
+      ]
+    },
+    {
+      "id": "M57",
+      "guard": "release D1: a claim is never released while a payout for the obligation is on the ledger",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "claim release is refused, and the claim kept, when a payout for the obligation is on the ledger"
+      ]
+    },
+    {
+      "id": "M58",
+      "guard": "release D1: a claim is never released while a stored envelope could still apply",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "claim release defense in depth: the release itself refuses while a stored envelope could still apply"
+      ]
+    },
+    {
+      "id": "M59",
+      "guard": "release D1: the provider releases only for the holder of the claim (compare-and-set on the key)",
+      "file": "packages/provider/src/server.ts",
+      "caught": true,
+      "failing_tests": [
+        "claim release only the holder can release: another key is refused by the provider"
+      ]
+    },
+    {
+      "id": "M60",
+      "guard": "release D1: a payout-history guard that cannot be read refuses the release",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "claim release is refused while the payout history is unreadable, and while the ledger cannot be read"
+      ]
+    },
+    {
+      "id": "M61",
+      "guard": "release D2: a live worker renews its lease while it works (heartbeat)",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "execution lease: renewal, heartbeat and fencing a live worker keeps its lease through a submission slower than the lease; a second worker is BUSY"
+      ]
+    },
+    {
+      "id": "M62",
+      "guard": "release D2: lease renewal is a compare-and-set on the fence",
+      "file": "packages/store/src/store.ts",
+      "caught": true,
+      "failing_tests": [
+        "execution lease: renewal, heartbeat and fencing renewal is a compare-and-set on the fence and the holder"
+      ]
+    },
+    {
+      "id": "M63",
+      "guard": "release E: an approval inherited from before a restore never starts a payout by itself",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "restored deployment ownership reproduction: an inherited approval in a restored copy does not pay by itself (fails closed to REVIEW)",
+        "restored deployment ownership takeover needs --original-stopped; if the original still claims first, the provider refuses the takeover",
+        "restored deployment ownership a real takeover (original stopped) pays once; an original started again later is refused by the provider",
+        "restored deployment ownership a claim taken before the backup cannot be taken over; it can only be closed and released (original stopped)"
+      ]
+    },
+    {
+      "id": "M64",
+      "guard": "release E: a takeover claims under its own key, so the provider excludes the original or the copy",
+      "file": "packages/store/src/store.ts",
+      "caught": true,
+      "failing_tests": [
+        "restored deployment ownership takeover needs --original-stopped; if the original still claims first, the provider refuses the takeover"
+      ]
+    },
+    {
+      "id": "M65",
+      "guard": "release E: a takeover needs the operator to confirm the original deployment is stopped",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "restored deployment ownership takeover needs --original-stopped; if the original still claims first, the provider refuses the takeover"
       ]
     },
     {

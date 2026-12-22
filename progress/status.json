@@ -223,7 +223,7 @@
       "id": "release-mutation",
       "status": "passed",
       "evidence": ["evidence/mutation/results-9a7a5ac.json", "evidence/mutation/results.json"],
-      "note": "Full run at 9a7a5ac: 63/64, M34 survived as redundant with the finding-A check; re-pointed and caught. Final full run at the release head recorded in results.json."
+      "note": "Full run at 9a7a5ac: 63/64, M34 survived as redundant with the finding-A check; re-pointed. Final full run at ea2d82a: 64/64 caught, 379 tests green after revert."
     },
     {
       "id": "release-sdk-npm",
