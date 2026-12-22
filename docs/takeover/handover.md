@@ -2,9 +2,17 @@
 
 **State.**
 
-- Branch `claude/busy-hamilton-2f955g` holds the release-hardening round (findings A–E as R21–R26, SDK release,
-  release-run evidence, demo recording, docs). `main` and production are still at `50c3ab5` until the owner
-  authorizes the merge; the tag `v0.1.0` is prepared for the merged commit.
+- `main` is at `53c1b28` (release v0.1.0; merged with the owner's authorization on 2026-12-22). Vercel production
+  deployment `dpl_8xNgCeN6kuSDzXoAa5CPqKxFSWMg` built from it is READY at https://shortpaid-proof.vercel.app: every
+  route serves the same bundle as a clean local build (`index-B2RCJzSs.js`), the Docs page links both npm packages, the
+  live `/provider` re-read gave 8/8 and the browser showed no errors. This record is on the branch only.
+- **Tag `v0.1.0`: not created.** This cloud session cannot push tags (git and the GitHub API both answered 403). From
+  any clone with push access:
+
+  ```sh
+  git fetch origin && git tag -a v0.1.0 53c1b289af1fff2ada2592eddcf989936a57d12c -m "Shortpaid v0.1.0 (testnet only)" && git push origin v0.1.0
+  ```
+
 - Progress: `docs/progress.md`, `progress/status.json`. Requirements and evidence: `docs/takeover/evidence-matrix.md`.
   Defects: `docs/takeover/defects.md`. Release notes: `CHANGELOG.md`, `docs/releases/v0.1.0.md`.
 
@@ -29,7 +37,7 @@
 
 **Decisions only the owner can make.**
 
-1. Merge the branch into `main` (this deploys production on Vercel) and push the tag `v0.1.0`.
+1. Create the tag `v0.1.0` (command above). Future merges into `main` deploy production on Vercel.
 2. Submit the hackathon entry (`docs/submission.md`). Confirm the official rules yourself.
 3. Contact any provider, anchor or prospective pilot (`docs/commercial/pilot-package.md`; nothing has been sent).
 4. Allow read-only mainnet observation, if ever: today configuration refuses mainnet in every mode.
