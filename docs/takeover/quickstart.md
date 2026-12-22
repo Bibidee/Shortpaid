@@ -19,15 +19,13 @@ node scripts/receipt-verify.ts evidence/receipts/receipt-20261221T083520Z/receip
 
 The exit code is 0 when every checkable claim is verified, 1 on a contradiction, and 3 when something is unavailable.
 
-**Use the SDK from another project** (built and packed, not published):
+**Use the SDK from another project**: see `docs/sdk.md` (packages, install, the standalone receipt verifier,
+published versions and how releases are made).
 
 ```sh
 pnpm sdk:pack       # dist/sdk/shortpaid-core-0.1.0.tgz, shortpaid-receipts-0.1.0.tgz (ESM + .d.ts), artifacts.json
 pnpm sdk:consumer   # a fresh project outside the repo installs both, strict-typechecks, and verifies a real receipt
 ```
-
-`npm install ./shortpaid-core-0.1.0.tgz ./shortpaid-receipts-0.1.0.tgz` works in any Node 22.18+ project. Both
-packages keep `"private": true`, so `npm publish` refuses them; publishing needs the owner's authorization.
 
 **Library use** (inside this workspace):
 

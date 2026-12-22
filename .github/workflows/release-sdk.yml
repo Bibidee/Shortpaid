@@ -1,0 +1,43 @@
+name: release-sdk
+# Publishes @shortpaid/core and @shortpaid/receipts with npm Trusted Publishing (OIDC): no npm token is stored
+# anywhere, and npm records a provenance statement linking each version to this workflow run and commit.
+#
+# Runs only for a tag `sdk-v<version>` that matches the version built by scripts/pack-sdk.ts, from the protected
+# `npm-release` environment (add required reviewers to it in the repository settings). Before the first run, the owner
+# configures each package on npmjs.com → Settings → Trusted publishing: GitHub Actions, repository Bibidee/Shortpaid,
+# workflow release-sdk.yml, environment npm-release. npm refuses to publish over an existing version.
+on:
+  push:
+    tags: ['sdk-v*']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm Trusted Publishing and provenance; nothing else
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      # Trusted Publishing needs npm 11.5.1 or later
+      - run: npm install -g npm@11.6.2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: node --disable-warning=ExperimentalWarning scripts/pack-sdk.ts
+      - name: tag matches the built version
+        run: |
+          built="$(node -p "require('./dist/sdk/artifacts.json')[0].version")"
+          test "sdk-v${built}" = "${GITHUB_REF_NAME}"
+      - run: node --disable-warning=ExperimentalWarning scripts/sdk-consumer-test.ts
+      # dependency order: receipts depends on core
+      - run: npm publish dist/sdk/shortpaid-core-*.tgz --access public --provenance
+      - run: npm publish dist/sdk/shortpaid-receipts-*.tgz --access public --provenance

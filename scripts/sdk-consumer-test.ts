@@ -1,24 +1,30 @@
-// An outside project uses the packed SDK (post-takeover §16). A fresh directory outside this repository installs the
-// two tarballs from dist/sdk (plus their public dependencies from the npm registry), typechecks a consumer under
-// strict settings against the shipped declarations, and runs it with plain Node:
+// An outside project uses the SDK. A fresh directory outside this repository installs @shortpaid/core and
+// @shortpaid/receipts, typechecks a consumer under strict settings against the shipped declarations, and runs it with
+// plain Node:
 //   - classify a missed payment with @shortpaid/core evaluate()
 //   - recompute an obligation key and payout memo
-//   - verify a REAL historical receipt from evidence/receipts (id digest and issuer signature)
-//   - detect a tampered copy of it
-// Nothing is published. Writes evidence/sdk/consumer-<utc>.json.
+//   - verify a REAL historical receipt from evidence/receipts (id digest and issuer signature), and detect tampering
+//   - load both packages from CommonJS (require of an ES module, Node >= 22.12)
+//   - run the standalone verifier: the `shortpaid-verify-receipt` bin (offline, and against Stellar testnet) and the
+//     @shortpaid/receipts/verify subpath
+// Source: the local tarballs from scripts/pack-sdk.ts (default), or with --registry the published versions from the
+// npm registry, whose dist.integrity must equal the local tarballs'. Writes evidence/sdk/consumer-<utc>.json.
 //
-// usage: node scripts/pack-sdk.ts && node scripts/sdk-consumer-test.ts
-import { execFileSync } from 'node:child_process';
+// usage: node scripts/pack-sdk.ts && node scripts/sdk-consumer-test.ts [--registry]
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
+const fromRegistry = process.argv.includes('--registry');
 const artifacts = JSON.parse(readFileSync(join(root, 'dist/sdk/artifacts.json'), 'utf8')) as {
   package: string;
+  version: string;
   tarball: string;
   sha256: string;
+  integrity: string;
 }[];
 for (const a of artifacts) {
   const h = createHash('sha256')
@@ -35,15 +41,30 @@ writeFileSync(
   join(dir, 'package.json'),
   JSON.stringify({ name: 'consumer', private: true, type: 'module' }, null, 2),
 );
-mkdirSync(join(dir, 'vendor'));
-for (const a of artifacts)
-  copyFileSync(join(root, a.tarball), join(dir, 'vendor', a.tarball.split('/').at(-1)!));
 copyFileSync(join(root, RECEIPT), join(dir, 'receipt.json'));
+// the registry's record of each published version must be the exact bytes built here
+const registry: Record<string, { integrity: string; tarball: string } | null> = {};
+if (fromRegistry)
+  for (const a of artifacts) {
+    const v = JSON.parse(run('npm', ['view', `${a.package}@${a.version}`, 'dist', '--json'])) as {
+      integrity: string;
+      tarball: string;
+    };
+    registry[a.package] = { integrity: v.integrity, tarball: v.tarball };
+    if (v.integrity !== a.integrity)
+      throw new Error(`${a.package}@${a.version} on the registry differs from the local build`);
+  }
+else mkdirSync(join(dir, 'vendor'));
+if (!fromRegistry)
+  for (const a of artifacts)
+    copyFileSync(join(root, a.tarball), join(dir, 'vendor', a.tarball.split('/').at(-1)!));
 run('npm', [
   'install',
   '--no-audit',
   '--no-fund',
-  ...artifacts.map((a) => `./vendor/${a.tarball.split('/').at(-1)}`),
+  ...artifacts.map((a) =>
+    fromRegistry ? `${a.package}@${a.version}` : `./vendor/${a.tarball.split('/').at(-1)}`,
+  ),
   'typescript@5.9.3',
   '@types/node@22',
 ]);
@@ -104,10 +125,56 @@ console.log(JSON.stringify({
 run('npx', ['tsc', '-p', 'tsconfig.json']);
 const out = JSON.parse(run(process.execPath, ['consumer.ts']).trim()) as {
   verdict: { classification: string; proposal: boolean };
+  payoutMemo: string;
   realReceipt: { idValid: boolean; signatureValid: boolean };
   tamperedReceipt: { idValid: boolean; signatureValid: boolean };
 };
+// CommonJS consumers: require() of the ES modules
+writeFileSync(
+  join(dir, 'consumer.cjs'),
+  `const core = require('@shortpaid/core');
+const receipts = require('@shortpaid/receipts');
+console.log(JSON.stringify({ memo: core.obligationMemo('testnet', '900'), verify: typeof receipts.verifyReceiptSignature }));
+`,
+);
+const cjs = JSON.parse(run(process.execPath, ['consumer.cjs']).trim()) as { memo: string; verify: string };
+// the standalone verifier: the bin, offline and against Stellar testnet, and the importable subpath
+const bin = (args: string[]) => {
+  const r = spawnSync(join(dir, 'node_modules/.bin/shortpaid-verify-receipt'), args, {
+    cwd: dir,
+    encoding: 'utf8',
+  });
+  return { exitCode: r.status, lastLine: (r.stdout.trim().split('\n').at(-1) ?? '').slice(0, 200) };
+};
+const verifierOffline = bin(['receipt.json', '--offline']);
+const verifierTestnet = bin(['receipt.json']);
+const tamperedFile = JSON.parse(readFileSync(join(dir, 'receipt.json'), 'utf8')) as {
+  receipt: { disposition: string };
+};
+tamperedFile.receipt.disposition = 'NO_PAYOUT';
+writeFileSync(join(dir, 'tampered.json'), JSON.stringify(tamperedFile));
+const verifierTampered = bin(['tampered.json', '--offline']);
+writeFileSync(
+  join(dir, 'subpath.mjs'),
+  `import { readFileSync } from 'node:fs';
+import { verifyReceipt, exitCodeFor } from '@shortpaid/receipts/verify';
+const claims = await verifyReceipt(JSON.parse(readFileSync('receipt.json', 'utf8')), { horizon: 'https://horizon-testnet.stellar.org', offline: true, maxPages: 5 });
+console.log(JSON.stringify({ exitCode: exitCodeFor(claims), claims: claims.length }));
+`,
+);
+const subpath = JSON.parse(run(process.execPath, ['subpath.mjs']).trim()) as {
+  exitCode: number;
+  claims: number;
+};
 const pass =
+  cjs.memo === out.payoutMemo &&
+  cjs.verify === 'function' &&
+  // offline the chain is not read: signatures pass, chain claims are UNAVAILABLE, so the honest exit is 3
+  verifierOffline.exitCode === 3 &&
+  // testnet may be unreachable or reset: 3 (unavailable) is reported, never counted as a pass or a failure here
+  (verifierTestnet.exitCode === 0 || verifierTestnet.exitCode === 3) &&
+  verifierTampered.exitCode === 1 &&
+  subpath.exitCode === 3 &&
   out.verdict.classification === 'MATCHED' &&
   out.verdict.proposal === true &&
   out.realReceipt.idValid &&
@@ -128,11 +195,22 @@ const evidence = {
     'fresh directory outside the repository; strict tsc against the shipped declarations; run with plain node',
   artifacts,
   installed: Object.fromEntries(Object.entries(installed.dependencies).map(([k, d]) => [k, d.version])),
+  source: fromRegistry ? 'npm registry' : 'local tarballs (dist/sdk)',
+  registry: fromRegistry ? registry : null,
   receipt_checked: RECEIPT,
   output: out,
+  commonjs: cjs,
+  verifier: {
+    bin_offline: verifierOffline,
+    bin_testnet: verifierTestnet,
+    bin_tampered: verifierTampered,
+    subpath,
+  },
   pass,
-  published: false,
 };
-writeFileSync(join(root, `evidence/sdk/consumer-${ts}.json`), JSON.stringify(evidence, null, 2) + '\n');
+writeFileSync(
+  join(root, `evidence/sdk/consumer-${fromRegistry ? 'registry-' : ''}${ts}.json`),
+  JSON.stringify(evidence, null, 2) + '\n',
+);
 console.log(JSON.stringify(evidence, null, 2));
 if (!pass) process.exit(1);

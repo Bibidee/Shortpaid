@@ -651,13 +651,13 @@ export function exitCodeFor(claims: Claim[]): number {
   return 0;
 }
 
-async function main(): Promise<void> {
-  const argv = process.argv.slice(2);
+/** The command line: `shortpaid-verify-receipt` in @shortpaid/receipts, or `node scripts/receipt-verify.ts` here. */
+export async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
   const flag = (n: string) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : undefined);
   const file = argv.find((a, i) => !a.startsWith('--') && !argv[i - 1]?.startsWith('--')) ?? argv[0];
   if (!file) {
     console.error(
-      'usage: node scripts/receipt-verify.ts <signed-receipt.json> [--issuer-key G..] [--provider-key G..] [--offline]',
+      'usage: shortpaid-verify-receipt <signed-receipt.json> [--issuer-key G..] [--provider-key G..] [--offline] [--json]',
     );
     process.exit(2);
   }
