@@ -66,7 +66,21 @@ it is also importable as `@shortpaid/receipts/verify` (`verifyReceipt`, `exitCod
 
 ## Published versions
 
-Filled from the registry after publication; see "Release" for how each version was published.
+| Package                                                                    | Version | sha256 of the tarball                                              | npm `dist.integrity`                                                                              |
+| -------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| [`@shortpaid/core`](https://www.npmjs.com/package/@shortpaid/core)         | 0.1.0   | `98ce138e1234c4d091a7238d8ee87ea5744a16afd748617125de5fb175d0b360` | `sha512-PEMe2JzjFDIzH2NFNKjgsoqCrAkLBNAITphqtNWuaV4qN26MMaoVf3RkV19houqytYsET9uspHN4Q8KC77wr/w==` |
+| [`@shortpaid/receipts`](https://www.npmjs.com/package/@shortpaid/receipts) | 0.1.0   | `1498568a157c342062aa708fb37699189fa87ed526cc2c46fd478a43ff42f166` | `sha512-RCVRwG7y6Btc/2J+r21+1kueJRs0Pf+Fzi4hqyjcy+uWlm26AiuRU6WXi2SL+MMjYXmonsq0olCHJS8YFKRt0w==` |
+
+Published 2026-12-22 (core 09:14:57Z, receipts 09:15:20Z UTC) from commit `3f55190`, by the owner's npm account, from
+the tarballs built by `scripts/pack-sdk.ts`. The first publish of each new package was briefly held by npm as a
+staged release (a `0.0.0-stage` placeholder) and released by npm without further action; `latest` is `0.1.0`.
+
+- **No provenance statement.** These versions were published from a development machine with a token, not from CI,
+  so npm holds no provenance attestation for them. Future versions go through Trusted Publishing (below).
+- **Checked after publication** (`evidence/sdk/consumer-registry-20261222T091543Z.json`): the registry's integrity
+  equals the local build; a fresh project outside the repository installs both from the registry, strict-typechecks,
+  runs ESM and CommonJS consumers, verifies a real receipt (testnet: exit 0), rejects a tampered one (exit 1), and
+  `npx -p @shortpaid/receipts shortpaid-verify-receipt` verifies the v2 receipt from an empty directory.
 
 ## Release
 

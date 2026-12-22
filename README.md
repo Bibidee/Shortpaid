@@ -98,6 +98,11 @@ redaction gate, and the exporter scans it again before anything is published.
 
 Architecture and invariants: [docs/architecture.md](docs/architecture.md).
 
+**SDK on npm:** [`@shortpaid/core`](https://www.npmjs.com/package/@shortpaid/core) and
+[`@shortpaid/receipts`](https://www.npmjs.com/package/@shortpaid/receipts) 0.1.0 (no funds, no keys). Verify a
+receipt with no checkout: `npx -p @shortpaid/receipts shortpaid-verify-receipt receipt.json`. Install, checksums and
+releases: [docs/sdk.md](docs/sdk.md).
+
 ## Documents
 
 - [docs/judge.md](docs/judge.md): the 3-minute judge path.

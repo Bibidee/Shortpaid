@@ -82,6 +82,35 @@ export function Docs() {
           The <Link to="/verify">Verify page</Link> reads Horizon from your browser. The command-line verifier{' '}
           <code>pnpm evidence:verify</code> shares no code with the matcher and re-reads the same ledger data.
         </p>
+        <p>
+          A resolution receipt can be checked without this repository:{' '}
+          <code>npx -p @shortpaid/receipts shortpaid-verify-receipt receipt.json</code> re-reads Stellar
+          testnet and exits 0 only when every checkable claim holds (1: contradicted, 3: something could not
+          be read).
+        </p>
+      </Section>
+      <Section title="SDK on npm">
+        <ul>
+          <li>
+            <a href="https://www.npmjs.com/package/@shortpaid/core" rel="noreferrer">
+              @shortpaid/core
+            </a>{' '}
+            0.1.0: the pure matcher, exact amounts, obligation keys and recovery states.
+          </li>
+          <li>
+            <a href="https://www.npmjs.com/package/@shortpaid/receipts" rel="noreferrer">
+              @shortpaid/receipts
+            </a>{' '}
+            0.1.0: exception reports, resolution receipts, attestations and the standalone receipt verifier.
+          </li>
+        </ul>
+        <p>
+          Neither package holds or moves funds. Install, checksums and the release process:{' '}
+          <a href="https://github.com/Bibidee/Shortpaid/blob/main/docs/sdk.md" rel="noreferrer">
+            docs/sdk.md
+          </a>
+          .
+        </p>
       </Section>
     </>
   );
