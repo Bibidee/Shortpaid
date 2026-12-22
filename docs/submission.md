@@ -193,8 +193,8 @@ video, if wanted, is the owner's to record.
 
 - [ ] Confirm the official rules, cutoff, eligibility, the prior-work rule and the submission fields on DoraHacks.
 - [x] Merge into `main` and deploy to production (authorized and done 2026-12-19, `868c0b6`).
-- [ ] The repository is already public (checked 2026-12-19). Decide whether to merge `claude/busy-hamilton-2f955g`
-      into `main` (the default branch judges will see) and whether to tag a release.
+- [x] Release v0.1.0 merged into `main` and deployed (authorized 2026-12-22, `53c1b28`).
+- [ ] Create the tag `v0.1.0` (command in `docs/takeover/handover.md`; this session could not push tags).
 - [ ] Confirm that Vercel Hobby (non-commercial) is acceptable for a prize event.
 - [ ] Record the video from the script above.
 - [ ] Optionally run the 5-minute usability test (`docs/usability-test.md`) with real people and record what they
