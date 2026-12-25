@@ -23,7 +23,9 @@ export function App() {
             Shortpaid
           </NavLink>
           <nav aria-label="Main">
-            <NavLink to="/watch">Watch demo</NavLink>
+            <NavLink to="/watch" className="nav-cta">
+              <span aria-hidden="true">▶</span> Watch demo
+            </NavLink>
             <NavLink to="/demo">Walkthrough</NavLink>
             <NavLink to="/provider">Real provider</NavLink>
             <NavLink to="/record">Record</NavLink>

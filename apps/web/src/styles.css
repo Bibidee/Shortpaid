@@ -142,6 +142,20 @@ nav a.active {
   background: var(--sun);
   border-color: var(--ink);
 }
+/* the demo video is the first thing a visitor should find */
+nav a.nav-cta {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--ink);
+}
+nav a.nav-cta:hover {
+  background: var(--blue-d);
+  color: #fff;
+}
+nav a.nav-cta.active {
+  background: var(--blue-d);
+  color: #fff;
+}
 .live-tag {
   display: inline-flex;
   align-items: center;
