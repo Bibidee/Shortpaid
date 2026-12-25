@@ -173,6 +173,10 @@ the v2 run. These are automated tests and an agent review, not an independent au
   owner action.
 - Checks before merge: `pnpm check` 379 tests; verify:judge 41/0; evidence:verify 132/0/0 live; no credentials in
   changed files. npm untouched. Nothing submitted or sent.
+- Merged (fast-forward `main` → `c3031d8`, CI green, mutation preflight 64/64) and deployed: production
+  `dpl_J9RsDL5sGoagCVCxJJoaqcA2TPuG` READY. On production: the video is byte-identical to `video/out` and plays
+  (114.7 s); bundle `index-DlB66i6m.js` identical to the clean build; nav "Watch demo" opens `/watch`; 360 px without
+  overflow; `/verify` confirms payout `2a557c82…` (ledger 6432575); `/provider` re-read 8 ✓ 0 ✗; no console errors.
 
 ## Verified at the 2026-12-19 checkpoint
 
