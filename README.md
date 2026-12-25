@@ -108,7 +108,7 @@ during our run, and we cannot cause it to. We have no users or pilots yet.
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
   P[Provider record<br/>fixture or SEP-24 anchor] --> M
   H[Horizon<br/>Stellar testnet] --> M
   M[Matcher<br/>exact amount, memo,<br/>ambiguity refusal, grace] -->|exact match| R[Proposal]
