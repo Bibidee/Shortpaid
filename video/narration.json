@@ -1,0 +1,96 @@
+{
+  "voice": "af_heart",
+  "speed": 1.0,
+  "lines": [
+    {
+      "id": "L01",
+      "scene": "problem",
+      "text": "Ada cashes out through a Stellar payment provider."
+    },
+    {
+      "id": "L02",
+      "scene": "problem",
+      "text": "She sends two XLM, and the ledger confirms it in seconds."
+    },
+    {
+      "id": "L03",
+      "scene": "problem",
+      "text": "But the provider's record still says: waiting for funds."
+    },
+    {
+      "id": "L04",
+      "scene": "consequence",
+      "text": "Now support has to work out what happened. Right amount? Right memo? Did she pay twice?"
+    },
+    {
+      "id": "L05",
+      "scene": "consequence",
+      "text": "Get it wrong, or let two agents fix the same ticket, and the money goes out twice."
+    },
+    {
+      "id": "L06",
+      "scene": "demo",
+      "text": "Shortpaid reads the provider's record and the public ledger side by side."
+    },
+    {
+      "id": "L07",
+      "scene": "demo",
+      "text": "In this recorded testnet case, the provider never saw a payment that the ledger confirms. Exact amount. Exact memo. Nothing else like it."
+    },
+    {
+      "id": "L08",
+      "scene": "demo",
+      "text": "So Shortpaid proposes one recovery, with the evidence attached."
+    },
+    {
+      "id": "L09",
+      "scene": "operators",
+      "text": "Now a live run on Stellar testnet. Two operator sessions approve the same recovery at the same moment."
+    },
+    {
+      "id": "L10",
+      "scene": "operators",
+      "text": "One is accepted. The other is refused."
+    },
+    {
+      "id": "L11",
+      "scene": "operators",
+      "text": "Both press resume. One payout is sent. The other is told the recovery is busy."
+    },
+    {
+      "id": "L12",
+      "scene": "operators",
+      "text": "Pressing again only returns the same transaction. There is no second payout."
+    },
+    {
+      "id": "L12b",
+      "scene": "verify",
+      "text": "And the payout is right there on the public ledger, read straight from the browser."
+    },
+    {
+      "id": "L13",
+      "scene": "receipt",
+      "text": "Anyone can check the signed receipt against the ledger with our published verifier: exactly one payout for this obligation."
+    },
+    {
+      "id": "L14",
+      "scene": "anchor",
+      "text": "Against the Stellar Development Foundation's own test anchor, which we don't control, Shortpaid only reads. Eight of eight cases came out as expected."
+    },
+    {
+      "id": "L15",
+      "scene": "anchor",
+      "text": "When money could belong to two transfers, it refuses to guess, and hands it to a person."
+    },
+    {
+      "id": "L16",
+      "scene": "stats",
+      "text": "Three hundred seventy-nine tests. Sixty-four of sixty-four deliberately broken safeguards caught."
+    },
+    {
+      "id": "L17",
+      "scene": "close",
+      "text": "Shortpaid. When the ledger and the provider disagree, find out what happened, then pay once."
+    }
+  ]
+}

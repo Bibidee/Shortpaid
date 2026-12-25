@@ -1,0 +1,63 @@
+{
+  "run_id": "video-operator-20261225T081414Z",
+  "commit": "861d5fc8d744babbf3891079be439bc551607046",
+  "network": "testnet",
+  "purpose": "demo video footage: two operator sessions race to approve and resume one recovery",
+  "fixture_notice": "controlled provider fixture; the payout is a testnet XLM stand-in, not fiat",
+  "started_ledger": 6432558,
+  "accounts": {
+    "customer": "GA3R6BNSYPUQ6DFBNNKMFZBSFPNHBUNZGNQQB5AWHXU6F3KUPRWC7LRO",
+    "receiving": "GAX6L2QFBXEMW5XMGI3SWPLWF5FDHEJWJN7WOR7WULVL7KBWWUU4ZMWH",
+    "payout": "GDAFRJF44OPFIXWDHXBYF3IZHZTCIOMEGCR26UYFGDF5BJW22WUFGS62",
+    "recipient": "GD3K3VWIKNCAVP5H6FAQZZ2ZBAHVXQKLQWKUTOQKYRXCZBBYMYQZ4DSI"
+  },
+  "intent": {
+    "id": "ext-0404fda369",
+    "amount": "2.0000000",
+    "memo": "sp-fc14bd1c76"
+  },
+  "customer_tx": "a06b79dce28d0f6504ce9142bf2b900b202e89446e00935353fbecb0eb9937bd",
+  "sessions": {
+    "approve": {
+      "one": "approve: {\"approved\":true,\"state\":\"AUTHORIZED\"}",
+      "two": "approve: {\"approved\":false,\"denial\":\"CONCURRENT_APPROVAL\"}"
+    },
+    "resume": {
+      "one": "resume: {\"status\":\"BUSY\"}",
+      "two": "resume: {\"status\":\"CONFIRMED\",\"txHash\":\"2a557c82a258ed71d19efd5c87eff72df9d908f2cda81f0aa6a07617373f1383\",\"providerCompleted\":true}"
+    },
+    "resume_again": "operator-1: resume: {\"status\":\"CONFIRMED\",\"txHash\":\"2a557c82a258ed71d19efd5c87eff72df9d908f2cda81f0aa6a07617373f1383\",\"providerCompleted\":true}"
+  },
+  "recovery": {
+    "state": "FINAL_CONFIRMED",
+    "payout_tx": "2a557c82a258ed71d19efd5c87eff72df9d908f2cda81f0aa6a07617373f1383",
+    "payout_memo": "sp:59e69e0bc6c07ed1"
+  },
+  "payouts_with_memo_on_ledger": [
+    {
+      "tx": "2a557c82a258ed71d19efd5c87eff72df9d908f2cda81f0aa6a07617373f1383",
+      "amount": "2.0000000"
+    }
+  ],
+  "footage": {
+    "operator-1": {
+      "frames": 1134,
+      "seconds": 37.8,
+      "marks": {
+        "approve": 9.573000192642212,
+        "resume": 14.678000211715698,
+        "again": 26.96500015258789,
+        "receipt": 34.217000007629395
+      }
+    },
+    "operator-2": {
+      "frames": 1229,
+      "seconds": 40.96666666666667,
+      "marks": {
+        "approve": 9.571000099182129,
+        "resume": 14.676000118255615,
+        "receipt": 34.21499991416931
+      }
+    }
+  }
+}

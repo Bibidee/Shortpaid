@@ -1,0 +1,100 @@
+{
+  "receipt": {
+    "receiptId": "ce6adb450ac54e58280e5d5d836f599d24ea2dd1eb4ee615a79b5c64824ebd0d",
+    "schema": "shortpaid.resolution-receipt/2",
+    "scope": {
+      "network": "testnet",
+      "providerScope": "fixture",
+      "providerKind": "controlled-fixture",
+      "payoutKind": "testnet-xlm-proxy"
+    },
+    "exceptionReportId": "31db69c4ec2e18d991cf268c5131ab8fcd891fb10bd29e4a1209ae1a8a565e59",
+    "obligation": {
+      "key": "59e69e0bc6c07ed1be1cca3981a1b82c493d163c0280f2f91434eedfa1489f73",
+      "intentId": "ext-0404fda369",
+      "externalId": "ext-0404fda369",
+      "amountStroops": "20000000",
+      "asset": {
+        "type": "native"
+      },
+      "destination": "GAX6L2QFBXEMW5XMGI3SWPLWF5FDHEJWJN7WOR7WULVL7KBWWUU4ZMWH",
+      "memo": {
+        "type": "text",
+        "value": "sp-fc14bd1c76"
+      },
+      "recipient": "GD3K3VWIKNCAVP5H6FAQZZ2ZBAHVXQKLQWKUTOQKYRXCZBBYMYQZ4DSI",
+      "providerVersion": 1
+    },
+    "bindings": {
+      "memoRule": "obligation-1",
+      "proposalDigest": "03652a2efd17141e28444ea2a4e0a690bf0fc290674a65ed793c88155a3565b2",
+      "approvalDigest": "0958e706ccdc4c3a394470ac5d638b0f10375602cc8486b7f838f3dfd060c73f"
+    },
+    "chainFacts": {
+      "inbound": {
+        "operationId": "27627652009488385",
+        "txHash": "a06b79dce28d0f6504ce9142bf2b900b202e89446e00935353fbecb0eb9937bd",
+        "ledger": 6432564
+      },
+      "outbound": {
+        "txHash": "2a557c82a258ed71d19efd5c87eff72df9d908f2cda81f0aa6a07617373f1383",
+        "from": "GDAFRJF44OPFIXWDHXBYF3IZHZTCIOMEGCR26UYFGDF5BJW22WUFGS62",
+        "to": "GD3K3VWIKNCAVP5H6FAQZZ2ZBAHVXQKLQWKUTOQKYRXCZBBYMYQZ4DSI",
+        "asset": {
+          "type": "native"
+        },
+        "amountStroops": "20000000",
+        "memoText": "sp:59e69e0bc6c07ed1"
+      },
+      "openEnvelope": null
+    },
+    "issuerAssertions": {
+      "recoveryState": "FINAL_CONFIRMED",
+      "idempotencyKey": "eea0e9e4ba73a8ffb04cf4ab2aa1ebf857c64c10a01898beb6517be30c78bd09",
+      "claimKey": "9d544a33b74fc834f6c46ff3a7aa6f50b503a0311286ab6dc45d838d982f4f07",
+      "evidenceDigest": "e956c6ae64e50279ff545d0b55790cd9d52d561151d944e7ea5c6c8e793e9c62",
+      "policyDigest": "a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8",
+      "policyVersion": "fixture-controlled#a6ade0449e624fa5",
+      "coverage": {
+        "complete": true,
+        "latestLedger": 6432572,
+        "observedAt": "2026-12-25T08:15:23.785Z"
+      },
+      "approvedBy": "operator",
+      "approvedAt": "2026-12-25T08:15:23.787Z",
+      "approvalNotAfter": "2026-12-25T08:30:23.787Z"
+    },
+    "providerAcknowledgement": {
+      "domain": "shortpaid:provider-acknowledgement:v1",
+      "signer": "GD37SKF3CD26VKOISU5TXOAVBTJRN4HSAUPL6SU3CBQCVKJL2LQW7TAW",
+      "statement": {
+        "providerScope": "fixture",
+        "intentId": "ext-0404fda369",
+        "claimKey": "9d544a33b74fc834f6c46ff3a7aa6f50b503a0311286ab6dc45d838d982f4f07",
+        "payoutTxHash": "2a557c82a258ed71d19efd5c87eff72df9d908f2cda81f0aa6a07617373f1383",
+        "state": "completed",
+        "version": 3,
+        "acknowledgedAt": "2026-12-25T08:15:35.909Z"
+      },
+      "signature": "cp5JReC1f7yFf28VjCdizDEXc0TtZCgi3mzvXQa97L4IPdBQuDXgqpPSnLs/X5+Z5i+NC9egPxnRQql9mCjNDg=="
+    },
+    "disposition": "RESOLVED",
+    "uncertainty": [
+      "the provider is the controlled fixture: its acknowledgement shows the workflow, not a real provider",
+      "the payout is a testnet XLM transfer standing in for a provider payout; it is not fiat delivery"
+    ],
+    "verification": "node scripts/receipt-verify.ts <receipt.json> --issuer-key <G..> --provider-key <G..>: checks ids, signatures and cross-field consistency offline, then re-reads every chain fact from Horizon and searches the full payout history for this memo",
+    "source": {
+      "revision": "unrecorded",
+      "schemas": [
+        "shortpaid.resolution-receipt/2",
+        "shortpaid.exception-report/1"
+      ]
+    },
+    "issuedAt": "2026-12-25T08:15:57.337Z"
+  },
+  "issuer": {
+    "signer": "GCYDKELQZ4GFD6AZYUY6PMCZAWAVDXYC3OREGDOPGN2Y7CJPJYYDPMZR",
+    "signature": "t6J1Fk6NaZKnQDmwRYErwKGm68v4KQquU6qBgnWJxOZ/2KrFT6DeG2IfJvZcDyf74Siuh3Ktq2LN4UvyFfA8Dg=="
+  }
+}

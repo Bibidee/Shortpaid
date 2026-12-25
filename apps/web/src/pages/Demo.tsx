@@ -19,7 +19,17 @@ export function Demo() {
   const [params, setParams] = useSearchParams();
   const counted = manifest.data?.runs.filter((r) => r.counted) ?? [];
   const runId = params.get('run') ?? counted[counted.length - 1]?.run_id ?? '';
-  const run = useAsync(() => (runId ? loadRun(runId) : Promise.reject(new Error('no run'))), [runId]);
+  // Until the manifest has loaded there is no run id yet: wait quietly instead of reporting an error.
+  const noRun = !manifest.loading && !runId;
+  const run = useAsync(
+    () =>
+      runId
+        ? loadRun(runId)
+        : noRun
+          ? Promise.reject(new Error('no counted run in the evidence manifest'))
+          : new Promise<never>(() => {}),
+    [runId, noRun],
+  );
   const caseId = params.get('case') ?? run.data?.cases.find((c) => c.kind === 'missed')?.case ?? '';
   const c = run.data?.cases.find((x) => x.case === caseId);
 
@@ -62,7 +72,7 @@ export function Demo() {
         )}
       </div>
       {(manifest.loading || run.loading) && <p>Loading saved evidence…</p>}
-      {(manifest.error || run.error) && (
+      {(manifest.error || (run.error && !manifest.loading)) && (
         <p role="alert">Could not load evidence: {manifest.error ?? run.error}</p>
       )}
       {run.data && c && <Case run={run.data} c={c} key={`${runId}/${caseId}`} />}

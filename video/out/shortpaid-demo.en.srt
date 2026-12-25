@@ -1,0 +1,72 @@
+1
+00:00:00,500 --> 00:00:03,315
+Ada cashes out through a Stellar payment provider.
+
+2
+00:00:03,515 --> 00:00:07,443
+She sends two XLM, and the ledger confirms it in seconds.
+
+3
+00:00:07,643 --> 00:00:10,967
+But the provider's record still says: waiting for funds.
+
+4
+00:00:12,117 --> 00:00:17,967
+Now support has to work out what happened. Right amount? Right memo? Did she pay twice?
+
+5
+00:00:18,217 --> 00:00:23,153
+Get it wrong, or let two agents fix the same ticket, and the money goes out twice.
+
+6
+00:00:27,303 --> 00:00:32,045
+Shortpaid reads the provider's record and the public ledger side by side.
+
+7
+00:00:32,195 --> 00:00:41,252
+In this recorded testnet case, the provider never saw a payment that the ledger confirms. Exact amount. Exact memo. Nothing else like it.
+
+8
+00:00:41,402 --> 00:00:45,480
+So Shortpaid proposes one recovery, with the evidence attached.
+
+9
+00:00:46,480 --> 00:00:52,929
+Now a live run on Stellar testnet. Two operator sessions approve the same recovery at the same moment.
+
+10
+00:00:53,079 --> 00:00:55,899
+One is accepted. The other is refused.
+
+11
+00:00:56,049 --> 00:01:01,262
+Both press resume. One payout is sent. The other is told the recovery is busy.
+
+12
+00:01:01,412 --> 00:01:06,229
+Pressing again only returns the same transaction. There is no second payout.
+
+13
+00:01:06,929 --> 00:01:11,412
+And the payout is right there on the public ledger, read straight from the browser.
+
+14
+00:01:12,612 --> 00:01:20,187
+Anyone can check the signed receipt against the ledger with our published verifier: exactly one payout for this obligation.
+
+15
+00:01:21,587 --> 00:01:30,624
+Against the Stellar Development Foundation's own test anchor, which we don't control, Shortpaid only reads. Eight of eight cases came out as expected.
+
+16
+00:01:30,824 --> 00:01:36,109
+When money could belong to two transfers, it refuses to guess, and hands it to a person.
+
+17
+00:01:37,209 --> 00:01:43,337
+Three hundred seventy-nine tests. Sixty-four of sixty-four deliberately broken safeguards caught.
+
+18
+00:01:44,937 --> 00:01:50,594
+Shortpaid. When the ledger and the provider disagree, find out what happened, then pay once.
+
