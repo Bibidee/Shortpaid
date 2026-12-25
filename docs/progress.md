@@ -136,6 +136,26 @@ the v2 run. These are automated tests and an agent review, not an independent au
 | Scorecard                      | Self-scored 71/100 with evidence for each deduction (`docs/hackathon/scorecard.md`)                                                      |
 | Owner actions                  | `docs/hackathon/owner-actions.md`                                                                                                        |
 
+## Release 2026-12-25 (owner-authorized merge and deploy)
+
+- `main` fast-forwarded `53c1b28` → `ca90b22` → `8bc1337`; CI green on each commit. Production deployment
+  `dpl_FpQkXnFpDtUAbJKRNHRHKTdBtmvZ` (https://shortpaid-proof.vercel.app) serves bundles byte-identical to a clean build
+  of `8bc1337` on all seven routes, and the video byte-identical to `video/out/shortpaid-demo.mp4`.
+- Added before the merge: the `/watch` page and a "Watch demo" button in the navigation; README video links open it.
+- Release gate: CI's audit failed on a new axios advisory (GHSA-6746-99mh-37fc, transitive via the Stellar SDK);
+  pinned `axios >=1.22` by override. Our code uses only the SDK's signing and transaction builder, not its HTTP client.
+- Pre-merge, at `52d9a25`/`ca90b22`: `pnpm check` 379 tests; mutation preflight 64/64; verify:judge 41/0 (adds
+  `/watch`); verify:workspace 21/0; sdk:consumer pass; evidence:verify 132/0/0 live; audit clean; no credentials in
+  tracked files.
+- Video review: 4 frames around every scene boundary; captions within 59 ms of speech on average (worst 203 ms);
+  voice 11.4 dB above music during speech; full transcript recovered from the mix. The player showed captions twice
+  (burned-in plus default track); the track is now off by default.
+- Post-deploy, on production: Watch demo in the first view on desktop and mobile; the video plays start to end;
+  5/5 fresh walkthrough journeys without the error flash; the live payout verified on Horizon; SDF anchor re-read
+  8 ✓ 0 ✗; 360 px and axe clean on all seven routes; every README link resolves on `main`.
+- Not done (this session cannot): the `v0.1.0` tag. Not done (needs separate authorization): DoraHacks submission,
+  YouTube upload, social posts.
+
 ## Verified at the 2026-12-19 checkpoint
 
 - `pnpm check` (format, lint, typecheck, 186 tests, build): pass locally (2026-12-19).

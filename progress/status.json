@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "project": "Shortpaid",
-  "status": "READY_FOR_OWNER_REVIEW",
-  "revision": "branch claude/busy-hamilton-2f955g (main unchanged at 53c1b28, release v0.1.0)",
-  "updated_at_utc": "2026-12-25T09:10:00Z",
+  "status": "DEPLOYED_READY_FOR_SUBMISSION",
+  "revision": "8bc1337 (main; production dpl_FpQkXnFpDtUAbJKRNHRHKTdBtmvZ); packages @shortpaid/core and @shortpaid/receipts 0.1.0 at 53c1b28",
+  "updated_at_utc": "2026-12-25T10:20:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
-  "next_action": "Owner: revoke the npm token; review and authorize merging claude/busy-hamilton-2f955g into main; upload the demo video to YouTube; create tag v0.1.0; confirm the rules; submit before 2026-12-29 20:00 UTC. Full list: docs/hackathon/owner-actions.md.",
+  "next_action": "Owner: revoke the npm token; create tag v0.1.0 on 53c1b28 in the GitHub UI; confirm the rules; submit on DoraHacks before 2026-12-29 20:00 UTC (docs/submission.md). Optional: YouTube upload, usability sessions, outreach.",
   "blockers": [
     {
       "id": "npm-token-revocation",
@@ -264,6 +264,12 @@
         "README.md"
       ],
       "note": "2026-12-25: narrated 1:54 demo video rendered and reviewed (frames, Whisper transcript of the final mix, full decode, -16.7 LUFS); live two-operator testnet run (CONCURRENT_APPROVAL, BUSY, same tx on repeat, 1 payout on Horizon; receipt verified by npm verifier, exit 0); all 5 takes disclosed. README rebuilt with real screenshots and verified links. pnpm check 379 tests; evidence:verify 132/0/0 live; verify:judge 39/0/0; verify:workspace 21/0; sdk:consumer pass; 5/5 fresh-browser journeys; walkthrough \"no run\" flash fixed (production 5/5 cold loads, branch 0/5). Self-scored 71/100 (docs/hackathon/scorecard.md). Not merged, not deployed, nothing published or submitted."
+    },
+    {
+      "id": "release-2026-12-25",
+      "status": "passed",
+      "evidence": ["docs/progress.md", "video/out/", "apps/web/src/pages/Watch.tsx"],
+      "note": "Owner-authorized merge: main fast-forwarded 53c1b28 -> ca90b22 -> 8bc1337 (CI green on each). Production dpl_FpQkXnFpDtUAbJKRNHRHKTdBtmvZ serves bundles byte-identical to a clean build on all 7 routes; video served byte-identical. Post-deploy: Watch demo button in first view (desktop, mobile), video plays start to end, 0/5 walkthrough error flash, live payout verified on Horizon, SDF anchor re-read 8 \u2713 0 \u2717, 360px + axe clean on 7 routes, README links 200 (npmjs pages bot-block; registry 200). Release gate: axios pinned >=1.22 for GHSA-6746-99mh-37fc. Tag creation refused to this session (owner action)."
     }
   ]
 }
