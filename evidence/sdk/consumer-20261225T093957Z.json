@@ -1,0 +1,122 @@
+{
+  "schema": "shortpaid.sdk-consumer/1",
+  "ran_utc": "2026-12-25T09:39:57.775Z",
+  "git_revision": "8c1705221d31c9445e22d70dbf52493bb8b1f7c4",
+  "node": "v22.23.5",
+  "consumer": "fresh directory outside the repository; strict tsc against the shipped declarations; run with plain node",
+  "artifacts": [
+    {
+      "package": "@shortpaid/core",
+      "version": "0.1.0",
+      "tarball": "dist/sdk/shortpaid-core-0.1.0.tgz",
+      "bytes": 13019,
+      "sha256": "98ce138e1234c4d091a7238d8ee87ea5744a16afd748617125de5fb175d0b360",
+      "integrity": "sha512-PEMe2JzjFDIzH2NFNKjgsoqCrAkLBNAITphqtNWuaV4qN26MMaoVf3RkV19houqytYsET9uspHN4Q8KC77wr/w==",
+      "shasum": "f906404acdba20838927756614c9b82a12d94ff4",
+      "files": [
+        "LICENSE",
+        "README.md",
+        "SECURITY.md",
+        "dist/amount.d.ts",
+        "dist/amount.js",
+        "dist/canonical.d.ts",
+        "dist/canonical.js",
+        "dist/index.d.ts",
+        "dist/index.js",
+        "dist/match.d.ts",
+        "dist/match.js",
+        "dist/memo.d.ts",
+        "dist/memo.js",
+        "dist/obligation.d.ts",
+        "dist/obligation.js",
+        "dist/policy.d.ts",
+        "dist/policy.js",
+        "dist/sha256.d.ts",
+        "dist/sha256.js",
+        "dist/state.d.ts",
+        "dist/state.js",
+        "dist/types.d.ts",
+        "dist/types.js",
+        "package.json"
+      ]
+    },
+    {
+      "package": "@shortpaid/receipts",
+      "version": "0.1.0",
+      "tarball": "dist/sdk/shortpaid-receipts-0.1.0.tgz",
+      "bytes": 19443,
+      "sha256": "1498568a157c342062aa708fb37699189fa87ed526cc2c46fd478a43ff42f166",
+      "integrity": "sha512-RCVRwG7y6Btc/2J+r21+1kueJRs0Pf+Fzi4hqyjcy+uWlm26AiuRU6WXi2SL+MMjYXmonsq0olCHJS8YFKRt0w==",
+      "shasum": "2e882787ef3743d925912f4505605cb8e31351e4",
+      "files": [
+        "LICENSE",
+        "README.md",
+        "SECURITY.md",
+        "bin/shortpaid-verify-receipt.js",
+        "dist/attest.d.ts",
+        "dist/attest.js",
+        "dist/index.d.ts",
+        "dist/index.js",
+        "dist/receipt.d.ts",
+        "dist/receipt.js",
+        "dist/report.d.ts",
+        "dist/report.js",
+        "dist/verify.d.ts",
+        "dist/verify.js",
+        "package.json"
+      ]
+    }
+  ],
+  "installed": {
+    "@shortpaid/core": "0.1.0",
+    "@shortpaid/receipts": "0.1.0",
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  },
+  "source": "local tarballs (dist/sdk)",
+  "registry": null,
+  "receipt_checked": "evidence/receipts/receipt-20261221T083520Z/receipt.json",
+  "output": {
+    "verdict": {
+      "classification": "MATCHED",
+      "proposal": true,
+      "operations": [
+        "900"
+      ]
+    },
+    "obligationKey": "c436c94ee9d3dbe2b86269167a3dfd4249493a25b800c3995380996ff1f7a4b8",
+    "payoutMemo": "sp:c436c94ee9d3dbe2",
+    "realReceipt": {
+      "schema": "shortpaid.resolution-receipt/1",
+      "idValid": true,
+      "signatureValid": true
+    },
+    "tamperedReceipt": {
+      "idValid": false,
+      "signatureValid": false
+    }
+  },
+  "commonjs": {
+    "memo": "sp:c436c94ee9d3dbe2",
+    "verify": "function"
+  },
+  "verifier": {
+    "bin_offline": {
+      "exitCode": 3,
+      "lastLine": "RESULT: NOT VERIFIED: some sources were unavailable or incomplete"
+    },
+    "bin_testnet": {
+      "exitCode": 0,
+      "lastLine": "RESULT: every checkable claim verified (issuer assertions are listed, not verified)"
+    },
+    "bin_tampered": {
+      "exitCode": 1,
+      "lastLine": "RESULT: CONTRADICTED: the receipt does not match its signatures or the ledger"
+    },
+    "subpath": {
+      "exitCode": 3,
+      "claims": 13
+    }
+  },
+  "pass": true
+}
