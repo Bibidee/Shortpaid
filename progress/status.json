@@ -2,10 +2,10 @@
   "schema_version": 1,
   "project": "Shortpaid",
   "status": "READY_FOR_OWNER_REVIEW",
-  "revision": "53c1b28 (main; release v0.1.0)",
-  "updated_at_utc": "2026-12-22T10:30:00Z",
+  "revision": "branch claude/busy-hamilton-2f955g (main unchanged at 53c1b28, release v0.1.0)",
+  "updated_at_utc": "2026-12-25T09:10:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
-  "next_action": "Owner: create the v0.1.0 tag (command in docs/takeover/handover.md), revoke the npm publish token shared in chat, set up npm Trusted Publishing, and submit the hackathon entry after confirming the rules.",
+  "next_action": "Owner: revoke the npm token; review and authorize merging claude/busy-hamilton-2f955g into main; upload the demo video to YouTube; create tag v0.1.0; confirm the rules; submit before 2026-12-29 20:00 UTC. Full list: docs/hackathon/owner-actions.md.",
   "blockers": [
     {
       "id": "npm-token-revocation",
@@ -252,6 +252,18 @@
       "status": "passed",
       "evidence": ["docs/takeover/handover.md"],
       "note": "main fast-forwarded 50c3ab5 -> 53c1b28 (owner-authorized); Vercel production dpl_8xNgCeN6kuSDzXoAa5CPqKxFSWMg READY; all routes serve index-B2RCJzSs.js (same as a clean build); browser smoke: 6 routes, 2 npm links, /provider 8/8, no errors. Tag v0.1.0 pending (push blocked here)."
+    },
+    {
+      "id": "hackathon-finishing",
+      "status": "passed",
+      "evidence": [
+        "docs/hackathon/",
+        "video/README.md",
+        "video/out/",
+        "evidence/video/README.md",
+        "README.md"
+      ],
+      "note": "2026-12-25: narrated 1:54 demo video rendered and reviewed (frames, Whisper transcript of the final mix, full decode, -16.7 LUFS); live two-operator testnet run (CONCURRENT_APPROVAL, BUSY, same tx on repeat, 1 payout on Horizon; receipt verified by npm verifier, exit 0); all 5 takes disclosed. README rebuilt with real screenshots and verified links. pnpm check 379 tests; evidence:verify 132/0/0 live; verify:judge 39/0/0; verify:workspace 21/0; sdk:consumer pass; 5/5 fresh-browser journeys; walkthrough \"no run\" flash fixed (production 5/5 cold loads, branch 0/5). Self-scored 71/100 (docs/hackathon/scorecard.md). Not merged, not deployed, nothing published or submitted."
     }
   ]
 }

@@ -121,6 +121,21 @@ the v2 run. These are automated tests and an agent review, not an independent au
 | Demo recording                                 | 53 s silent walkthrough of the release build                                                                                                                                                                                                                                                                          | `evidence/demo/`                                                      |
 | Release                                        | `v0.1.0`: merged to `main` at `53c1b28` (owner-authorized); production `dpl_8xNgCeN6kuSDzXoAa5CPqKxFSWMg` READY and verified (same bundle as the local build, 6 routes, npm links, live `/provider` 8/8, no errors). Tag not created: this session cannot push tags (403); the owner runs the command in the handover | `docs/takeover/handover.md`                                           |
 
+## Hackathon finishing round (2026-12-25; branch `claude/busy-hamilton-2f955g`, `main` unchanged at `53c1b28`)
+
+| Item                           | Result                                                                                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Research                       | Rubric, deadline (29 Dec 20:00 UTC), prizes reconfirmed; two profiles, four entries and AnchorTrace reviewed (`docs/hackathon/intel.md`) |
+| Rules and DQ audit             | Pass: all commits inside the window; disclosures in place (`docs/hackathon/assessment.md`)                                               |
+| Walkthrough fix                | "Could not load evidence: no run" flash: production 5/5 cold loads, branch 0/5                                                           |
+| Demo video                     | 1:54 narrated 1080p30 MP4, silent cut, SRT, 30 s promo, thumbnail (`video/out/`); source and licenses in `video/README.md`               |
+| Live testnet run for the video | Two operators: `CONCURRENT_APPROVAL`, `BUSY`, same tx on repeat, 1 payout (`evidence/video/`); 5 takes, 10 testnet XLM, all disclosed    |
+| README                         | Rebuilt as a landing page: banner, real screenshots, video, scenario, results, real vs simulated, Mermaid diagram; links checked         |
+| Distribution kit               | Drafted, nothing sent (`docs/hackathon/distribution-kit.md`, carousel in `docs/hackathon/carousel/`)                                     |
+| Checks                         | `pnpm check` 379 tests; evidence:verify 132/0/0 live; verify:judge 39/0/0; verify:workspace 21/0; sdk:consumer pass; 5/5 fresh journeys  |
+| Scorecard                      | Self-scored 71/100 with evidence for each deduction (`docs/hackathon/scorecard.md`)                                                      |
+| Owner actions                  | `docs/hackathon/owner-actions.md`                                                                                                        |
+
 ## Verified at the 2026-12-19 checkpoint
 
 - `pnpm check` (format, lint, typecheck, 186 tests, build): pass locally (2026-12-19).

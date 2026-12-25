@@ -11,7 +11,7 @@ seen.
 | Public repo with full source and a README: what it does, who it is for, how to run; say what is mocked               | Repo is public. README has the claim, "Who it is for", "How to run", and limitations naming the provider fixture as ours |
 | Runs on Stellar testnet or mainnet, with contract IDs or transaction hashes                                          | Testnet only (mainnet refused in code); hashes in the README, below, and in `evidence/manifest.json`                     |
 | "How to run": setup, environment variables (no secrets), the one command that starts the demo; a live link works too | `pnpm install && pnpm demo`; no environment variables needed; live link in README (production serves the release build)  |
-| Demo video                                                                                                           | Optional; a script is below                                                                                              |
+| Demo video                                                                                                           | Narrated 1:54 MP4 at `video/out/shortpaid-demo.mp4` (owner to upload to YouTube for the form); source in `video/`        |
 | Only work done during the hackathon is scored (submissions open 2026-12-14)                                          | First commit 2026-12-18                                                                                                  |
 | Deadline 2026-12-29                                                                                                  | The page gives the date only; 20:00 UTC comes from a secondary source                                                    |
 | Judging: working product 30, innovation 25, market fit 25, code quality 20                                           | Matches the rubric map below                                                                                             |
@@ -22,10 +22,37 @@ seen.
 > integrators. When a provider's record says "waiting for funds" but the ledger already has the payment, someone has to
 > notice. Shortpaid reads provider records and the public ledger side by side. It flags records that don't reflect
 > on-ledger payments, refuses to guess when funds are ambiguous, and lets one authorized operator run exactly one
-> recovery. A second approval, a replay or a crash cannot cause a second payout. We tested it read-only against SDF's
+> recovery. A second approval, a replay or a crash does not cause a second payout (under the assumptions in
+> `docs/invariants.md`); a live testnet run with two operators shows it. We tested it read-only against SDF's
 > public testnet reference anchor: 8 of 8 pre-registered cases, 4 real record/ledger gaps refused for review, 0
 > guesses. Recovery is demonstrated on testnet against our own provider fixture. Every number can be re-checked from
 > the browser or with `pnpm evidence:verify`.
+
+## Short description (one line, about 150 characters)
+
+> Shortpaid finds Stellar payments a provider missed, proves them from the ledger, refuses ambiguity, and sends one
+> recovery: two operators still get one payout.
+
+## Technical explanation for judges (about 250 words)
+
+> **Detection.** A pure matcher (`packages/core`, `evaluate()`) compares the provider's record with the account's
+> complete Horizon payment history. It proposes only on an exact match in stroops and a canonical memo, with no other
+> candidate payment and after a grace period. Anything else (wrong memo, wrong amount, one payment that could fund two
+> transfers) is REVIEW, never a proposal.
+>
+> **One recovery.** The obligation is keyed by the inbound ledger operation, so the provider cannot create a second
+> one by re-issuing an intent. SQLite `UNIQUE` constraints and generated state triggers back a compare-and-set
+> approval; execution holds a fenced lease renewed by heartbeat; the payout envelope is signed and stored before
+> submission, the payout history is re-read before every send, and an unknown outcome is settled by hash rather than
+> re-sent. The live run in the video shows the visible result: a concurrent approval refused (`CONCURRENT_APPROVAL`),
+> a concurrent resume told `BUSY`, a repeat returning the same hash, one payout on the ledger.
+>
+> **Proof.** Each resolution produces a signed receipt. `@shortpaid/receipts` (npm) verifies its signatures and
+> re-reads the ledger, including the full payout history for that obligation, without Shortpaid's code.
+>
+> **Assumptions.** One live deployment per database, and a provider that enforces its claim against a second one
+> (`docs/invariants.md`). Testnet only, enforced in code. Recovery is shown against our own fixture; SDF's test anchor
+> is only read (8/8 pre-registered cases).
 
 ## What each kind of evidence is (read this before any number)
 
@@ -150,25 +177,12 @@ The full list is in `docs/limitations.md`. Repeat these in the form:
 
 See `docs/judge.md`.
 
-## Demo video script (about 110 s)
+## Demo video
 
-A silent screen recording of the live site is in `evidence/demo/` (headless browser, no voice-over). A narrated
-video, if wanted, is the owner's to record.
-
-1. **0:00–0:12. Home page.** "On Stellar, a user can pay and the ledger confirms it, but the provider's record still
-   says waiting. The standards leave it to you to notice. Shortpaid notices, and recovers exactly once."
-2. **0:12–0:40. `/provider`.** Press "Re-read every payment on testnet" and let the rows turn ✓.
-   - "These are real withdrawals at SDF's public testnet anchor. Here, the money is on the ledger, but the anchor still
-     says pending, because of a wrong memo or an underpayment."
-   - "Shortpaid flags each one and refuses to guess which withdrawal it belongs to."
-3. **0:40–1:05. `/demo` steps 1–3.** "With a provider we control, the callback is lost. Drag past 30 seconds: the real
-   matcher, running here on saved ledger data, proposes a recovery with an evidence digest."
-4. **1:05–1:30. `/demo` steps 4–5, sandbox.** "One operator approves. A second approval is denied, and executing again
-   returns the same transaction. We also killed the process mid-recovery three times on testnet and still got
-   exactly three payouts."
-5. **1:30–1:50. Terminal, `pnpm evidence:verify`.** "Anyone can re-read every claim from the ledger with a verifier
-   that shares no code with the matcher."
-6. **1:50. Limitations line.** "Testnet only, read-only on the real anchor, recovery against our own fixture."
+Done: `video/out/shortpaid-demo.mp4` (1:54, 1920×1080, 30 fps, narrated, subtitles), plus a silent version, an SRT
+file, a 30-second promo cut and a thumbnail. The script is `video/narration.json`; what each scene is (live, recorded
+or illustration) is in `video/README.md`; the live run's evidence and every recording take are in
+`evidence/video/README.md`. The decisive moment (one approval refused, one payout) lands at 0:53.
 
 ## Rubric to evidence (reported weights; this maps claims to evidence and is not a self-score)
 
@@ -181,7 +195,10 @@ video, if wanted, is the owner's to record.
 
 ## Deployment
 
-- **Production:** https://shortpaid-proof.vercel.app (Vercel Hobby, static), built automatically from `main`. With the
+- **Production now:** `main` at `53c1b28` (release v0.1.0), deployment `dpl_8xNgCeN6kuSDzXoAa5CPqKxFSWMg`, bundle
+  `index-B2RCJzSs.js`. The video, README and the walkthrough fix on `claude/busy-hamilton-2f955g` are **not** deployed
+  yet; they need the owner's go-ahead to merge.
+- **History:** https://shortpaid-proof.vercel.app (Vercel Hobby, static), built automatically from `main`. With the
   owner's authorization (2026-12-19) the release branch was fast-forwarded into `main` at `868c0b6`, which produced
   production deployment `dpl_Cdt2awB1wDDiFGwe9TGUqb55pwD9`. All six routes serve `index-BV3fE3f-.js` / `index-BR0zrnc3.css`, identical to a clean build;
   the live `/provider` re-read gave 8/8. The bundle contains no secret keys, tokens, loopback addresses or operator
@@ -196,7 +213,9 @@ video, if wanted, is the owner's to record.
 - [x] Release v0.1.0 merged into `main` and deployed (authorized 2026-12-22, `53c1b28`).
 - [ ] Create the tag `v0.1.0` (command in `docs/takeover/handover.md`; this session could not push tags).
 - [ ] Confirm that Vercel Hobby (non-commercial) is acceptable for a prize event.
-- [ ] Record the video from the script above.
+- [x] Narrated demo video rendered (`video/out/`).
+- [ ] Upload `video/out/shortpaid-demo.mp4` to YouTube (unlisted is fine) and put the link in the form and README.
+- [ ] Authorize merging `claude/busy-hamilton-2f955g` into `main` (deploys the site fix; README and video go live on GitHub).
 - [ ] Optionally run the 5-minute usability test (`docs/usability-test.md`) with real people and record what they
       actually say.
 - [ ] Optionally send the outreach drafts (`docs/outreach-drafts.md`) and the contribution draft
