@@ -36,18 +36,28 @@ const run = read(`evidence/video/${runDir}/run.json`) as {
   started_ledger: number;
 };
 const receipt = read(`evidence/video/${runDir}/receipt.json`) as {
-  receipt: { chainFacts: { inbound: { ledger: number } } };
+  receipt: {
+    obligation: { amountStroops: number };
+    chainFacts: { inbound: { ledger: number; operationId: string } };
+  };
 };
 const body = (s: string) => JSON.parse(s.slice(s.indexOf('{'))) as Record<string, unknown>;
 const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-5)}`;
-type Spec = { kind: string; title: string; detail: string };
-const approveSpec = (s: string): Spec => {
+type Spec = { kind: string; title: string; detail: string; json?: string };
+/** the recorded response body, compact, with a transaction hash shortened for the screen */
+const shown = (s: string) =>
+  JSON.stringify(body(s))
+    .replace(/"txHash":"([0-9a-f]{64})"/, (_, h: string) => `"txHash":"${short(h)}"`)
+    .replace(/,"/g, ',\n "');
+const approveSpec = (s: string): Spec => ({ ...approveSpec0(s), json: shown(s) });
+const resumeSpec = (s: string): Spec => ({ ...resumeSpec0(s), json: shown(s) });
+const approveSpec0 = (s: string): Spec => {
   const b = body(s);
   return b.approved
     ? { kind: 'ok', title: '✓ Approved', detail: `state ${String(b.state)}` }
     : { kind: 'no', title: '✕ Refused', detail: String(b.denial) };
 };
-const resumeSpec = (s: string): Spec => {
+const resumeSpec0 = (s: string): Spec => {
   const b = body(s);
   if (b.status === 'CONFIRMED')
     return { kind: 'ok', title: '✓ One payout sent', detail: `tx ${short(String(b.txHash))}` };
@@ -64,6 +74,7 @@ const againSpec: Spec =
         kind: 'ok',
         title: '↺ Same transaction',
         detail: `${short(String(againBody.txHash))} · no second payout`,
+        json: shown(run.sessions.resume_again),
       }
     : { kind: 'no', title: String(againBody.status), detail: 'unexpected: check the evidence' };
 const m1 = clips['operator-1']!.marks;
@@ -87,6 +98,11 @@ const DATA = {
   text: Object.fromEntries(narration.lines.map((l) => [l.id, l.text])),
   clips,
   verifier,
+  // the decisive verifier line, in full, without the search detail in parentheses
+  verifierFocus: pick(/^CHAIN_VERIFIED\s+payouts for this obligation/)
+    .replace(/^CHAIN_VERIFIED\s+/, '')
+    .replace(/\s*\(searched[^]*$/, '')
+    .replace(' (1 page(s))', ''),
   stats: [
     { value: '379', label: 'automated tests passing', source: 'pnpm check' },
     { value: '64/64', label: 'deliberately broken safeguards caught', source: 'mutation suite, clean tree' },
@@ -98,6 +114,9 @@ const DATA = {
     memo: run.intent.memo,
     intent: run.intent.id,
     ledger: receipt.receipt.chainFacts.inbound.ledger,
+    opId: receipt.receipt.chainFacts.inbound.operationId,
+    stroops: receipt.receipt.obligation.amountStroops,
+    graceS: 30, // the run's detection policy (video/capture/operator-live.ts graceMs), shown in the recorded report
     date: '25 Dec 2026',
     // clip seconds where results become visible (checked against the footage; see video/README.md)
     events: {

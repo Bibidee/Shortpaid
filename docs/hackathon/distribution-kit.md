@@ -1,5 +1,7 @@
 # Distribution kit (drafts: NOTHING HAS BEEN SENT OR POSTED)
 
+The shortest, current version for immediate use is [outreach-kit.md](outreach-kit.md).
+
 Everything here is for the owner to send, post or run. Do not add customer names, quotes or numbers that did not
 happen. Replace `<video link>` once the video is on YouTube.
 

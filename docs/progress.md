@@ -156,6 +156,24 @@ the v2 run. These are automated tests and an agent review, not an independent au
 - Not done (this session cannot): the `v0.1.0` tag. Not done (needs separate authorization): DoraHacks submission,
   YouTube upload, social posts.
 
+## Final refinement round (2026-12-25, owner-authorized; branch `claude/busy-hamilton-2f955g`)
+
+- Video, second cut: the repetitive 0:27–0:45 walkthrough pan replaced by a 2D diagram of the live run's own
+  evidence (record, ledger operation, exact-match checks, proposal); readable "server response, as recorded" panels on
+  the live two-operator scene; an enlarged verifier line on the receipt scene. Live footage, voice and music kept; one
+  narration line (L07) rewritten. Phone-size OCR test (640×360, 0:26–1:22, every 0.5 s): 8/10 key values legible
+  in 80 frames, versus 5/10 in 23 frames for the first cut, so the new cut replaced it. Loudness −13.6 LUFS (was
+  −13.7); transcript recovered in order. Decisive moment now 0:52.
+- Docs: `AGENTS.md` rewritten (it pointed to four files that do not exist); README gains "Who it is for", "How to
+  run" (renamed), a comparison with Batch Handoff and AnchorTrace, and "The problem in the wild";
+  `docs/market-evidence.md` (incident, Anchor Platform fixes, exchange recovery pages, zero customer validation);
+  outreach kit, refreshed usability test, `docs/feedback/` log (0 sessions); `docs/submission.md` corrected against
+  the official page; rescore 71/100 (`docs/hackathon/scorecard.md`); paste-ready `docs/hackathon/final-package.md`.
+- GitHub About description and topics: the API refused (HTTP 403, "Repository settings writes are not permitted");
+  owner action.
+- Checks before merge: `pnpm check` 379 tests; verify:judge 41/0; evidence:verify 132/0/0 live; no credentials in
+  changed files. npm untouched. Nothing submitted or sent.
+
 ## Verified at the 2026-12-19 checkpoint
 
 - `pnpm check` (format, lint, typecheck, 186 tests, build): pass locally (2026-12-19).

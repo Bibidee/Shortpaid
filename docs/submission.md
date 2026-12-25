@@ -1,20 +1,21 @@
-# Submission package. Status: READY_FOR_OWNER (not submitted; release v0.1.0)
+# Submission package. Status: READY_FOR_OWNER (not submitted)
 
 Submitting requires the owner's explicit authorization. Event: Stellar Hacks: Full Orbit.
 
-**Requirements as provided by the owner (2026-12-19, copied from the event page).** The DoraHacks page itself still
-returns HTTP 405 to this environment, and the separate Official Rules (who can enter, how winners are paid) were not
-seen.
+**Requirements, as read on the official DoraHacks event page on 25 Dec 2026** (rules, judging and eligibility).
+Full Orbit is open-ended: "No required theme, no required tech."
 
-| Requirement                                                                                                          | Status                                                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Public repo with full source and a README: what it does, who it is for, how to run; say what is mocked               | Repo is public. README has the claim, "Who it is for", "How to run", and limitations naming the provider fixture as ours |
-| Runs on Stellar testnet or mainnet, with contract IDs or transaction hashes                                          | Testnet only (mainnet refused in code); hashes in the README, below, and in `evidence/manifest.json`                     |
-| "How to run": setup, environment variables (no secrets), the one command that starts the demo; a live link works too | `pnpm install && pnpm demo`; no environment variables needed; live link in README (production serves the release build)  |
-| Demo video                                                                                                           | Narrated 1:54 MP4 at `video/out/shortpaid-demo.mp4` (owner to upload to YouTube for the form); source in `video/`        |
-| Only work done during the hackathon is scored (submissions open 2026-12-14)                                          | First commit 2026-12-18                                                                                                  |
-| Deadline 2026-12-29                                                                                                  | The page gives the date only; 20:00 UTC comes from a secondary source                                                    |
-| Judging: working product 30, innovation 25, market fit 25, code quality 20                                           | Matches the rubric map below                                                                                             |
+| Requirement (official page)                                                                                                  | Status                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Public repo with a README: what it does, who it is for, how to run (a "How to run" section or AGENTS.md)                     | README has "Who it is for", "How to run" and "What is real and what is simulated"; `AGENTS.md` gives the commands |
+| Runs on Stellar testnet or mainnet                                                                                           | Testnet only (mainnet refused in code); hashes in the README, below, and in `evidence/manifest.json`              |
+| How to run: setup, environment variables, the one command for the demo; a live link works too                                | `pnpm install && pnpm demo`; no environment variables; live link https://shortpaid-proof.vercel.app               |
+| Demo video (optional)                                                                                                        | Narrated 1:54 video playable at https://shortpaid-proof.vercel.app/watch and as `video/out/shortpaid-demo.mp4`    |
+| Only work done during the submission period counts; the repo at the deadline is judged                                       | First commit 2026-12-18, after submissions opened                                                                 |
+| Deadline: the DoraHacks countdown is the official clock                                                                      | 29 Dec 2026, 20:00 UTC on the countdown                                                                           |
+| Judging: working product 30, innovation 25, market fit 25, code quality 20; judges clone and run; ties go to working product | Rubric map below; every claim has a command or a link                                                             |
+| No hidden or misleading content meant to influence evaluation                                                                | None. Self-assessments in `docs/hackathon/` are labelled as ours                                                  |
+| Winners: 18+, sanctions screening, identity check, tax form within 14 days                                                   | Owner to confirm personally                                                                                       |
 
 ## Submission description (paste-ready, about 120 words)
 
@@ -23,7 +24,9 @@ seen.
 > notice. Shortpaid reads provider records and the public ledger side by side. It flags records that don't reflect
 > on-ledger payments, refuses to guess when funds are ambiguous, and lets one authorized operator run exactly one
 > recovery. A second approval, a replay or a crash does not cause a second payout (under the assumptions in
-> `docs/invariants.md`); a live testnet run with two operators shows it. We tested it read-only against SDF's
+> `docs/invariants.md`); a live testnet run with two operators shows it. Unlike reconciliation tools that only
+> report, or payout tools that lock an outbound batch, Shortpaid starts from a third party's record that is wrong
+> about an inbound payment and ends with one approved recovery that anyone can re-check against the ledger. We tested it read-only against SDF's
 > public testnet reference anchor: 8 of 8 pre-registered cases, 4 real record/ledger gaps refused for review, 0
 > guesses. Recovery is demonstrated on testnet against our own provider fixture. Every number can be re-checked from
 > the browser or with `pnpm evidence:verify`.
@@ -63,7 +66,7 @@ seen.
 | Controlled provider failures                   | Lost callbacks, wrong memos, underpayments and duplicates in **our own provider fixture**. We wrote the fixture and its failure modes.                                                                                             | Batches F and H (`docs/results.md`)                                 |
 | Read-only reconciliation                       | Against the real anchor Shortpaid only reads and classifies. It never writes to the anchor and never pays.                                                                                                                         | SP-ANCHOR-1                                                         |
 | Recovery against the fixture                   | Every recovery payout (a testnet XLM transfer standing in for a payout) was made for a fixture obligation, never for an anchor record. No fiat, no real payout.                                                                    | Batches F and H, crash runs                                         |
-| Measured results                               | Counts the verifier re-derives from the ledger (124 checks pass live on 2026-12-19), the anchor's observed recording latency (11.0–40.5 s, four samples), test and judge-suite results.                                            | `pnpm evidence:verify`, `docs/results.md`, `docs/anchor-results.md` |
+| Measured results                               | Counts the verifier re-derives from the ledger (132 checks pass live), the anchor's observed recording latency (11.0–40.5 s, four samples), test and judge-suite results.                                                          | `pnpm evidence:verify`, `docs/results.md`, `docs/anchor-results.md` |
 | Unvalidated assumptions                        | How often providers miss payments in production, whether anyone would adopt this, whether 120 s grace fits the anchor beyond four samples, and that the rules below are current.                                                   | `docs/limitations.md`, `docs/ecosystem-validation.md`               |
 
 ## Problem statement (research-backed; full sources in `docs/ecosystem-validation.md`)
@@ -74,13 +77,18 @@ seen.
 - SEP-6 tells wallets to poll and to match transactions by memo.
 - SEP-29 says missing memos "may result in lost funds and require manual actions from the custodial support staff".
 - Kraken's support page (updated 2026-12-14) says missing memos delay crediting and can make funds "irretrievable".
+- A production bridge reported a correctly memoed 2,500.5 XLM deposit that sat uncredited for about 104 minutes and
+  never appeared in its registry (hot-dao/omni-sdk#15, 17 Nov 2026).
+- SDF's Anchor Platform fixed a defect where a valid memo in another form meant "the customer's payment was never
+  credited" (#2061). Full table, with what each source does and does not show: `docs/market-evidence.md`.
 - Recent fixes in the deprecated Anchor Platform describe underpayments that sat "with no record and no signal to the
   anchor". This shows the failure mode exists. It is not evidence of demand.
 
 **Not known:**
 
 - How often this happens.
-- Who would adopt Shortpaid. No users were contacted.
+- Who would adopt Shortpaid. No users, interviews or pilots yet; the usability test and outreach kit are ready
+  (`docs/usability-test.md`, `docs/hackathon/outreach-kit.md`) and nothing has been sent.
 
 ## Architecture
 
@@ -121,6 +129,8 @@ The real-anchor adapter (`packages/anchor`) maps SEP-24 records into the same ma
 
 | What                                                      | Hash                                                               |
 | --------------------------------------------------------- | ------------------------------------------------------------------ |
+| Live video run: customer payment the fixture missed       | `a06b79dce28d0f6504ce9142bf2b900b202e89446e00935353fbecb0eb9937bd` |
+| Live video run: its one recovery (two operators)          | `2a557c82a258ed71d19efd5c87eff72df9d908f2cda81f0aa6a07617373f1383` |
 | Fixture: missed customer payment (H-M1)                   | `4a26143f7b066360e4574590d7c200b37cda76f185c46e08ec06e63e17444fbe` |
 | Fixture: its one recovery                                 | `0b73d29093e20c2cff6b4053963ef355ac0d5e555373aad038c92f90ace876ca` |
 | Anchor: healthy payment H1 (anchor completed it)          | `3b5e6c0fa300446a1e875891af191d7dca8805f20a68b586f2d4acf37cc0e350` |
@@ -131,8 +141,8 @@ The real-anchor adapter (`packages/anchor`) maps SEP-24 records into the same ma
 | Release run: recovery resumed after a crash (C)           | `a130ff05da8b2130cbac1675378c58784a52f07cfe49884fdc63e13dea6c3df2` |
 | Release run: original's payout beside a restored copy (E) | `af6322eaae74720c754167b92465cad4ecb23dccb6512684c9d484b41b571915` |
 
-Every hash is listed in `evidence/manifest.json`, `evidence/anchor/*/run.json` and
-`evidence/release-runs/*/run.json`.
+Every hash is listed in `evidence/manifest.json`, `evidence/anchor/*/run.json`, `evidence/release-runs/*/run.json`
+and `evidence/video/*/run.json`.
 
 ## Verification instructions
 
@@ -171,7 +181,7 @@ The full list is in `docs/limitations.md`. Repeat these in the form:
   frozen policy.
 - Samples are small and expected results were written by the same author who wrote the code.
 - No users or external feedback.
-- Hosting is a static site on Vercel Hobby, a personal plan. The owner must confirm this is eligible.
+- Hosting is a free static site (Vercel Hobby). The official rules say nothing about hosting.
 
 ## Three-minute judge walkthrough
 
@@ -182,7 +192,9 @@ See `docs/judge.md`.
 Done: `video/out/shortpaid-demo.mp4` (1:54, 1920×1080, 30 fps, narrated, subtitles), plus a silent version, an SRT
 file, a 30-second promo cut and a thumbnail. The script is `video/narration.json`; what each scene is (live, recorded
 or illustration) is in `video/README.md`; the live run's evidence and every recording take are in
-`evidence/video/README.md`. The decisive moment (one approval refused, one payout) lands at 0:53.
+`evidence/video/README.md`. The decisive moment (one approval refused, one payout) lands at 0:52. The second cut
+(25 Dec) replaced a repetitive walkthrough pan with a diagram of the live run's evidence and added readable server
+responses; it measured 8 of 10 key values legible at phone size, against 5 of 10 before (`video/README.md`).
 
 ## Rubric to evidence (reported weights; this maps claims to evidence and is not a self-score)
 
@@ -195,9 +207,8 @@ or illustration) is in `video/README.md`; the live run's evidence and every reco
 
 ## Deployment
 
-- **Production now:** `main` at `53c1b28` (release v0.1.0), deployment `dpl_8xNgCeN6kuSDzXoAa5CPqKxFSWMg`, bundle
-  `index-B2RCJzSs.js`. The video, README and the walkthrough fix on `claude/busy-hamilton-2f955g` are **not** deployed
-  yet; they need the owner's go-ahead to merge.
+- **Production now:** `main`, deployed automatically to https://shortpaid-proof.vercel.app on every merge; the
+  current deployment is recorded in `docs/progress.md`.
 - **History:** https://shortpaid-proof.vercel.app (Vercel Hobby, static), built automatically from `main`. With the
   owner's authorization (2026-12-19) the release branch was fast-forwarded into `main` at `868c0b6`, which produced
   production deployment `dpl_Cdt2awB1wDDiFGwe9TGUqb55pwD9`. All six routes serve `index-BV3fE3f-.js` / `index-BR0zrnc3.css`, identical to a clean build;
@@ -208,17 +219,18 @@ or illustration) is in `video/README.md`; the live run's evidence and every reco
 
 ## Owner checklist
 
-- [ ] Confirm the official rules, cutoff, eligibility, the prior-work rule and the submission fields on DoraHacks.
+- [x] Official rules, deadline and rubric read on the DoraHacks page (25 Dec 2026).
+- [ ] Confirm your own eligibility (18+, sanctions, identity check, tax form).
 - [x] Merge into `main` and deploy to production (authorized and done 2026-12-19, `868c0b6`).
 - [x] Release v0.1.0 merged into `main` and deployed (authorized 2026-12-22, `53c1b28`).
 - [ ] Create the tag `v0.1.0` (command in `docs/takeover/handover.md`; this session could not push tags).
-- [ ] Confirm that Vercel Hobby (non-commercial) is acceptable for a prize event.
 - [x] Narrated demo video rendered (`video/out/`).
 - [x] Video playable in the browser at https://shortpaid-proof.vercel.app/watch (and as `video/out/shortpaid-demo.mp4`).
-- [ ] Optional: upload to YouTube if the form requires a YouTube link.
-- [ ] Authorize merging `claude/busy-hamilton-2f955g` into `main` (deploys the site fix; README and video go live on GitHub).
+- [ ] Optional: upload to YouTube only if the form asks for a video URL other than the site (the video is optional).
+- [x] Merge and deploy the video, README and documentation refinements (authorized 25 Dec 2026).
+- [ ] Set the GitHub "About" description and topics (text in `docs/hackathon/final-package.md` if not already set).
 - [ ] Optionally run the 5-minute usability test (`docs/usability-test.md`) with real people and record what they
       actually say.
-- [ ] Optionally send the outreach drafts (`docs/outreach-drafts.md`) and the contribution draft
+- [ ] Optionally send the outreach kit (`docs/hackathon/outreach-kit.md`) and the contribution draft
       (`docs/contribution-draft.md`). Both are unsent.
 - [ ] Submit on DoraHacks.

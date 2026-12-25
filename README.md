@@ -29,6 +29,13 @@ the ledger but the provider's record never moves. Today a support agent works it
 memo? did the customer pay twice? If they get it wrong, or two agents fix the same ticket, the money goes out twice.
 Sources and counterevidence: [docs/ecosystem-validation.md](docs/ecosystem-validation.md).
 
+## Who it is for
+
+Operations and support teams at Stellar **wallets, anchors and payout apps** that credit customer deposits from a
+callback or a status poll, and the integrators who build their reconciliation. It is most useful to the party that
+does **not** run the anchor (a wallet, an integrator, a support team), or as a second opinion beside an anchor's own
+payment observer. It is not a wallet and not a consumer app; end customers never see it.
+
 ## What Shortpaid does
 
 | Step | What happens                                                                                                                       |
@@ -68,7 +75,20 @@ Reconciliation tools report mismatches. Shortpaid also **acts on one**, and make
   it. What this depends on is written down: [docs/invariants.md](docs/invariants.md).
 - **Proof anyone can re-run.** Signed receipts, checked by
   [`@shortpaid/receipts`](https://www.npmjs.com/package/@shortpaid/receipts) without trusting Shortpaid.
-- **Tried against a provider we don't control.** Against SDF's public test anchor, read-only.
+- **Tried against a provider we don't control.** Against SDF's public test anchor, read-only, with the expected
+  results written down before the run.
+
+**Next to the closest work we could find** (public READMEs, read 25 Dec 2026; we have not run their code):
+
+|                                                                            | Starts from                                                       | Ends with                                                                | Exactly-once enforced by                                                                |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| **Shortpaid**                                                              | A third party's record that is wrong about an **inbound** payment | One approved recovery and a receipt anyone can verify against the ledger | Off-chain guards keyed by the ledger operation, plus a ledger re-read before every send |
+| AnchorTrace (described in search results; its repositories now return 404) | SEP-24 records                                                    | A classification (matched, pending, discrepant, ambiguous)               | Does not pay                                                                            |
+| Batch Handoff (Full Orbit entry)                                           | The business's own **outbound** payroll batch                     | A delegated, one-time batch payout and a CSV comparison                  | A Soroban contract and smart-account delegation                                         |
+
+The part we could not find elsewhere is the whole path: detect the missed inbound payment from public data, refuse
+when it is ambiguous, then perform one approved recovery whose result anyone can re-check. Batch Handoff's on-chain
+exactly-once for outbound batches is a genuine strength Shortpaid does not have; the two solve different problems.
 
 ## Verified results
 
@@ -96,6 +116,23 @@ Reconciliation tools report mismatches. Shortpaid also **acts on one**, and make
 
 We have **not** recovered a correctly submitted payment that an independent anchor lost: that anchor never lost one
 during our run, and we cannot cause it to. We have no users or pilots yet.
+
+## The problem in the wild
+
+Documented by others (sources and their limits: [docs/market-evidence.md](docs/market-evidence.md)):
+
+- A production bridge reported a **2,500.5 XLM** mainnet deposit with the correct memo that sat uncredited for about
+  104 minutes and never appeared in its registry ([hot-dao/omni-sdk#15](https://github.com/hot-dao/omni-sdk/issues/15)).
+- SDF's own Anchor Platform fixed a defect where a valid memo written in another form meant "the customer's payment
+  was never credited" ([anchor-platform#2061](https://github.com/stellar/anchor-platform/pull/2061)).
+- Exchanges run manual recovery desks for missing memos: KuCoin "the funds will not arrive in your account"
+  (a fee, 5 working days); Bitget "will not be automatically credited" (about 10 business days); CoinZoom charges
+  $250 per attempt.
+- Outside Stellar, a scheduling fault made Santander UK pay 75,000 payments twice on Christmas Day 2021, about £130m
+  ([CBS News](https://www.cbsnews.com/news/santander-bank-seeks-to-recover-175-million-christmas-mistake/)).
+
+**What this is not:** customer validation. Nobody has used Shortpaid, and we don't know how often the problem costs
+money. We have no users, interviews or pilots yet.
 
 ## How it fits Stellar
 
@@ -145,7 +182,7 @@ No wallet, no account, no secrets:
    npx -p @shortpaid/receipts shortpaid-verify-receipt receipt.json   # receipt.json from evidence/video/<run>/
    ```
 
-## Quick start
+## How to run
 
 Requirements: Node 22+ and pnpm 10. No Docker, no environment variables.
 

@@ -13,20 +13,22 @@
 
 Every scene carries an on-screen badge saying which one it is.
 
-| Time      | Scene                | Source                                                                                                                                  | Badge                             |
-| --------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| 0:00–0:24 | Problem, consequence | 2D motion graphics. Amount, memo and ledger number are the live run's; the neighbouring ledger rows and the support ticket are invented | Illustration                      |
-| 0:24–0:27 | Title                | Motion graphics                                                                                                                         | none                              |
-| 0:27–0:46 | Walkthrough          | Screen recording of the public site replaying a saved testnet run                                                                       | RECORDED · Stellar testnet        |
-| 0:46–1:07 | Two operators        | Screen recording of a **live** testnet run (25 Dec 2026), two browser sessions side by side, uncut                                      | LIVE · Stellar testnet            |
-| 1:07–1:12 | Verify               | Screen recording of the public site reading that payout from Horizon, live                                                              | LIVE · your browser reads Horizon |
-| 1:12–1:21 | Receipt              | Animated terminal showing the **real** output of the published verifier on that run's receipt                                           | (eyebrow: real output)            |
-| 1:21–1:37 | SDF test anchor      | Screen recording of the public site re-reading the read-only anchor run on testnet                                                      | READ-ONLY · SDF test anchor       |
-| 1:37–1:45 | Numbers              | Motion graphics of figures from `pnpm check`, the mutation suite and `pnpm evidence:verify`                                             | none                              |
-| 1:45–1:54 | Close                | Motion graphics, with the fixture and testnet-XLM disclosure on screen                                                                  | none                              |
+| Time      | Scene                | Source                                                                                                                                                             | Badge                                       |
+| --------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| 0:00–0:24 | Problem, consequence | 2D motion graphics. Amount, memo and ledger number are the live run's; the neighbouring ledger rows and the support ticket are invented                            | Illustration                                |
+| 0:24–0:27 | Title                | Motion graphics                                                                                                                                                    | none                                        |
+| 0:27–0:45 | Decision             | 2D diagram of the live run's evidence: provider record, ledger operation, the exact-match checks and the proposal. Every value is read from `evidence/video/<run>` | Eyebrow: diagram of the live run's evidence |
+| 0:45–1:06 | Two operators        | Screen recording of a **live** testnet run (25 Dec 2026), two browser sessions side by side, uncut                                                                 | LIVE · Stellar testnet                      |
+| 1:06–1:11 | Verify               | Screen recording of the public site reading that payout from Horizon, live                                                                                         | LIVE · your browser reads Horizon           |
+| 1:11–1:22 | Receipt              | Animated terminal showing the **real** output of the published verifier on that run's receipt                                                                      | (eyebrow: real output)                      |
+| 1:22–1:37 | SDF test anchor      | Screen recording of the public site re-reading the read-only anchor run on testnet                                                                                 | READ-ONLY · SDF test anchor                 |
+| 1:37–1:45 | Numbers              | Motion graphics of figures from `pnpm check`, the mutation suite and `pnpm evidence:verify`                                                                        | none                                        |
+| 1:45–1:54 | Close                | Motion graphics, with the fixture and testnet-XLM disclosure on screen                                                                                             | none                                        |
 
-The overlays on the live run ("Approved", "Refused", "Busy", "Same transaction") are generated from that run's
-`evidence/video/<run>/run.json`, not typed in. The payout and every recording take are listed in
+The overlays on the live run ("Approved", "Refused", "Busy", "Same transaction") and the "Server response, as
+recorded" panels are generated from that run's `evidence/video/<run>/run.json`, not typed in (a transaction hash is
+shortened on screen). The receipt scene's enlarged line is the verifier's own output from `npx-verify.txt`, with
+its parenthetical search detail left out. The payout and every recording take are listed in
 [`evidence/video/README.md`](../evidence/video/README.md). The provider in the recovery scenes is our controlled
 fixture, and the payout is testnet XLM, not fiat. Footage is sped up or slowed only by mapping clip time to the
 narration; no frame was painted or altered, apart from the drawn mouse cursor (the browser does not render one).
@@ -67,3 +69,11 @@ video/package.sh                             # → video/out/
 | Footage, graphics       | This project's own site, workspace and recordings             | MIT (this repository) |
 
 The narration is a synthetic voice, not a person.
+
+## Revision (25 Dec 2026, second cut)
+
+The first cut's 0:27–0:46 panned across the public walkthrough page, repeating the opening's point in small text.
+The second cut replaces it with a diagram of the live run's own decision, adds readable "server response" panels to
+the live scene and a readable verifier line, and keeps the live footage, narration voice and music unchanged (one
+narration line, L07, was rewritten for the new scene). Measured at phone size (frames shrunk to 640×360, OCR with
+Tesseract, 0:26–1:22 every 0.5 s): 8 of 10 key evidence values legible versus 5 of 10 before, in 80 frames versus 23.

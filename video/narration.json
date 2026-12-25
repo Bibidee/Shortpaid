@@ -35,7 +35,7 @@
     {
       "id": "L07",
       "scene": "demo",
-      "text": "In this recorded testnet case, the provider never saw a payment that the ledger confirms. Exact amount. Exact memo. Nothing else like it."
+      "text": "The record still says pending. The ledger holds one payment that matches it exactly: same amount, same memo, and nothing else like it."
     },
     {
       "id": "L08",

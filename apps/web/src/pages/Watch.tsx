@@ -52,7 +52,8 @@ export function Watch() {
             Shortpaid never acts on it.
           </li>
           <li>
-            <strong>Recorded:</strong> the walkthrough scenes replay a saved testnet run on this site.
+            <strong>Diagram:</strong> the decision scene draws the live run&apos;s own evidence (record,
+            ledger operation, amount and memo) as a diagram.
           </li>
           <li>
             <strong>Illustration:</strong> the opening animation and the support ticket are drawn to explain

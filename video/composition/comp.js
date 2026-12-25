@@ -23,10 +23,10 @@ const SCENES = [
   { id: 'problem', lines: ['L01', 'L02', 'L03'], pre: 0.5, gap: 0.4, post: 1.0 },
   { id: 'consequence', lines: ['L04', 'L05'], pre: 0.35, gap: 0.45, post: 0.9 },
   { id: 'title', lines: [], fixed: 2.5 },
-  { id: 'demo', lines: ['L06', 'L07', 'L08'], pre: 0.35, gap: 0.35, post: 0.7, clip: 'demo' },
+  { id: 'demo', lines: ['L06', 'L07', 'L08'], pre: 0.35, gap: 0.3, post: 0.9 },
   { id: 'operators', lines: ['L09', 'L10', 'L11', 'L12'], pre: 0.5, gap: 0.35, post: 0.6, clip: 'operator' },
   { id: 'verify', lines: ['L12b'], pre: 0.3, post: 0.8, clip: 'verify' },
-  { id: 'receipt', lines: ['L13'], pre: 0.6, post: 1.2 },
+  { id: 'receipt', lines: ['L13'], pre: 0.6, post: 2.6 },
   { id: 'anchor', lines: ['L14', 'L15'], pre: 0.4, gap: 0.4, post: 0.9, clip: 'provider' },
   { id: 'stats', lines: ['L16'], pre: 0.4, post: 1.4 },
   { id: 'close', lines: ['L17'], pre: 0.4, post: 3.2 },
@@ -367,33 +367,80 @@ R.title = {
 };
 
 R.demo = {
+  // Diagram of the live run's decision. Every value comes from evidence/video/<run> (receipt.json, run.json) and
+  // matches the exception report visible in the recorded operator footage.
+  setup() {
+    const r = D.run;
+    const st = (n) => Number(n).toLocaleString('en-US');
+    root(
+      'demo',
+      `
+      <div class="eyebrow">Diagram of the live run's evidence · Stellar testnet · controlled provider fixture</div>
+      <div class="h1" data-h="0">Side by <em>side.</em></div>
+      <div class="h1" data-h="1">An <em>exact</em> match.</div>
+      <div class="h1" data-h="2">One recovery, <em>proposed.</em></div>
+      <div class="card" id="dp" style="left:110px;top:250px;width:560px;height:430px">
+        <h3>Provider's record</h3>
+        <div class="row"><span>Transfer</span><b class="mono">${r.intent}</b></div>
+        <div class="row"><span>Expects</span><b class="mono">${st(r.stroops)} stroops</b></div>
+        <div class="row"><span>Memo</span><b class="mono">${r.memo}</b></div>
+        <div style="height:30px"></div>
+        <div class="pill wait" id="dpill">⏳ pending_sender</div>
+      </div>
+      <div class="card" id="dl" style="left:1250px;top:250px;width:560px;height:430px">
+        <h3>Stellar ledger · testnet</h3>
+        <div class="row"><span>Operation</span><b class="mono">${r.opId}</b></div>
+        <div class="row"><span>Ledger</span><b class="mono">${r.ledger}</b></div>
+        <div class="row"><span>Amount</span><b class="mono">${st(r.stroops)} stroops</b></div>
+        <div class="row"><span>Memo</span><b class="mono">${r.memo}</b></div>
+        <div style="height:18px"></div>
+        <div class="pill" style="background:#e3f4f2">✓ successful</div>
+      </div>
+      <div class="checks" id="dc">
+        <div class="ck" id="dk0"><i>✓</i>Amount, to the stroop</div>
+        <div class="ck" id="dk1"><i>✓</i>Memo, exactly</div>
+        <div class="ck" id="dk2"><i>✓</i>No other payment fits</div>
+        <div class="ck" id="dk3"><i>✓</i>Grace period (${r.graceS} s) passed</div>
+      </div>
+      <div class="card proposal" id="dprop">
+        <div class="stamp">MATCHED</div>
+        <div><b>Proposal: 1 recovery</b><span>${r.amount} XLM · evidence attached · waits for one operator</span></div>
+      </div>`,
+    );
+  },
   update(t, s) {
+    const el = scenesEl.demo;
     const c = s.cues;
-    const m = D.clips.demo.marks;
-    const ct = mapClip(
-      [
-        [s.start, 0.2],
-        [c.L06.end, m.ledger - 0.2],
-        [c.L07.start + 0.4, m.ledger + 0.6],
-        [c.L07.end, m.decision + 1.2],
-        [c.L08.start, m.decision + 1.6],
-        [c.L08.end, m.recovery + 2.4],
-        [s.end, m.recovery + 3.4],
-      ],
-      t,
-    );
-    const view = camera(
-      [
-        [s.start, { cx: 0.45, cy: 0.3, s: 1.15 }],
-        [c.L06.start + 1.2, { cx: 0.45, cy: 0.28, s: 1.36 }],
-        [c.L07.start + 1.0, { cx: 0.45, cy: 0.3, s: 1.38 }],
-        [c.L08.start + 0.4, { cx: 0.45, cy: 0.33, s: 1.38 }],
-        [c.L08.end, { cx: 0.45, cy: 0.33, s: 1.25 }],
-      ],
-      t,
-    );
-    showClip('A', 'demo', ct, view, { x: 0, w: 1920 });
-    badge('rec', 'RECORDED · STELLAR TESTNET', 'saved run · controlled provider fixture', t, s);
+    headlines(el, t, [c.L06.start, c.L07.start, c.L08.start], s.end);
+    rise($('.eyebrow', el), t, s.start + 0.05, 20);
+    rise($('#dp', el), t, s.start + 0.15);
+    rise($('#dl', el), t, s.start + 0.45);
+    const d7 = c.L07.end - c.L07.start;
+    [0.3, 0.45, 0.72, 0.9].forEach((f, i) => {
+      const k = $('#dk' + i, el);
+      const p = back(prog(t, c.L07.start + d7 * f, 0.4));
+      k.style.opacity = clamp(p);
+      k.style.transform = `translateX(${(1 - p) * -30}px)`;
+    });
+    // matching rows light up on both cards as the checks land
+    const lit = (i, a) => {
+      for (const id of ['#dp', '#dl']) {
+        const rows = $(id, el).querySelectorAll('.row');
+        const row = rows[id === '#dp' ? i : i + 1];
+        if (row) row.style.background = t > a ? '#e3f4f2' : '';
+      }
+    };
+    lit(1, c.L07.start + d7 * 0.3);
+    lit(2, c.L07.start + d7 * 0.45);
+    const pp = back(prog(t, c.L08.start + 0.2, 0.5));
+    const prop = $('#dprop', el);
+    prop.style.opacity = clamp(pp);
+    prop.style.transform = `translateX(-50%) scale(${0.85 + 0.15 * clamp(pp)})`;
+    if (!this.k) {
+      [0.3, 0.45, 0.72, 0.9].forEach((f) => sfx.push({ t: c.L07.start + d7 * f, kind: 'pop' }));
+      sfx.push({ t: c.L08.start + 0.2, kind: 'tick' });
+      this.k = 1;
+    }
   },
 };
 
@@ -406,7 +453,9 @@ R.operators = {
        <div class="plabel" style="left:1010px;top:118px">Operator session 2</div>
        <div class="pill" id="osame" style="position:absolute;left:760px;top:190px;background:#fff;font-size:28px">⚡ Both press “Approve” at once</div>
        <div class="callout" id="oA" style="left:60px;top:250px"></div>
-       <div class="callout" id="oB" style="left:1022px;top:250px"></div>`,
+       <div class="callout" id="oB" style="left:1022px;top:250px"></div>
+       <div class="lens" id="lA" style="left:40px"><small>Server response, as recorded</small><code></code></div>
+       <div class="lens" id="lB" style="left:1002px"><small>Server response, as recorded</small><code></code></div>`,
     );
   },
   update(t, s) {
@@ -435,7 +484,7 @@ R.operators = {
       zoomAt(c.L11.start + 2.0, c.L12.start + 0.4),
       zoomAt(c.L12.start + 2.2, s.end + 1),
     );
-    const view = { cx: 0.5, cy: lerp(0.5, 0.92, z), s: lerp(1, 1.18, z) };
+    const view = { cx: 0.5, cy: lerp(0.5, 0.7, z), s: lerp(1, 1.06, z) };
     showClip('A', 'operator-1', ct, view, { x: 0, w: 958 });
     showClip('B', 'operator-2', ct, view, { x: 962, w: 958 });
     badge(
@@ -468,10 +517,18 @@ R.operators = {
           box.innerHTML = `${spec.title}<small>${spec.detail}</small>`;
           box.style.opacity = clamp(p);
           box.style.transform = `scale(${0.85 + 0.15 * p})`;
+          const lens = $('#l' + slot, el);
+          const code = $('code', lens);
+          if (code.textContent !== spec.json) code.textContent = spec.json;
+          lens.style.opacity = clamp(p);
+          lens.style.transform = `translateY(${(1 - clamp(p)) * 24}px)`;
           shown = 1;
         }
       }
-      if (!shown) box.style.opacity = 0;
+      if (!shown) {
+        box.style.opacity = 0;
+        $('#l' + slot, el).style.opacity = 0;
+      }
     }
     if (!this.k) {
       for (const [a] of phases) sfx.push({ t: a, kind: 'pop' });
@@ -525,7 +582,8 @@ R.receipt = {
     root(
       'receipt',
       `<div class="eyebrow" style="top:84px">Published verifier · npm @shortpaid/receipts · real output</div>
-       <div class="term"><div class="bar"><i></i><i></i><i></i><span style="margin-left:14px">~/empty-folder</span></div><div class="body">${lines}</div></div>`,
+       <div class="term"><div class="bar"><i></i><i></i><i></i><span style="margin-left:14px">~/empty-folder</span></div><div class="body">${lines}</div></div>
+       <div class="lens big" id="rlens"><small>CHAIN_VERIFIED · read from the public ledger</small><code>${escapeHtml(D.verifierFocus)}</code></div>`,
     );
   },
   update(t, s) {
@@ -546,7 +604,13 @@ R.receipt = {
       ln.style.opacity = p;
       ln.style.transform = `translateY(${(1 - p) * 10}px)`;
     });
+    const lp = out(prog(t, c.L13.end - 0.6, 0.5)) * (1 - prog(t, s.end - 0.35, 0.3));
+    const lens = $('#rlens', el);
+    lens.style.opacity = lp;
+    lens.style.transform = `translate(-50%, ${(1 - lp) * 30}px)`;
+    $('.term', el).style.filter = `opacity(${1 - 0.55 * lp})`;
     if (!this.k) {
+      sfx.push({ t: c.L13.end - 0.6, kind: 'pop' });
       sfx.push({ t: t0 + (lns.length - 2) * step, kind: 'tick' });
       this.k = 1;
     }

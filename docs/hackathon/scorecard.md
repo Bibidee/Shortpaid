@@ -1,47 +1,70 @@
-# Adversarial rubric scorecard (25 Dec 2026)
+# Rubric scorecard (25 Dec 2026, after the final refinement pass)
 
-Scored the way a skeptical judge would, against the published weights. Every deduction cites evidence. This is our
-own estimate; it is not a judge's score and it is not a security audit.
+Our own estimate against the official Full Orbit rubric, scored the way a skeptical judge would. It is not a judge's
+score and not a security audit. Rules applied: Full Orbit is open-ended ("No required theme, no required tech"), so
+optional technologies (Soroban, smart accounts, ZK) are not treated as requirements; earlier themed events (ZK,
+agents, Blend) are not used as the yardstick; no points are taken for a heading name when the information is there.
 
-## Working product: 24 / 30
+Starting point: the independent assessment earlier on 25 Dec gave **67/100** (working product 25, innovation 15,
+market fit 11, code quality 16). Changes below move only where new evidence exists.
 
-| For                                                                                                                  | Deduction                                                                                                                                                                                         |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Live site, no wallet; judge suite 39/39 on the branch build; 5 of 5 fresh desktop and mobile journeys with no errors | **−3** Recovery is only ever run against our own provider fixture (`README`, "What is real"). A judge can't see it recover from a provider we don't control                                       |
-| Live testnet recovery with two concurrent operators, one payout counted on Horizon (`evidence/video/`)               | **−2** The operator workspace is a local loopback app: a judge must clone and run it, or trust the video. There is no hosted operator experience by design (it holds keys)                        |
-| 132/132 live ledger re-checks today; receipt verified by the published npm verifier from an empty folder (exit 0)    | **−1** Production still shows "Could not load evidence" for a moment on every cold load of the walkthrough (5 of 5 measured today); fixed on the branch, 0 of 5, but not deployed until the merge |
+## Working product: 25 / 30 (unchanged)
 
-## Innovation: 18 / 25
+- **For:** live no-wallet site; a live testnet run with two concurrent operators and one payout, re-checkable at
+  `/verify`; 132/132 ledger re-checks; judge suite in a real browser; `pnpm install && pnpm demo` from a fresh clone.
+- **−3** Recovery only ever runs against our own provider fixture; no provider we don't control has been recovered.
+- **−2** The operator workspace is local (it holds keys), so a judge must clone it or trust the video.
+- The video revision makes the product easier to follow, but the rubric scores the product, not the video, so no
+  change.
 
-| For                                                                                                                                               | Deduction                                                                                                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Acts, not only reports: an at-most-once recovery keyed by the inbound ledger operation, fenced leases, envelope-before-submit, settlement by hash | **−4** Ledger-versus-provider reconciliation is not a new idea, and a close tool exists (AnchorTrace, read-only SEP-24 classification; [intel.md](intel.md)). The novelty is in the safety boundary, which is harder to see |
-| Signed receipts with an independent verifier published on npm; pre-registered read-only experiment against SDF's anchor                           | **−3** No Soroban, no new Stellar primitive: uses Horizon, SEP-1/10/24 and native payments. Judges looking for on-chain novelty will mark this down                                                                         |
+## Innovation: 17 / 25 (+2)
 
-## Market fit: 12 / 25
+- **For:** the full path from a third party's wrong record about an inbound payment to one approved, re-checkable
+  recovery; at-most-once keyed by the inbound ledger operation; ambiguity refusal; envelope stored before submit;
+  independent verifier on npm; a pre-registered read-only run against SDF's anchor.
+- **+2** versus the earlier assessment: that score deducted for "no Soroban, no new Stellar primitive". The official
+  page requires no technology, so that deduction is withdrawn.
+- **−5** Ledger-versus-record reconciliation is a known idea; AnchorTrace classified SEP-24 records, and Batch Handoff
+  enforces exactly-once payouts on-chain for outbound batches. Shortpaid's novelty is the safety boundary and the
+  inbound recovery path, which is real but less visible than an on-chain contract.
+- **−3** Judges looking for Stellar-specific depth will see Horizon, SEP-1/10/24 and native payments, used well but
+  not extended.
 
-| For                                                                                                                                         | Deduction                                                                                                                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The problem is documented in Stellar's own standards (callbacks optional, "at most one") and support pages (`docs/ecosystem-validation.md`) | **−6** No users, interviews, pilots or outside feedback ([assessment.md](assessment.md), failure checklist)                                                                              |
-| Real record/ledger mismatches observed at SDF's test anchor (4 cases, sent to review)                                                       | **−4** Prevalence unknown. SDF's anchor never lost a correct payment during our run; the headline scenario (provider loses a good payment) was never observed at an independent provider |
-| Clear buyer: teams integrating anchors and payout providers                                                                                 | **−3** No product presence: free subdomain, no X account, nothing posted (distribution kit drafted, unsent)                                                                              |
+## Market fit: 12 / 25 (+1)
 
-## Code quality: 17 / 20
+- **For:** "Who it is for" is explicit; a documented production incident (a correctly memoed 2,500.5 XLM deposit
+  uncredited for about 104 minutes and absent from a bridge's registry), a recent fix in SDF's Anchor Platform where
+  customer payments were "never credited", and exchanges that charge fees and take days to recover memo mistakes
+  (`docs/market-evidence.md`).
+- **+1** versus the earlier assessment, for the incident evidence and the explicit buyer.
+- **−8** No users, interviews, pilots or usability sessions. The test and outreach kit are ready, not run.
+- **−3** Frequency and cost are unknown; anchors run their own observers; the reference Anchor Platform is deprecated.
+- **−2** No public presence beyond the repo and site (nothing posted).
 
-| For                                                                                                                                                                  | Deduction                                                                                                                                                                       |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Strict TypeScript, pure matcher, database-level guards; 379 tests; 64/64 mutants caught (`ea2d82a`); randomized invariant model; CI; 26 reproduced-and-fixed defects | **−2** All reviews are self-reviews by the same AI agent that wrote the code; no independent audit                                                                              |
-|                                                                                                                                                                      | **−1** "At most one payout" depends on operating rules (one live deployment per database; provider claim enforcement) that the code cannot enforce alone (`docs/invariants.md`) |
+## Code quality: 17 / 20 (+1)
+
+- **For:** strict TypeScript, pure matcher, database-level guards, 379 tests, 64/64 mutants caught, randomized
+  invariant model, CI, two packages on npm.
+- **+1** versus the earlier assessment: `AGENTS.md` pointed to four files that do not exist; it now gives accurate,
+  runnable instructions and a repository map.
+- **−2** Every review was done by the same AI agent that wrote the code; no independent audit.
+- **−1** At most one payout depends on operating rules the code cannot enforce alone (`docs/invariants.md`).
 
 ## Total: 71 / 100
 
-## What would move the score, and who can do it
+| Criterion       | Earlier today | Now    |
+| --------------- | ------------- | ------ |
+| Working product | 25            | 25     |
+| Innovation      | 15            | 17     |
+| Market fit      | 11            | 12     |
+| Code quality    | 16            | 17     |
+| **Total**       | **67**        | **71** |
 
-| Action                                                                                                 | Likely effect           | Who                               |
-| ------------------------------------------------------------------------------------------------------ | ----------------------- | --------------------------------- |
-| Merge the branch (deploys the walkthrough fix; README and video live on GitHub)                        | Working product +1      | Owner authorizes                  |
-| Upload the video to YouTube; link it in the form and README                                            | Ensures judges watch it | Owner                             |
-| Run the 5-minute usability test with 3–5 real people and report what they said, good and bad           | Market fit +2 to +4     | Owner                             |
-| Send the outreach message to a handful of real integrators; report replies honestly, including silence | Market fit +1 to +3     | Owner                             |
-| Post the launch thread from a product account                                                          | Market fit +1           | Owner                             |
-| Be able to explain the at-most-once design in your own words if judges ask                             | Protects code quality   | Owner (read `docs/invariants.md`) |
+## What would still move it (owner only)
+
+| Action                                                                                | Likely effect       |
+| ------------------------------------------------------------------------------------- | ------------------- |
+| Run the five-minute usability test with 3–5 real people and log every result honestly | Market fit +2 to +4 |
+| Send the outreach kit to a handful of integrators; log replies, including silence     | Market fit +1 to +3 |
+| Set the GitHub About description and topics                                           | Discoverability     |
+| Be ready to explain the at-most-once design in your own words                         | Protects the score  |

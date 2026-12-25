@@ -3,9 +3,9 @@
   "project": "Shortpaid",
   "status": "DEPLOYED_READY_FOR_SUBMISSION",
   "revision": "8bc1337 (main; production dpl_FpQkXnFpDtUAbJKRNHRHKTdBtmvZ); packages @shortpaid/core and @shortpaid/receipts 0.1.0 at 53c1b28",
-  "updated_at_utc": "2026-12-25T10:20:00Z",
+  "updated_at_utc": "2026-12-25T23:30:00Z",
   "environment": "Claude Code cloud; Node 22.23.5; pnpm 10.28.0; Playwright 1.63.0; Horizon testnet reachable",
-  "next_action": "Owner: revoke the npm token; create tag v0.1.0 on 53c1b28 in the GitHub UI; confirm the rules; submit on DoraHacks before 2026-12-29 20:00 UTC (docs/submission.md). Optional: YouTube upload, usability sessions, outreach.",
+  "next_action": "Owner: set GitHub About text and topics (docs/hackathon/final-package.md); create tag v0.1.0 on 53c1b28; confirm eligibility; submit on DoraHacks before 2026-12-29 20:00 UTC. Optional: usability sessions and outreach (docs/hackathon/outreach-kit.md). npm matters left to the owner.",
   "blockers": [
     {
       "id": "npm-token-revocation",
@@ -22,6 +22,10 @@
     {
       "id": "owner-actions",
       "detail": "Submission, contacting providers and any paid service need the owner."
+    },
+    {
+      "id": "github-about-blocked",
+      "detail": "This session cannot change repository settings (HTTP 403); the owner sets the description, website and topics."
     }
   ],
   "checks": [
@@ -29,7 +33,7 @@
       "id": "rules-and-cloud-preflight",
       "status": "passed",
       "evidence": ["docs/progress.md#rules-preflight-rules-and-cloud-preflight"],
-      "note": "Network, toolchain and Horizon/Friendbot verified. Official DoraHacks rules page not retrievable (HTTP 405): cutoff and rubric remain provisional; human must confirm."
+      "note": "Network, toolchain and Horizon/Friendbot verified. Official DoraHacks rules, deadline (29 Dec 2026 20:00 UTC countdown) and rubric read in a browser on 2026-12-25."
     },
     {
       "id": "frozen-baseline",
@@ -270,6 +274,17 @@
       "status": "passed",
       "evidence": ["docs/progress.md", "video/out/", "apps/web/src/pages/Watch.tsx"],
       "note": "Owner-authorized merge: main fast-forwarded 53c1b28 -> ca90b22 -> 8bc1337 (CI green on each). Production dpl_FpQkXnFpDtUAbJKRNHRHKTdBtmvZ serves bundles byte-identical to a clean build on all 7 routes; video served byte-identical. Post-deploy: Watch demo button in first view (desktop, mobile), video plays start to end, 0/5 walkthrough error flash, live payout verified on Horizon, SDF anchor re-read 8 \u2713 0 \u2717, 360px + axe clean on 7 routes, README links 200 (npmjs pages bot-block; registry 200). Release gate: axios pinned >=1.22 for GHSA-6746-99mh-37fc. Tag creation refused to this session (owner action)."
+    },
+    {
+      "id": "final-refinement-2026-12-25",
+      "status": "passed",
+      "evidence": [
+        "docs/progress.md",
+        "video/README.md",
+        "docs/market-evidence.md",
+        "docs/hackathon/scorecard.md"
+      ],
+      "note": "Video second cut measured more legible (8/10 vs 5/10 key values at phone size); docs corrected; pnpm check 379, verify:judge 41/0, evidence:verify 132/0/0."
     }
   ]
 }

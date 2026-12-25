@@ -436,3 +436,110 @@ body {
   box-shadow: 0 0 0 9999px rgba(27, 31, 42, 0.28);
   pointer-events: none;
 }
+
+/* decision diagram (scene "demo") */
+.checks {
+  position: absolute;
+  left: 700px;
+  top: 262px;
+  width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.ck {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font: 700 34px/1.2 var(--sans);
+  color: var(--ink);
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  padding: 16px 20px;
+  opacity: 0;
+}
+.ck i {
+  font-style: normal;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #0e7c7b;
+  color: #fff;
+  font-size: 28px;
+}
+.proposal {
+  left: 50%;
+  top: 712px;
+  width: 1100px;
+  height: auto;
+  padding: 26px 34px;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  opacity: 0;
+  background: #fff;
+}
+.proposal .stamp {
+  font: 800 46px/1 var(--display);
+  color: #1b1f2a;
+  background: #c7e9e5;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 14px 20px;
+  letter-spacing: 0.04em;
+}
+.proposal b {
+  display: block;
+  font: 800 44px/1.15 var(--display);
+}
+.proposal span {
+  font: 600 28px/1.4 var(--sans);
+  color: var(--ink-2, #3c3c57);
+}
+/* lens: a readable enlargement of a recorded value */
+.lens {
+  position: absolute;
+  top: 640px;
+  width: 880px;
+  background: #1b1f2a;
+  color: #fff;
+  border: 3px solid #1b1f2a;
+  border-radius: 16px;
+  padding: 16px 22px 20px;
+  box-shadow: 0 10px 0 rgba(27, 31, 42, 0.18);
+  opacity: 0;
+}
+.lens small {
+  display: block;
+  font: 600 20px/1.2 var(--mono);
+  color: #9fd9d3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.lens code {
+  display: block;
+  font: 700 38px/1.35 var(--mono);
+  white-space: pre-wrap;
+  word-break: normal;
+}
+.lens.big {
+  left: 50%;
+  top: 520px;
+  width: 1500px;
+  padding: 26px 34px 30px;
+  border-color: #0e7c7b;
+  box-shadow: 0 0 0 6px #0e7c7b;
+}
+.lens.big code {
+  font: 600 40px/1.4 var(--mono);
+  word-break: normal;
+}
+#dp .row,
+#dl .row {
+  font-size: 29px;
+}
