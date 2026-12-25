@@ -361,6 +361,7 @@ try {
     '/verify',
     '/provider',
     '/docs',
+    '/watch',
   ];
   for (const r of routes) {
     await mp.goto(BASE + r);

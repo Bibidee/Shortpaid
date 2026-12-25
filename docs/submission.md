@@ -214,7 +214,8 @@ or illustration) is in `video/README.md`; the live run's evidence and every reco
 - [ ] Create the tag `v0.1.0` (command in `docs/takeover/handover.md`; this session could not push tags).
 - [ ] Confirm that Vercel Hobby (non-commercial) is acceptable for a prize event.
 - [x] Narrated demo video rendered (`video/out/`).
-- [ ] Upload `video/out/shortpaid-demo.mp4` to YouTube (unlisted is fine) and put the link in the form and README.
+- [x] Video playable in the browser at https://shortpaid-proof.vercel.app/watch (and as `video/out/shortpaid-demo.mp4`).
+- [ ] Optional: upload to YouTube if the form requires a YouTube link.
 - [ ] Authorize merging `claude/busy-hamilton-2f955g` into `main` (deploys the site fix; README and video go live on GitHub).
 - [ ] Optionally run the 5-minute usability test (`docs/usability-test.md`) with real people and record what they
       actually say.

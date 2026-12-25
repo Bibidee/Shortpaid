@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://shortpaid-proof.vercel.app"><b>Live site (no wallet)</b></a> ·
-  <a href="video/out/shortpaid-demo.mp4"><b>Demo video, 1:54</b></a> ·
+  <a href="https://shortpaid-proof.vercel.app/watch"><b>▶ Watch the demo (1:54)</b></a> ·
   <a href="docs/judge.md">3-minute judge path</a> ·
   <a href="https://www.npmjs.com/package/@shortpaid/receipts">npm</a> ·
   Stellar <b>testnet</b> only
@@ -12,7 +12,10 @@
 Shortpaid finds those payments, proves them from the public ledger, refuses to guess when the evidence is ambiguous,
 and lets one authorized operator send **one** recovery. Two operators clicking at once still produce one payout.
 
-[![Watch the demo: two operators approve the same recovery at once; one is refused, one payout is sent](video/out/shortpaid-thumbnail.png)](video/out/shortpaid-demo.mp4)
+[![Watch the demo: two operators approve the same recovery at once; one is refused, one payout is sent](video/out/shortpaid-thumbnail.png)](https://shortpaid-proof.vercel.app/watch)
+
+<p align="center"><b><a href="https://shortpaid-proof.vercel.app/watch">▶ Play the narrated demo in your browser</a></b> (no account, no download) ·
+<a href="video/out/shortpaid-demo.mp4">MP4 file</a> · <a href="video/out/shortpaid-promo-30s.mp4">30 s cut</a></p>
 
 <sub>The video's live scene is a real Stellar testnet run (25 Dec 2026) against our own controlled provider fixture;
 the payout is testnet XLM, not fiat. Every scene is labelled live, recorded or illustration.
@@ -134,7 +137,7 @@ More: [docs/architecture.md](docs/architecture.md).
 
 No wallet, no account, no secrets:
 
-1. Open **https://shortpaid-proof.vercel.app** and follow the 5-step walkthrough.
+1. Open **https://shortpaid-proof.vercel.app**, watch the demo, then follow the 5-step walkthrough.
 2. On `/verify`, paste a hash from this README. Your browser asks Horizon directly.
 3. On `/provider`, press "Re-read every payment on testnet" to re-check the anchor cases live.
 4. Verify a receipt without cloning anything:

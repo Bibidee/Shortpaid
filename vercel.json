@@ -4,7 +4,7 @@
   "buildCommand": "pnpm build",
   "outputDirectory": "apps/web/dist",
   "framework": null,
-  "rewrites": [{ "source": "/((?!evidence/|assets/).*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!evidence/|assets/|video/).*)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/(.*)",

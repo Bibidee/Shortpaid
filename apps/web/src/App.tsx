@@ -6,6 +6,7 @@ import { Home } from './pages/Home.tsx';
 import { Record, RecordRun } from './pages/Record.tsx';
 import { Provider } from './pages/Provider.tsx';
 import { Verify } from './pages/Verify.tsx';
+import { Watch } from './pages/Watch.tsx';
 
 export function App() {
   const { pathname } = useLocation();
@@ -22,6 +23,7 @@ export function App() {
             Shortpaid
           </NavLink>
           <nav aria-label="Main">
+            <NavLink to="/watch">Watch demo</NavLink>
             <NavLink to="/demo">Walkthrough</NavLink>
             <NavLink to="/provider">Real provider</NavLink>
             <NavLink to="/record">Record</NavLink>
@@ -47,6 +49,7 @@ export function App() {
         <div className="page" key={pathname}>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/watch" element={<Watch />} />
             <Route path="/demo" element={<Demo />} />
             <Route path="/provider" element={<Provider />} />
             <Route path="/record" element={<Record />} />

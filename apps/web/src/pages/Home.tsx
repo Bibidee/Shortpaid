@@ -64,11 +64,11 @@ export function Home() {
               produce a second payout, and the reason is shown.
             </p>
             <p className="row cta-row in-up d3">
-              <Link className="btn" to="/demo">
-                Start the 5-step walkthrough →
+              <Link className="btn" to="/watch">
+                ▶ Watch the 2-minute demo
               </Link>
-              <Link className="btn secondary" to="/record">
-                Browse the recorded runs
+              <Link className="btn secondary" to="/demo">
+                Start the 5-step walkthrough →
               </Link>
             </p>
           </div>
