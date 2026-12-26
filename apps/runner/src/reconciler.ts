@@ -21,6 +21,7 @@ import type { HorizonClient } from '@shortpaid/stellar';
 import {
   HorizonError,
   buildPayout,
+  creditTo,
   fetchLedgerHealth,
   fetchPaymentsPage,
   historyOrigin,
@@ -127,6 +128,33 @@ export type ExecuteOutcome =
   | { status: 'NOT_AUTHORIZED'; state: string };
 
 export const checkpointName = (account: string): string => `payments:${account}`;
+
+/** A payment of the same amount that already reached the customer: why Shortpaid stopped, and the evidence. */
+export interface EarlierPayment {
+  txHash: string;
+  operationId: string;
+  from: string;
+  amountStroops: string;
+  ledger: number | null;
+  closedAt: string;
+  /** when Shortpaid found it, and before which step */
+  foundAt: string;
+  stage: 'before-proposal' | 'before-claim' | 'before-first-submit' | 'before-renewal';
+}
+
+/** Refused to propose: the customer has already received this amount since their own payment. */
+export class AlreadyPaidError extends Error {
+  readonly payment: EarlierPayment;
+  constructor(payment: EarlierPayment) {
+    super(alreadyPaidText(payment));
+    this.name = 'AlreadyPaidError';
+    this.payment = payment;
+  }
+}
+
+const alreadyPaidText = (p: EarlierPayment): string =>
+  `CUSTOMER_ALREADY_PAID: transaction ${p.txHash} already sent the customer ${formatStroops(BigInt(p.amountStroops))} XLM ` +
+  `at ${p.closedAt}, after their own payment; a person must check it before anything else is paid`;
 
 /** A stored history origin, or null when it is missing or not a well-formed record (then the origin is unknown). */
 export function parseOrigin(raw: string | null): HistoryOrigin | null {
@@ -530,6 +558,23 @@ export class Reconciler {
     const match = this.store.getMatch(intentId);
     if (!intent || !match) throw new Error('unknown intent');
     const payout = this.payoutAccount();
+    if (match.proposal && match.operationId && !this.store.getRecovery(intentId)) {
+      const paid = await this.customerAlreadyPaid(
+        intentId,
+        {
+          from: payout,
+          to: intent.recipient,
+          asset: intent.asset,
+          amountStroops: intent.amountStroops,
+          operationId: match.operationId,
+        },
+        null,
+        'before-proposal',
+      );
+      if (paid.status === 'found') throw new AlreadyPaidError(paid.payment);
+      if (paid.status === 'unknown')
+        throw new Error(`cannot rule out that the customer was already paid (${paid.detail}); no proposal`);
+    }
     return this.store.propose(intentId, payout, this.proposalPayload(intent, match));
   }
 
@@ -798,6 +843,21 @@ export class Reconciler {
       };
     }
 
+    // The provider may have paid from its own account and only its record is behind: look at what the customer received.
+    const paid = await this.customerAlreadyPaid(rec.intentId, payload, null, 'before-claim');
+    if (paid.status === 'unknown') {
+      store.note(rec.intentId, fence, { lastError: `customer history unreadable: ${paid.detail}` });
+      return {
+        status: 'RETRY_LATER',
+        detail: 'cannot rule out that the customer was already paid; nothing was sent',
+      };
+    }
+    if (paid.status === 'found') {
+      const why = alreadyPaidText(paid.payment);
+      store.transition(rec.intentId, fence, 'AUTHORIZED', 'REVIEW', { lastError: why });
+      return { status: 'REVIEW', detail: `${why}; nothing was signed or sent` };
+    }
+
     // atomic exclusion with the provider: claim the exact version the approval was based on
     if (!rec.providerClaimedAt) {
       const stale = await this.revalidateBeforeClaim(rec, payload, fence);
@@ -998,6 +1058,27 @@ export class Reconciler {
         detail: `this obligation was paid by ${prior.txHash}; our envelope was never submitted`,
       };
     }
+    // last look at what the customer received; a provider that honours our claim cannot start a payment after it
+    const paid = await this.customerAlreadyPaid(
+      rec.intentId,
+      payload,
+      rec.outboundTxHash,
+      'before-first-submit',
+    );
+    if (paid.status === 'unknown') {
+      store.note(rec.intentId, fence, {
+        lastError: `customer history unreadable before first submission: ${paid.detail}`,
+      });
+      return {
+        status: 'RETRY_LATER',
+        detail: 'cannot rule out that the customer was already paid; the envelope was not submitted',
+      };
+    }
+    if (paid.status === 'found') {
+      const why = alreadyPaidText(paid.payment);
+      store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'REVIEW', { lastError: why });
+      return { status: 'REVIEW', detail: `${why}; our envelope was never submitted` };
+    }
     const others = this.conflictingPayments(rec);
     if (others.length > 0) {
       store.transition(rec.intentId, fence, 'SUBMISSION_PENDING', 'REVIEW', {
@@ -1121,6 +1202,11 @@ export class Reconciler {
         prior.status === 'found' ? 'PRIOR_PAYOUT_ON_LEDGER' : 'PAYOUT_HISTORY_UNREADABLE',
         prior.status === 'found' ? prior.txHash : prior.detail,
       );
+    const paid = await this.customerAlreadyPaid(intentId, payload, null, 'before-renewal');
+    if (paid.status !== 'none')
+      return paid.status === 'found'
+        ? deny('CUSTOMER_ALREADY_PAID', paid.payment.txHash)
+        : deny('CUSTOMER_HISTORY_UNREADABLE', paid.detail);
     const claim = await this.resolver().claimRecovery(
       intentId,
       payload.providerVersion,
@@ -1204,6 +1290,86 @@ export class Reconciler {
     } catch (e) {
       return { status: 'unknown', detail: (e as Error).message };
     }
+  }
+
+  /**
+   * Has the customer already received this amount since their own payment, from ANY account? The provider may have paid
+   * from its own treasury while its record still says pending; `priorPayoutOnLedger` cannot see that, because it only
+   * reads the Shortpaid payout account. This reads the recipient's own feed, starting right after the customer's payment
+   * (operation ids are ledger-ordered cursors), and looks for a successful credit of the same asset and exact amount.
+   *
+   * Not counted: a Shortpaid payout that carries the memo of a DIFFERENT customer payment, because the ledger itself
+   * says what it was for. Everything else counts, even if it might be a coincidence: a person decides, not the runner.
+   * Anything short of reading to the end is 'unknown', and callers then neither propose nor send.
+   */
+  async customerAlreadyPaid(
+    intentId: string,
+    payout: Pick<PayoutPayload, 'from' | 'to' | 'amountStroops' | 'operationId'> & { asset: Asset },
+    exceptTxHash: string | null,
+    stage: EarlierPayment['stage'],
+  ): Promise<
+    { status: 'none' } | { status: 'found'; payment: EarlierPayment } | { status: 'unknown'; detail: string }
+  > {
+    const { store, config } = this;
+    if (!/^\d+$/.test(payout.operationId))
+      return { status: 'unknown', detail: 'the customer payment has no ledger-ordered operation id' };
+    const amount = BigInt(payout.amountStroops);
+    const forOthers = new Set([
+      ...store
+        .listOperations()
+        .filter((o) => o.operationId !== payout.operationId)
+        .map((o) => obligationMemo(config.network, o.operationId)),
+      ...store
+        .listRecoveries()
+        .filter((r) => r.operationId !== payout.operationId)
+        .map((r) => `sp:${r.idempotencyKey.slice(0, 16)}`),
+    ]);
+    let cursor = payout.operationId;
+    try {
+      for (let page = 0; page < this.maxPages; page++) {
+        const p = await fetchPaymentsPage(this.horizon, payout.to, config.network, cursor, 200);
+        if (p.notFound)
+          return { status: 'unknown', detail: 'Horizon has no payment history for the customer (404)' };
+        const hit = p.raw
+          .map((r) => creditTo(payout.to, r))
+          .find(
+            (c) =>
+              c !== null &&
+              canonicalJson(c.asset) === canonicalJson(payout.asset) &&
+              c.amountStroops === amount &&
+              c.txHash !== exceptTxHash &&
+              !(c.from === payout.from && c.memoText !== null && forOthers.has(c.memoText)),
+          );
+        if (hit) {
+          const payment: EarlierPayment = {
+            txHash: hit.txHash,
+            operationId: hit.operationId,
+            from: hit.from,
+            amountStroops: hit.amountStroops.toString(),
+            ledger: hit.ledger,
+            closedAt: hit.closedAt,
+            foundAt: store.now(),
+            stage,
+          };
+          store.setCheckpoint(`earlier-payment:${intentId}`, JSON.stringify(payment));
+          store.audit('system', 'CUSTOMER_ALREADY_PAID', intentId, { ...payment });
+          return { status: 'found', payment };
+        }
+        if (p.rawCount < 200) return { status: 'none' };
+        if (!cursorAdvances(cursor, p.nextCursor))
+          return { status: 'unknown', detail: 'cursor did not advance' };
+        cursor = p.nextCursor;
+      }
+      return { status: 'unknown', detail: 'customer history longer than the scan budget' };
+    } catch (e) {
+      return { status: 'unknown', detail: (e as Error).message };
+    }
+  }
+
+  /** The earlier payment that stopped this case, if one was found (shown to the operator with the reason). */
+  earlierPayment(intentId: string): EarlierPayment | null {
+    const raw = this.store.getCheckpoint(`earlier-payment:${intentId}`);
+    return raw === null ? null : (JSON.parse(raw) as EarlierPayment);
   }
 
   private payloadDrift(p: PayoutPayload, i: StoredIntent, rec: RecoveryRow): string | null {

@@ -5,7 +5,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 import { formatStroops } from '@shortpaid/core';
 import { schemaStatus } from '@shortpaid/store';
-import type { Reconciler } from './reconciler.ts';
+import { AlreadyPaidError, type Reconciler } from './reconciler.ts';
 
 /**
  * Private operator API: loopback only, bearer token, no CORS, origin-restricted, bounded bodies and safe error
@@ -57,6 +57,8 @@ export function caseView(r: Reconciler, id: string) {
       // the signed envelope is public chain data once submitted, but the API only exposes its hash
       signedEnvelopeXdr: undefined,
     },
+    // the customer was already paid: the transaction that says so, and when it was found
+    earlierPayment: r.earlierPayment(id),
     audit: r.store.listAudit(id),
   };
 }
@@ -216,6 +218,12 @@ export async function startOperatorServer(
               const out = await r.propose(id);
               return send(res, out.created ? 201 : 200, { created: out.created, state: out.recovery.state });
             } catch (e) {
+              if (e instanceof AlreadyPaidError)
+                return send(res, 409, {
+                  code: 'CUSTOMER_ALREADY_PAID',
+                  detail: e.message,
+                  earlierPayment: e.payment,
+                });
               return send(res, 409, { code: 'NO_PROPOSAL', detail: (e as Error).message.slice(0, 200) });
             }
           }

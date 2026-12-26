@@ -1,19 +1,20 @@
 # Security review (post-takeover, 2026-12-21)
 
 This is a review by the agent that built the code. It is backed by tests and mutants, but it is not an independent
-professional security audit, and it must not be presented as one. Earlier reviews are in `docs/audit.md` and
-`docs/takeover/privacy.md`. They are kept as they were written.
+professional security audit, and it must not be presented as one. An earlier review is in `docs/audit.md`, kept as it
+was written.
 
 ## Assets and boundaries
 
-| Asset                                        | Where it lives                               | Who can use it                                                  |
-| -------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------- |
-| Payout key (testnet)                         | `.env.local` / `var/`, runner process memory | `resolve` mode only. The configuration refuses it anywhere else |
-| Receipt issuer key                           | same                                         | Signs statements only. Must differ from the payout key          |
-| SEP-10 login key (independent anchor)        | same                                         | Reads that operator's own SEP-24 records. Must differ from both |
-| Operator token                               | same                                         | Approvals, renewals, closing reviews, the loopback API          |
-| Runner database (approvals, evidence, audit) | `DB_PATH`, mode 600; backups mode 600        | The runner process                                              |
-| Public site                                  | static files; saved evidence                 | Anyone. Read-only, no keys, calls only public Horizon           |
+| Asset                                        | Where it lives                               | Who can use it                                                    |
+| -------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------- |
+| Payout key (testnet)                         | `.env.local` / `var/`, runner process memory | `resolve` mode only. The configuration refuses it anywhere else   |
+| Receipt issuer key                           | same                                         | Signs statements only. Must differ from the payout key            |
+| SEP-10 login key (independent anchor)        | same                                         | Reads that operator's own SEP-24 records. Must differ from both   |
+| Operator token                               | same                                         | Approvals, renewals, closing reviews, the loopback API            |
+| Runner database (approvals, evidence, audit) | `DB_PATH`, mode 600; backups mode 600        | The runner process                                                |
+| Public site                                  | static files; saved evidence                 | Anyone. No stored keys; the browser calls only public Horizon     |
+| Keys of one `/live` run (testnet)            | memory of one server function, one run       | That run only. New for each run, never returned, logged or stored |
 
 ## Reviewed this round
 
@@ -34,7 +35,7 @@ professional security audit, and it must not be presented as one. Earlier review
 
 ## Residual risks
 
-- **Two live copies of one database.** See `docs/takeover/defects.md`. This is an operating rule, not a code
+- **Two live copies of one database.** See `docs/limitations.md`. This is an operating rule, not a code
   guarantee.
 - **A provider that does not enforce claims.** Two deployments racing between their last ledger read and their
   submission can both pay. Shortpaid acts only on the controlled fixture, which enforces claims.

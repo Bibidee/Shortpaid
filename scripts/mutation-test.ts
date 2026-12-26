@@ -543,6 +543,67 @@ const MUTANTS: Mutant[] = [
     edits: [['      if (!o.originalStopped)', '      if (false)']],
   },
   {
+    id: 'M66',
+    guard: 'no proposal when the customer was already paid from any account',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        "      if (paid.status === 'found') throw new AlreadyPaidError(paid.payment);",
+        '      void AlreadyPaidError;',
+      ],
+    ],
+  },
+  {
+    id: 'M67',
+    guard: 'no provider claim or signature when the customer was already paid after the approval',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        "payload, null, 'before-claim');",
+        "payload, null, 'before-claim');\n    if (paid.status === 'found') (paid as { status: string }).status = 'none';",
+      ],
+    ],
+  },
+  {
+    id: 'M68',
+    guard: 'a signed payout is never submitted when the customer was already paid meanwhile',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        "      'before-first-submit',\n    );",
+        "      'before-first-submit',\n    );\n    if (paid.status === 'found') (paid as { status: string }).status = 'none';",
+      ],
+    ],
+  },
+  {
+    id: 'M69',
+    guard: 'the already-paid check counts any sender, not only the Shortpaid payout account',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        '              c.txHash !== exceptTxHash &&',
+        '              c.txHash !== exceptTxHash && c.from === payout.from &&',
+      ],
+    ],
+  },
+  {
+    id: 'M70',
+    guard: 'an unreadable customer history is not "never paid"',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [
+      [
+        "          return { status: 'unknown', detail: 'Horizon has no payment history for the customer (404)' };",
+        "          return { status: 'none' };",
+      ],
+    ],
+  },
+  {
+    id: 'M71',
+    guard: 'no renewal of an approval when the customer was already paid',
+    file: 'apps/runner/src/reconciler.ts',
+    edits: [["    if (paid.status !== 'none')", "    if (paid.status === ('never' as string))"]],
+  },
+  {
     id: 'M25',
     guard: 'indexed stray search equals the full scan (differential test, takeover §21)',
     file: 'packages/core/src/match.ts',

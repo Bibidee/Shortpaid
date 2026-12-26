@@ -9,7 +9,7 @@ Each one is checked after every step of a random schedule (see "Executable model
 
 | #   | Invariant                                                                                                                                                    | Kind                                  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| I1  | **At most one payout per obligation**, counted on the ledger, across every restart, crash, restored database and second deployment                           | Safety; Shortpaid with Stellar        |
+| I1  | **At most one Shortpaid payout per customer payment**, counted on the ledger, across every restart, crash, restored database and second deployment           | Safety; Shortpaid with Stellar        |
 | I2  | **Nothing is paid unless the customer's payment is on the ledger and the provider did not record it**                                                        | Safety; Shortpaid                     |
 | I3  | **A payout equals an operator's approval exactly**: amount, destination, asset and memo                                                                      | Safety; Shortpaid                     |
 | I4  | **A deployment that sent a payout never records the case as revoked or unsent**                                                                              | Safety; Shortpaid                     |
@@ -40,6 +40,12 @@ Shortpaid's control.
 - Exact amount and asset checks.
 - Revalidation of evidence before the claim.
 - A re-read of the payout history before the claim, at renewal, and before the first submission.
+- **No payout to a customer who already has the money.** Before a proposal, before the provider claim, at renewal and
+  again before the first submission, the customer's own account is read from their payment onwards. A successful credit
+  of the same asset and exact amount, from any account, stops the case: no proposal is recorded, or the case goes to
+  REVIEW with nothing sent. The operator sees the earlier transaction and the reason. A history that cannot be read to
+  the end also stops it. The one credit that does not count is Shortpaid's own payout for a different customer payment,
+  recognised by its memo. What this check cannot see is listed in `docs/limitations.md`.
 - REVIEW on any ambiguity.
 - **Execution ownership (release D2).** The execution lease is renewed by a heartbeat while a worker is alive, and
   re-proved (compare-and-set on fence and holder) before the provider claim, before signing and before every
@@ -65,9 +71,9 @@ Shortpaid's control.
   under a new key, so a provider that enforces its compare-and-set lets at most one of the original and the restored
   copy hold the claim, even if the operator wrongly confirmed that the original was stopped.
 - **Without claim enforcement,** only the ledger guards stand between two deployments and a second payout. Those
-  guards cannot close the window between a deployment's last ledger read and its submission. This is the residual
-  risk recorded in `docs/takeover/defects.md`, and an operating rule covers it: never run two deployments, or a
-  restored copy alongside the original.
+  guards cannot close the window between a deployment's last ledger read and its submission. This is a known risk
+  (`docs/limitations.md`), and an operating rule covers it: never run two deployments, or a restored copy alongside
+  the original.
 - **Raw file copies.** A database copied outside `shortpaid restore` carries no new epoch and cannot be told apart
   from the original. Shortpaid cannot detect it; the operating rule above is the only control.
 
@@ -116,6 +122,9 @@ not written to `evidence/mutation/results.json`.
 | M39    | The guard before the first submission only                                    | Survives: the first guard holds    |
 | others | M1, M3, M5, M6, M11, M12, M13, M15, M35, M41, M45, each on its own            | Survive: another layer holds I1–I9 |
 
+The check that the customer was already paid is not part of the random model, because the model's provider never pays
+from another account. `tests/already-paid.test.ts` tests it directly, and mutants M66 to M71 each remove one part of it.
+
 A single guard surviving here is expected. The layers are redundant on purpose, and each layer has its own
 targeted test that the full mutation run requires to fail (`evidence/mutation/results.json`). The model shows the
 system-level property instead: with the ledger layer removed entirely and a provider that does not enforce claims,
@@ -123,6 +132,7 @@ a second payout appears, and I1 reports it.
 
 ## Not claimed
 
+- That a customer is paid at most once by everyone. Shortpaid controls its own payouts only.
 - That the provider's records are true. Shortpaid reports disagreements; it does not settle them.
 - That a testnet payout is a fiat payout.
 - That automated tests or this review amount to an independent professional audit.

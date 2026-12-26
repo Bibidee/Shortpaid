@@ -134,11 +134,18 @@ async function openCase(id) {
   ]);
   const u = $('uncertainty'); u.replaceChildren(); for (const x of r.uncertainty) u.append(el('li', x));
   const a = $('actions'); a.replaceChildren();
-  if (mode !== 'observe' && r.resolution.recommendedAction === 'PROPOSE_RECOVERY') {
+  const cv = (await api('/api/cases/' + encodeURIComponent(id))).body || {};
+  const paid = cv.earlierPayment || null;
+  if (paid) {
+    a.append(el('h3', 'Stopped: the customer was already paid'));
+    a.append(el('p', 'After the customer\u2019s own payment, this account received exactly the same amount. Shortpaid sends nothing. Check with the provider whether this was its payout, then correct the provider\u2019s record.', 'bad'));
+    const d = el('dl', undefined, 'grid'); d.id = 'earlier-payment'; a.append(d);
+    facts(d, [['Earlier transaction', paid.txHash], ['Sent by', paid.from], ['Amount', paid.amountStroops + ' stroops'], ['Ledger time', paid.closedAt], ['Found', paid.stage + ' at ' + paid.foundAt]]);
+  }
+  if (!paid && mode !== 'observe' && r.resolution.recommendedAction === 'PROPOSE_RECOVERY') {
     const b = el('button', 'Record a proposal'); b.type = 'button'; b.addEventListener('click', () => act(id, 'propose')); a.append(b);
   }
   const rs = r.resolution.recoveryState;
-  const cv = (await api('/api/cases/' + encodeURIComponent(id))).body || {};
   const rec = cv.recovery || null;
   if (mode === 'resolve' && (rs === 'PROPOSED' || rs === 'AUTHORIZED' || rs === 'SUBMISSION_PENDING' || rs === 'UNKNOWN_OUTCOME' || rs === 'RECONCILE')) {
     const l = el('label', 'To approve, type the intent id exactly'); l.htmlFor = 'confirm';

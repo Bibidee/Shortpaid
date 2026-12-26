@@ -1,5 +1,5 @@
 // Post-takeover review §5: the logical obligation is the inbound ledger payment, not the provider's identifier for it.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderPort } from '@shortpaid/provider';
 import { World } from './helpers/world.ts';
 
@@ -52,6 +52,10 @@ describe('obligation identity survives provider re-identification and database l
     await w.recon.scan();
     const m = w.store.getMatch(NEW_ID);
     if (m?.classification === 'MATCHED' && m.proposal) {
+      // the first layer already refuses: the customer has received this amount since their own payment
+      await expect(w.recon.propose(NEW_ID)).rejects.toThrow(/CUSTOMER_ALREADY_PAID/);
+      // and if the proposal had been recorded just before that payout was visible, the payout-memo guard still stops it
+      vi.spyOn(w.recon, 'customerAlreadyPaid').mockResolvedValueOnce({ status: 'none' });
       await w.recon.propose(NEW_ID);
       const a = await w.recon.approve(NEW_ID, 'operator');
       if (a.ok) {

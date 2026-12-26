@@ -6,8 +6,8 @@ The runner is a private process: its operator API listens on 127.0.0.1 only and 
 ## Never expose resolution
 
 **A runner in `resolve` mode holds a payout key.** Never publish its operator API, never put it behind a public
-proxy, and never run it on shared hosting. The public site (`apps/web`) is static and read-only; it holds no key and
-calls no runner. Use `observe` or `review` wherever a key is not needed: the configuration refuses a payout key
+proxy, and never run it on shared hosting. The public site's `/live` page is not an exception: each run makes new
+Testnet keys in memory, accepts no address or amount from the visitor, and throws the keys away at the end. Use `observe` or `review` wherever a key is not needed: the configuration refuses a payout key
 outside `resolve`, and for every provider except the controlled fixture.
 
 ## Starting
@@ -58,7 +58,7 @@ Take a backup before every upgrade, and keep it with the release it came from.
 
 **Stop every process that uses the database first.** A restored copy running beside the original shares the
 original's approvals and provider claim keys, so the provider cannot tell the two apart. The pre-submission ledger
-re-read narrows that window, but cannot close it (`docs/takeover/defects.md`, residual risks). Never start a
+re-read narrows that window, but cannot close it (`docs/limitations.md`). Never start a
 restored copy while the original might still run, on this machine or any other.
 
 ```sh
@@ -129,15 +129,16 @@ Work done after the upgrade is in the replaced file. The ledger guards still pre
 
 ## Incidents
 
-| What you see                                             | What it means                                                  | What to do                                                                                                                                                                                                                                      |
-| -------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A case in REVIEW with a signed envelope                  | Outcome unknown: the envelope may still apply until it expires | Wait for `validUntil`, then `resume`. If it applied, the case is confirmed automatically. If it did not, `close-review <id> --confirm <id> --note … --operator-token …` closes it as "no payout" (refused while the envelope could still apply) |
-| A case in REVIEW, `APPROVAL_EXPIRED`, nothing signed     | The approval ended after the provider claim                    | `renew <id> --confirm <id> --network testnet --operator-token …` re-checks everything first                                                                                                                                                     |
-| `PRIOR_PAYOUT_ON_LEDGER`                                 | A payout for this obligation already exists on the ledger      | Do not pay. Reconcile with the provider; the earlier payout stands                                                                                                                                                                              |
-| `LEDGER_COVERAGE_INCOMPLETE`, or partial scans           | The scan budget ran out before the latest ledger               | Run `scan` again until coverage completes                                                                                                                                                                                                       |
-| `LEDGER_HISTORY_BOUNDARY`                                | Horizon pruned the history the match depends on                | Use a full-history Horizon, or resolve the case by hand with the provider                                                                                                                                                                       |
-| Acknowledgement dead letter                              | The provider refused, contradicted or did not answer           | Fix it at the provider, then `ack-retry <id>`                                                                                                                                                                                                   |
-| A runner process may have run twice on one database copy | Two live copies                                                | Stop both. Keep the newer database. Check the payout account's history before resuming                                                                                                                                                          |
+| What you see                                             | What it means                                                                   | What to do                                                                                                                                                                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A case in REVIEW with a signed envelope                  | Outcome unknown: the envelope may still apply until it expires                  | Wait for `validUntil`, then `resume`. If it applied, the case is confirmed automatically. If it did not, `close-review <id> --confirm <id> --note … --operator-token …` closes it as "no payout" (refused while the envelope could still apply) |
+| A case in REVIEW, `APPROVAL_EXPIRED`, nothing signed     | The approval ended after the provider claim                                     | `renew <id> --confirm <id> --network testnet --operator-token …` re-checks everything first                                                                                                                                                     |
+| `PRIOR_PAYOUT_ON_LEDGER`                                 | A payout for this obligation already exists on the ledger                       | Do not pay. Reconcile with the provider; the earlier payout stands                                                                                                                                                                              |
+| `CUSTOMER_ALREADY_PAID`                                  | The customer has received this amount since their own payment, from any account | Do not pay. Open the transaction shown in the case, and correct the provider's record if it was the payout                                                                                                                                      |
+| `LEDGER_COVERAGE_INCOMPLETE`, or partial scans           | The scan budget ran out before the latest ledger                                | Run `scan` again until coverage completes                                                                                                                                                                                                       |
+| `LEDGER_HISTORY_BOUNDARY`                                | Horizon pruned the history the match depends on                                 | Use a full-history Horizon, or resolve the case by hand with the provider                                                                                                                                                                       |
+| Acknowledgement dead letter                              | The provider refused, contradicted or did not answer                            | Fix it at the provider, then `ack-retry <id>`                                                                                                                                                                                                   |
+| A runner process may have run twice on one database copy | Two live copies                                                                 | Stop both. Keep the newer database. Check the payout account's history before resuming                                                                                                                                                          |
 
 Every operator action is recorded with its actor in `audit_events`. To investigate a case, use
 `inspect <id>` (evidence and audit trail), `report <id>` (canonical exception report) and `receipt <id>`.

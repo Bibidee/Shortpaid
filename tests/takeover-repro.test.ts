@@ -1,6 +1,6 @@
 // Reproductions of the takeover review hypotheses (2026-12-21). Each test states the CORRECT behaviour; a test that
 // fails against a revision is the reproduction of the defect at that revision (see docs/takeover/defects.md).
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderPort } from '@shortpaid/provider';
 import { World } from './helpers/world.ts';
 
@@ -259,6 +259,10 @@ describe('H5 duplicate protection that survives losing the database', () => {
     w.newReconciler();
     (w.recon as unknown as { provider: ProviderPort }).provider = amnesiac;
     await w.recon.scan();
+    // the first layer already refuses: the customer has received this amount since their own payment
+    await expect(w.recon.propose(s.intent.id)).rejects.toThrow(/CUSTOMER_ALREADY_PAID/);
+    // and if the proposal had been recorded just before that payout was visible, the payout-memo guard still stops it
+    vi.spyOn(w.recon, 'customerAlreadyPaid').mockResolvedValueOnce({ status: 'none' });
     await w.recon.propose(s.intent.id);
     expect((await w.recon.approve(s.intent.id, 'operator')).ok).toBe(true);
     const out = await w.recon.execute(s.intent.id);
