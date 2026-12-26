@@ -1,0 +1,20 @@
+{
+  "name": "@shortpaid/live",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The /live page's server side: one real Shortpaid run on Stellar Testnet per request, streamed step by step",
+  "exports": {
+    ".": "./src/run.ts",
+    "./events": "./src/events.ts",
+    "./handler": "./src/handler.ts"
+  },
+  "dependencies": {
+    "@shortpaid/core": "workspace:*",
+    "@shortpaid/provider": "workspace:*",
+    "@shortpaid/runner": "workspace:*",
+    "@shortpaid/stellar": "workspace:*",
+    "@shortpaid/store": "workspace:*",
+    "@vercel/functions": "^3.0.0"
+  }
+}

@@ -7,6 +7,11 @@ const BADGES = {
     'LIVE TESTNET VERIFICATION',
     'Read directly from the public Stellar testnet Horizon by your browser, now.',
   ],
+  run: [
+    'REAL RUN ON STELLAR TESTNET',
+    'The real product, running now on public Stellar Testnet with test money.',
+  ],
+  saved: ['SAVED RUN', 'A recording of a real Stellar Testnet run made earlier from this page.'],
   fixture: [
     'CONTROLLED PROVIDER FIXTURE',
     'The provider here is a fixture we control. Not an official anchor.',

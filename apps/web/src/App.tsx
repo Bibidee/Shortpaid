@@ -3,6 +3,7 @@ import { Badge, Logo } from './components.tsx';
 import { Docs } from './pages/Docs.tsx';
 import { Demo } from './pages/Demo.tsx';
 import { Home } from './pages/Home.tsx';
+import { Live } from './pages/Live.tsx';
 import { Record, RecordRun } from './pages/Record.tsx';
 import { Provider } from './pages/Provider.tsx';
 import { Verify } from './pages/Verify.tsx';
@@ -23,9 +24,10 @@ export function App() {
             Shortpaid
           </NavLink>
           <nav aria-label="Main">
-            <NavLink to="/watch" className="nav-cta">
-              <span aria-hidden="true">▶</span> Watch demo
+            <NavLink to="/live" className="nav-cta">
+              Try it live
             </NavLink>
+            <NavLink to="/watch">Film</NavLink>
             <NavLink to="/demo">Walkthrough</NavLink>
             <NavLink to="/provider">Real provider</NavLink>
             <NavLink to="/record">Record</NavLink>
@@ -51,6 +53,7 @@ export function App() {
         <div className="page" key={pathname}>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/live" element={<Live />} />
             <Route path="/watch" element={<Watch />} />
             <Route path="/demo" element={<Demo />} />
             <Route path="/provider" element={<Provider />} />

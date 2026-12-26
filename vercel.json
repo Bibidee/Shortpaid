@@ -4,7 +4,8 @@
   "buildCommand": "pnpm build",
   "outputDirectory": "apps/web/dist",
   "framework": null,
-  "rewrites": [{ "source": "/((?!evidence/|assets/|video/).*)", "destination": "/index.html" }],
+  "functions": { "api/live.js": { "maxDuration": 300 } },
+  "rewrites": [{ "source": "/((?!api/|evidence/|assets/|video/).*)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/(.*)",
