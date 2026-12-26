@@ -37,7 +37,7 @@ that proves it. If something is not here, or its proof fails, do not believe it.
 | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | 406 tests pass                                                                                                              | `pnpm check`                                                                                     |
 | 70 of 70 safeguards broken on purpose are caught                                                                            | `node scripts/mutation-test.ts`; `evidence/mutation/results.json`                                |
-| 151 checks of saved evidence pass against the ledger                                                                        | `pnpm evidence:verify`                                                                           |
+| 159 checks of saved evidence pass against the ledger                                                                        | `pnpm evidence:verify`                                                                           |
 | 75 checks of the site pass, with all three live cases, a reload and an outage                                               | `pnpm verify:judge`                                                                              |
 | Stopped at three points during a real payout and restarted: 3 cases, 3 payouts                                              | `pnpm demo:crash`; [evidence/crash](../evidence/crash)                                           |
 | Saved batches: 7 of 7 missed payments found, 0 of 7 healthy ones proposed, 0 duplicates in 7 payouts                        | `evidence/manifest.json`; [results.md](results.md)                                               |
@@ -59,6 +59,18 @@ that proves it. If something is not here, or its proof fails, do not believe it.
 | SDF's Anchor Platform fixed a bug where "the customer's payment was never credited"      | [The fix](https://github.com/stellar/anchor-platform/pull/2061)                                         |
 | A UK bank sent 75,000 payments twice in 2021, about £130 million                         | [CBS News](https://www.cbsnews.com/news/santander-bank-seeks-to-recover-175-million-christmas-mistake/) |
 | These show that it happens, not how often                                                | [market-evidence.md](market-evidence.md)                                                                |
+
+## The film
+
+| Claim                                                                        | Proof                                                                                                                                                                    |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Both runs are real, on Testnet, recorded on the public site                  | [evidence/video/film-20261226T111559Z](../evidence/video/film-20261226T111559Z): the events the page received                                                            |
+| First run: one operator approved, one refused, one payout                    | The payout: [`f41ef863…`](https://stellar.expert/explorer/testnet/tx/f41ef863b7a585420e5204fbe9c4343b618b9faf031692d99d2db03162e719ad); `pnpm evidence:verify` counts it |
+| Second run: the provider had already paid, both operators refused, no payout | The earlier payment: [`404aa77e…`](https://stellar.expert/explorer/testnet/tx/404aa77e671d46423b8195387d03921ea961f2d9db84e8b09fc302da90aafe7f); the same command        |
+| The published checker confirms exactly one payout                            | `npx-verify.txt` in the same folder, or run it on the receipt inside `missed.jsonl`                                                                                      |
+| 406 tests pass; 70 of 70 safeguards broken on purpose were caught            | As under Numbers                                                                                                                                                         |
+
+What is recorded, sped up or drawn: [video/README.md](../video/README.md).
 
 ## What we do not claim
 

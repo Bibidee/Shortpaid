@@ -1,0 +1,19 @@
+$ npx -p @shortpaid/receipts shortpaid-verify-receipt receipt.json --issuer-key GBS24UI5ROU3LLLLEZY2QW2KQ4RCP547PU6NGUTQG4B4E2CYE4OLD7XU --provider-key GD7FIHYXAQEGJO7F34QWAZJJ2QN76SKVMZYZSG7S5B4E6I3JFY4HKC55
+INTERNALLY_CONSISTENT  schema: shortpaid.resolution-receipt/2
+INTERNALLY_CONSISTENT  receipt id: content hashes to eedbcef2c5d15f9d0964f8ef590789f276c239b8c0a8304f379df3dc0a2adbe9
+SIGNATURE_VERIFIED     issuer signature: signed by GBS24UI5ROU3LLLLEZY2QW2KQ4RCP547PU6NGUTQG4B4E2CYE4OLD7XU (pinned)
+SIGNATURE_VERIFIED     provider acknowledgement: fixture says "completed" for this payout, signed by GD7FIHYXAQEGJO7F34QWAZJJ2QN76SKVMZYZSG7S5B4E6I3JFY4HKC55 (pinned); scope kind: controlled-fixture
+INTERNALLY_CONSISTENT  disposition: RESOLVED is consistent with recovery state FINAL_CONFIRMED and the provider's "completed"
+INTERNALLY_CONSISTENT  payout bound to this obligation: memo derives from the inbound operation; amount, asset, recipient and the acknowledgement agree
+ISSUER_ASSERTION       issuer: recoveryState: "FINAL_CONFIRMED"
+ISSUER_ASSERTION       issuer: approvedBy: "operator-a"
+ISSUER_ASSERTION       issuer: approvedAt: "2026-12-26T11:15:50.064Z"
+ISSUER_ASSERTION       issuer: policyDigest: "a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8"
+ISSUER_ASSERTION       issuer: evidenceDigest: "5398fd97448b5bb3ae0e4e2be2c0a6e428f3ab3f2d40a0c8bacf2c005ebe119d"
+ISSUER_ASSERTION       issuer: coverage: {"complete":true,"latestLedger":6452017,"observedAt":"2026-12-26T11:15:50.062Z"}
+ISSUER_ASSERTION       issuer: stored records: proposal 2636d67a2dd046d829a39ad2c3a16327bae0583706d6a7461aaa6528d586e231, approval 43853c32636ef51bf50ee34650ce7916734dfd41e25ecdc94cefa1ebe506bb16 (digests of the issuer's records; only the issuer holds them)
+CHAIN_VERIFIED         inbound payment: operation 27711180533407745: 2.0000000 XLM to the provider with memo "sp-5f310b3410"
+CHAIN_VERIFIED         payout: 2.0000000 XLM from GDP6CJ3IHNZZLMNOPQHU7HI3KUG6KEMBT6RV7ODMYTNNMJGT63Z3KPQD to GAMYEIZCSVZSJZ23I7B4LGI4DP7KSRBFWMPLUVMEQO2TPRO6JBISSD6Y, memo "sp:9eb440e3113946a4"
+CHAIN_VERIFIED         payouts with the receipt memo: the full payout history (1 page(s)) has exactly this one payout carrying memo "sp:9eb440e3113946a4"
+CHAIN_VERIFIED         payouts for this obligation: the full payout history (1 page(s)) has exactly this one payout for this obligation (searched obligation memo "sp:9eb440e3113946a4" and recovery-key memo "sp:884a521b3c560045"; recovery-key memos of other provider intent ids for this payment cannot be derived from a receipt)
+RESULT: every checkable claim verified (issuer assertions are listed, not verified)

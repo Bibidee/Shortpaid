@@ -16,7 +16,7 @@ import { CURSOR_SCRIPT, glideClick } from './lib.ts';
 
 const SITE = process.env.SITE ?? 'https://shortpaid-proof.vercel.app';
 const OUT = 'video/build/clips';
-const [W, H, DPR] = [1000, 2700, 2];
+const [W, H, DPR] = [1000, 3600, 2];
 const CASES: Record<string, string> = { missed: 'one-payout', 'already-paid': 'already-paid' };
 const keep = process.argv.includes('--keep');
 const want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -80,6 +80,11 @@ async function record(page: Page, which: string) {
   mark('end');
   await cdp.send('Page.stopScreencast');
 
+  // the page must have fitted the window the whole time, or the camera's positions would be wrong
+  const spare = await page.evaluate(() => innerHeight - document.documentElement.scrollHeight);
+  if (spare < 0 || (await page.evaluate(() => scrollY)) !== 0)
+    throw new Error(`${which}: the page is ${-spare} px taller than the window, so it can scroll: raise H`);
+
   // where everything is, in page pixels: the film's camera aims at these
   const boxes = await page.evaluate(() => {
     const box = (el: Element) => {
@@ -126,7 +131,7 @@ async function record(page: Page, which: string) {
   console.log(`${which}: ${frames.length} frames, ${marks.end?.toFixed(1)} s, ${outcome}`);
 }
 
-// a real 2x screen: the screencast then arrives at 2000×5400, sharp enough for the film to zoom in
+// a real 2x screen: the screencast then arrives at 2000×7200, sharp enough for the film to zoom in
 const browser = await chromium.launch({
   args: [`--force-device-scale-factor=${DPR}`, `--window-size=${W},${H}`, '--hide-scrollbars'],
 });

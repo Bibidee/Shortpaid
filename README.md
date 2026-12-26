@@ -97,7 +97,7 @@ pnpm install && pnpm demo     # the whole site, with /live, at http://localhost:
 | ------------------------------- | ----------------------------------------------------------------------------------------- | ------------------ |
 | `pnpm check`                    | Format, lint, types, tests and build                                                      | 406 tests pass     |
 | `node scripts/mutation-test.ts` | Breaks each safeguard on purpose and expects a test to fail                               | 70 of 70 caught    |
-| `pnpm evidence:verify`          | Reads every saved transaction from the ledger again                                       | 151 checks pass    |
+| `pnpm evidence:verify`          | Reads every saved transaction from the ledger again                                       | 159 checks pass    |
 | `pnpm verify:judge`             | Drives the site in a browser, with all three live cases, a reload and an outage           | 75 checks pass     |
 | `pnpm demo:crash`               | Stops Shortpaid at three points during a real Testnet payout, restarts it, counts payouts | 3 cases, 3 payouts |
 

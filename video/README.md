@@ -1,79 +1,52 @@
-# Shortpaid demo video
+# The Shortpaid film
 
-| File                            | What it is                                                           |
-| ------------------------------- | -------------------------------------------------------------------- |
-| `out/shortpaid-demo.mp4`        | Narrated demo, 1920×1080, 30 fps, H.264 + AAC stereo, 1:54, −16 LUFS |
-| `out/shortpaid-demo-silent.mp4` | Same picture with no audio track                                     |
-| `out/shortpaid-demo.en.srt`     | English subtitles (also embedded as a soft track in both MP4s)       |
-| `out/shortpaid-promo-30s.mp4`   | 30-second cut: the live two-operator run, then the close             |
-| `out/shortpaid-thumbnail.png`   | Thumbnail: a real frame of the live run with a title                 |
-| `narration.json`                | The narration script, line by line                                   |
+| File                                                         | What it is                                                                   |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| [`out/shortpaid-demo.mp4`](out/shortpaid-demo.mp4)           | The film: 1 min 52 s, 1920×1080, 30 fps, captions in the picture, −16.0 LUFS |
+| [`out/shortpaid-demo.en.srt`](out/shortpaid-demo.en.srt)     | The captions as a separate file                                              |
+| [`out/shortpaid-thumbnail.png`](out/shortpaid-thumbnail.png) | The thumbnail: the two operators' answers from the recorded run              |
+| [`narration.json`](narration.json)                           | The narration, line by line                                                  |
 
-## What is real, recorded or illustrated
+The site plays the same file at [/watch](https://shortpaid-proof.vercel.app/watch).
 
-Every scene carries an on-screen badge saying which one it is.
+## What is real
 
-| Time      | Scene                | Source                                                                                                                                                             | Badge                                       |
-| --------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
-| 0:00–0:24 | Problem, consequence | 2D motion graphics. Amount, memo and ledger number are the live run's; the neighbouring ledger rows and the support ticket are invented                            | Illustration                                |
-| 0:24–0:27 | Title                | Motion graphics                                                                                                                                                    | none                                        |
-| 0:27–0:45 | Decision             | 2D diagram of the live run's evidence: provider record, ledger operation, the exact-match checks and the proposal. Every value is read from `evidence/video/<run>` | Eyebrow: diagram of the live run's evidence |
-| 0:45–1:06 | Two operators        | Screen recording of a **live** testnet run (25 Dec 2026), two browser sessions side by side, uncut                                                                 | LIVE · Stellar testnet                      |
-| 1:06–1:11 | Verify               | Screen recording of the public site reading that payout from Horizon, live                                                                                         | LIVE · your browser reads Horizon           |
-| 1:11–1:22 | Receipt              | Animated terminal showing the **real** output of the published verifier on that run's receipt                                                                      | (eyebrow: real output)                      |
-| 1:22–1:37 | SDF test anchor      | Screen recording of the public site re-reading the read-only anchor run on testnet                                                                                 | READ-ONLY · SDF test anchor                 |
-| 1:37–1:45 | Numbers              | Motion graphics of figures from `pnpm check`, the mutation suite and `pnpm evidence:verify`                                                                        | none                                        |
-| 1:45–1:54 | Close                | Motion graphics, with the fixture and testnet-XLM disclosure on screen                                                                                             | none                                        |
+| Time      | Part                                | What it is                                                                          | On-screen label           |
+| --------- | ----------------------------------- | ----------------------------------------------------------------------------------- | ------------------------- |
+| 0:00–0:19 | The problem                         | Drawn. Ada is an example, not a customer                                            | “Illustration” on screen  |
+| 0:19–0:24 | Title                               | Drawn                                                                               | none                      |
+| 0:24–0:59 | The provider missed the payment     | **Recorded** on the public /live page: a real run on Stellar Testnet                | “Real run”, with the date |
+| 0:59–1:20 | The provider already paid           | **Recorded**: a second real run on the same page                                    | “Real run”, with the date |
+| 1:20–1:30 | The receipt check                   | Real output of the npm checker for the first run, shortened and retyped by the film | “Real output, shortened”  |
+| 1:30–1:39 | Who it is for                       | Drawn                                                                               | none                      |
+| 1:39–1:51 | Where to try it, numbers and limits | Drawn. Numbers from `pnpm check` and the safeguard tests                            | none                      |
 
-The overlays on the live run ("Approved", "Refused", "Busy", "Same transaction") and the "Server response, as
-recorded" panels are generated from that run's `evidence/video/<run>/run.json`, not typed in (a transaction hash is
-shortened on screen). The receipt scene's enlarged line is the verifier's own output from `npx-verify.txt`, with
-its parenthetical search detail left out. The payout and every recording take are listed in
-[`evidence/video/README.md`](../evidence/video/README.md). The provider in the recovery scenes is our controlled
-fixture, and the payout is testnet XLM, not fiat. Footage is sped up or slowed only by mapping clip time to the
-narration; no frame was painted or altered, apart from the drawn mouse cursor (the browser does not render one).
+The film never hides that footage plays faster than real time: a label in the top bar says by how much. The coral frames
+and the mouse pointer are drawn; the pointer follows the page's real mouse events. Nothing on the page is edited. The
+two runs are saved in [`evidence/video/film-20261226T111559Z`](../evidence/video/film-20261226T111559Z), and `pnpm evidence:verify` counts their
+payouts on the ledger again.
 
-## Rebuild
+## Make it again
 
-Everything is free and runs in this repository's cloud environment (Node 22, Playwright's Chromium, ffmpeg, Python).
+Needs Node 22, ffmpeg and Python. Everything is free.
 
 ```bash
-# 1. footage (live testnet: creates Friendbot accounts and moves 2 testnet XLM per take)
-node video/capture/operator-live.ts          # → video/build/clips/operator-{1,2}, evidence/video/<run>/
-SITE=https://shortpaid-proof.vercel.app node video/capture/site.ts   # → video/build/clips/{home,demo,provider,verify}
-# 2. narration (Kokoro-82M, see below)
-python video/audio/tts.py <kokoro-models-dir> video/build/voice
-# 3. picture: every frame rendered from the HTML composition
-node video/composition/render.ts             # → video/build/silent.mp4, timeline.json
-node video/composition/render.ts --stills 2  # review stills only
-# 4. sound (narration placement, original score, effects) and subtitles
-python video/audio/score.py                  # → video/build/{voice,bed}.wav, captions.srt
-# 5. deliverables
-video/package.sh                             # → video/out/
+node video/capture/live.ts --keep           # two real runs on the public page → video/build/clips, evidence/video/film-*
+python video/audio/tts.py <models> video/build/voice   # the narration, one file for each line
+node video/composition/render.ts            # every frame → video/build/silent.mp4 and timeline.json
+python video/audio/score.py                 # voice, music and captions in time with the picture
+video/package.sh                            # → video/out, and the copies that the site serves
 ```
 
-- `video/capture/`: Playwright drivers. Frames come from Chrome's screencast and are resampled to a constant 30 fps.
-- `video/composition/`: `index.html`, `style.css`, `comp.js`. `renderFrame(t)` is a pure function of time, so any
-  frame can be re-rendered on its own. Scene timing comes from the narration durations, so editing a line in
-  `narration.json` and re-running steps 2–5 re-times the whole video.
-- `video/audio/score.py`: the music (pad, bass and plucked arpeggio in A minor at 88 BPM) and sound effects are
-  synthesized from sine waves and noise in that script. Music ducks by about 7 dB under the voice.
+`node video/composition/render.ts --stills 1` writes one picture for each second, for review. Scene lengths follow the
+narration, so a changed line re-times the film. `video/capture/operator-live.ts` recorded the first film's run, kept in
+`evidence/video`.
 
 ## Licenses
 
-| Asset                   | Source                                                        | License               |
-| ----------------------- | ------------------------------------------------------------- | --------------------- |
-| Narration voice         | Kokoro-82M v1.0 (ONNX, voice `af_heart`), synthesized locally | Apache-2.0            |
-| Music and sound effects | Original, synthesized by `video/audio/score.py`               | MIT (this repository) |
-| Fonts                   | Bricolage Grotesque, Geist, Geist Mono (`apps/web/src/fonts`) | SIL OFL 1.1           |
-| Footage, graphics       | This project's own site, workspace and recordings             | MIT (this repository) |
-
-The narration is a synthetic voice, not a person.
-
-## Revision (25 Dec 2026, second cut)
-
-The first cut's 0:27–0:46 panned across the public walkthrough page, repeating the opening's point in small text.
-The second cut replaces it with a diagram of the live run's own decision, adds readable "server response" panels to
-the live scene and a readable verifier line, and keeps the live footage, narration voice and music unchanged (one
-narration line, L07, was rewritten for the new scene). Measured at phone size (frames shrunk to 640×360, OCR with
-Tesseract, 0:26–1:22 every 0.5 s): 8 of 10 key evidence values legible versus 5 of 10 before, in 80 frames versus 23.
+| Part                    | Source                                                             | License               |
+| ----------------------- | ------------------------------------------------------------------ | --------------------- |
+| Narration               | Kokoro-82M v1.0, voice `af_heart`: a synthetic voice, not a person | Apache-2.0            |
+| Music and sound effects | Synthesized by [`audio/score.py`](audio/score.py); no samples      | MIT (this repository) |
+| Fonts                   | Bricolage Grotesque, Geist, Geist Mono (`apps/web/src/fonts`)      | SIL OFL 1.1           |
+| Footage and graphics    | This project                                                       | MIT (this repository) |

@@ -1,74 +1,52 @@
 WEBVTT
 
-1
-00:00:00.500 --> 00:00:03.315
-Ada cashes out through a Stellar payment provider.
+00:00.500 --> 00:06.701
+Ada cashes out through a payment provider. She sends two XLM, and Stellar confirms it in seconds.
 
-2
-00:00:03.515 --> 00:00:07.443
-She sends two XLM, and the ledger confirms it in seconds.
+00:06.951 --> 00:12.043
+But the provider's payment watcher misses it. Its record still says: waiting for payment.
 
-3
-00:00:07.643 --> 00:00:10.967
-But the provider's record still says: waiting for funds.
+00:12.293 --> 00:18.865
+Should the team pay her by hand? If two people press the button, or she was already paid, the money goes out twice.
 
-4
-00:00:12.117 --> 00:00:17.967
-Now support has to work out what happened. Right amount? Right memo? Did she pay twice?
+00:20.265 --> 00:24.402
+Shortpaid checks the ledger first. Then it allows one payout, or none.
 
-5
-00:00:18.217 --> 00:00:23.153
-Get it wrong, or let two agents fix the same ticket, and the money goes out twice.
+00:25.502 --> 00:31.493
+This is the real product, on Stellar Testnet. No wallet, no sign-in. Just press the button.
 
-6
-00:00:27.303 --> 00:00:32.045
-Shortpaid reads the provider's record and the public ledger side by side.
+00:32.043 --> 00:37.068
+The customer's payment arrives. The provider's record still says: waiting for payment.
 
-7
-00:00:32.145 --> 00:00:40.228
-The record still says pending. The ledger holds one payment that matches it exactly: same amount, same memo, and nothing else like it.
+00:37.618 --> 00:43.425
+Shortpaid finds the payment on the ledger. It waits thirty seconds, in case the provider catches up.
 
-8
-00:00:40.328 --> 00:00:44.406
-So Shortpaid proposes one recovery, with the evidence attached.
+00:43.975 --> 00:49.440
+Then two operators approve at the same moment. One is approved. The other is refused.
 
-9
-00:00:45.606 --> 00:00:52.055
-Now a live run on Stellar testnet. Two operator sessions approve the same recovery at the same moment.
+00:49.990 --> 00:54.936
+One payout is sent. Both press again, and both get the same transaction back.
 
-10
-00:00:52.205 --> 00:00:55.025
-One is accepted. The other is refused.
+00:55.486 --> 00:58.331
+Counted on the public ledger: one payout.
 
-11
-00:00:55.175 --> 00:01:00.388
-Both press resume. One payout is sent. The other is told the recovery is busy.
+01:00.131 --> 01:05.813
+Now the harder case. The provider already paid the customer, but forgot to update its record.
 
-12
-00:01:00.538 --> 00:01:05.355
-Pressing again only returns the same transaction. There is no second payout.
+01:06.413 --> 01:13.257
+Paying now would mean paying twice. Shortpaid reads the customer's account, finds the earlier payment, and stops.
 
-13
-00:01:06.055 --> 00:01:10.538
-And the payout is right there on the public ledger, read straight from the browser.
+01:13.857 --> 01:18.577
+Both operators press approve anyway. Both are refused, and nothing is sent.
 
-14
-00:01:11.738 --> 00:01:19.313
-Anyone can check the signed receipt against the ledger with our published verifier: exactly one payout for this obligation.
+01:20.877 --> 01:28.635
+The first run's payout comes with a signed receipt. Our published checker reads the ledger for itself, and confirms exactly one payout.
 
-15
-00:01:22.113 --> 00:01:31.150
-Against the Stellar Development Foundation's own test anchor, which we don't control, Shortpaid only reads. Eight of eight cases came out as expected.
+01:31.035 --> 01:38.293
+Shortpaid is for the company that sends the payouts: an anchor, or a payout provider. Wallets can use the read-only mode.
 
-16
-00:01:31.350 --> 00:01:36.635
-When money could belong to two transfers, it refuses to guess, and hands it to a person.
+01:39.993 --> 01:45.021
+Try to make it pay twice, at shortpaid-proof.vercel.app/live.
 
-17
-00:01:37.735 --> 00:01:43.863
-Three hundred seventy-nine tests. Sixty-four of sixty-four deliberately broken safeguards caught.
-
-18
-00:01:45.463 --> 00:01:51.120
-Shortpaid. When the ledger and the provider disagree, find out what happened, then pay once.
-
+01:45.321 --> 01:48.282
+At most one Shortpaid payout per customer payment.

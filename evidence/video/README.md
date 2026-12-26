@@ -1,5 +1,8 @@
 # Demo video: live testnet run
 
+> This is the first film's run, kept as it was. The current film uses the two runs in
+> [film-20261226T111559Z](film-20261226T111559Z).
+
 The "two operators" scene in the demo video is screen footage of a real run on **Stellar testnet** on 25 Dec 2026,
 recorded by `video/capture/operator-live.ts`. Nothing in that scene is staged or edited into the footage. The
 callouts drawn over it ("Approved", "Refused", "Busy", "Same transaction") are read from this folder's `run.json`.
