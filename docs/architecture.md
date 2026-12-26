@@ -1,7 +1,7 @@
 # Architecture, trust boundaries and invariants
 
 ```
-                      public (no keys, read-only)                         private (cloud session, loopback)
+                      public                                              private (an operator's machine, loopback)
    browser ── static site ── saved evidence JSON                 CLI / operator API ── Reconciler ── SQLite
       │                                                                       │            │
       └── direct GET ──► Stellar testnet Horizon ◄── read-only GET ───────────┘            ├── provider port ──► controlled provider fixture
@@ -23,9 +23,14 @@ flowchart LR
   X -.->|replay / 2nd approval| D[DENIED: ALREADY_RECOVERED]
 ```
 
-- **Public site**: static assets plus exported, redacted evidence. No server code, no keys, no mutation route. The
-  "approve" control on `/demo` is an isolated in-browser simulation. Its only network access is GET to Horizon
-  (the CSP in `apps/web/public/_headers` allows only `self` and `horizon-testnet.stellar.org`).
+- **Public site**: static assets plus exported, redacted evidence, and one server function, `POST /api/live`. The
+  "approve" control on `/demo` is an isolated in-browser simulation. The browser may talk only to the site itself and to
+  Horizon (the CSP in `vercel.json` allows only `self` and `horizon-testnet.stellar.org`).
+- **`/live`** (`apps/live`, `api/live.js`): one function call runs the real provider fixture, `Store` and `Reconciler` in
+  one process, with SQLite in a temporary folder and a separate database connection for each operator. The visitor
+  chooses one of three cases and nothing else: no address, no amount, no key. Every run makes new Testnet keys in memory;
+  an event that contained one would be refused before it was sent. Mainnet is refused, a payment is at most 2 XLM, and
+  repeated runs are limited. The steps are streamed to the page; if the page goes away, the run finishes by itself.
 - **Private runner**: ordinary Node process. Operator API binds to loopback, requires a bearer token, restricts
   Origin, validates ids, caps bodies at 4 KB, never returns the signed envelope. CLI `approve` requires
   `--network testnet`, `--confirm <intent-id>` and the operator token; `propose` and `resume` take no token (they create
@@ -48,10 +53,10 @@ ambiguity holds cannot be cleared by a weaker later reading. Amounts are integer
 FINAL_CONFIRMED | REVIEW`; `PROPOSED|AUTHORIZED → REVOKED`. The SQL trigger is generated from the same
 `RECOVERY_TRANSITIONS` table the code uses (a test compares every state pair).
 
-## Why a second payout cannot happen
+## What stops a second payout
 
-Guards 1 and 2 are covered by mutation tests (`evidence/mutation/results.json`: unique constraints, compare-and-set);
-guards 3–7 are covered by ordinary tests and the live crash run, not by mutation tests.
+`scripts/mutation-test.ts` breaks these safeguards one at a time and expects a test to fail
+(`evidence/mutation/results.json`). The assumptions are in `docs/invariants.md`.
 
 1. One accepted intent per ledger operation (partial unique index) and one recovery per operation, per intent, and one
    live recovery per sender account (unique indexes).
@@ -67,8 +72,12 @@ guards 3–7 are covered by ordinary tests and the live crash run, not by mutati
    envelope is never built automatically.
 6. The provider claim is atomic (`/recovery-claim`, expected version + deterministic claim key). If the provider
    processed the intent first, the claim is refused and nothing is sent.
-7. The outbound memo is `sp:<first 16 hex of the idempotency key>`; the key is `sha256` of canonical
-   `{v, network, operationId, intentId}`.
+7. The outbound memo is `sp:` and 16 hex characters derived from the customer's payment on the ledger, not from the
+   provider's request id. An earlier Shortpaid payout for the same payment is recognised by it, even after the database
+   is lost.
+8. The customer's own account is read before a proposal, before the claim, before a renewal and just before the first
+   submission. If the same amount has already arrived there since the customer paid, from any account, nothing is sent
+   and the earlier transaction is shown.
 
 ## Evidence and independence
 

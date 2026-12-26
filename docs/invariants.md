@@ -56,7 +56,7 @@ Shortpaid's control.
   inherited from an earlier epoch never starts a payout: execution moves it to REVIEW. Only an explicit takeover
   (renewal with `--original-stopped`, on re-checked evidence) authorizes it again, and only if no provider claim was
   taken before the backup; the takeover claims under a fresh key. An envelope signed before the backup is only
-  reconciled, never re-signed. A claim taken before the backup can only be closed and released (D1), with the
+  reconciled, never re-signed. A claim taken before the backup can only be closed and released, with the
   operator confirming the original is stopped.
 - **Claim release.** Only by an operator, only for a case closed without payout, only on complete ledger
   evidence that no payout for the obligation exists and no stored envelope can still apply; never automatic.

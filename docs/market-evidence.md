@@ -7,7 +7,7 @@ This page separates three things that are easy to blur:
 2. **Our own observations.** What we measured at SDF's public test anchor. This is evidence of the failure mode, not
    of how often it happens.
 3. **Customer validation.** People who would use or pay for Shortpaid. **There is none yet.** No users, interviews,
-   pilots or letters of intent. Section 5 is the plan for collecting it honestly.
+   pilots or letters of intent.
 
 Each source was opened and read on 25 Dec 2026 unless marked otherwise. Quotes are exact. The earlier standards and
 support-page research is in [ecosystem-validation.md](ecosystem-validation.md) (19 Dec 2026).
@@ -26,8 +26,6 @@ support-page research is in [ecosystem-validation.md](ecosystem-validation.md) (
 | [stellar/anchor-platform#2061](https://github.com/stellar/anchor-platform/pull/2061), 22 Oct 2026               | Fix in SDF's reference anchor software, from a HackerOne report | "a valid memo spelled differently (base64 hash, 007) was never matched and the customer's payment was never credited"                       | Exactly the record-versus-ledger gap, in widely used software. A defect, not a count of incidents |
 | [stellar/anchor-platform#2100](https://github.com/stellar/anchor-platform/pull/2100), 24 Nov 2026               | Fix in SDF's reference anchor software                          | A withdrawal without `amount_expected` meant "a one-stroop payment was credited as full funding"                                            | The opposite error (over-crediting). Shows that matching amounts to records is error-prone        |
 | [stellar/anchor-platform#2091](https://github.com/stellar/anchor-platform/pull/2091), 13 Nov 2026 (read 19 Dec) | Fix in SDF's reference anchor software                          | An underpayment left "funds sat … with no record and no signal to the anchor"; after the fix "crediting remains a manual operator decision" | Manual crediting is the step Shortpaid structures                                                 |
-| [Fx-Remit/Fx-Remit#100](https://github.com/Fx-Remit/Fx-Remit/issues/100), 24 Aug 2026                           | Code-review finding in an open-source remittance app            | "Persist writes hash but status stays PENDING forever — no SEP-24 → Prisma status mapping"                                                  | A design risk found by review, **not** an observed incident                                       |
-| [StellarEdu/StellarEduPay#2261](https://github.com/StellarEdu/StellarEduPay/issues/2261), 17 Dec 2026           | Code-review finding in an open-source payments app              | "Restart or deploy. Every in-flight SEP-24 deposit stops being polled … the student's balance is never credited by this route"              | A design risk found by review, **not** an observed incident                                       |
 
 ## 3. Manual recovery is an operating cost today (exchange support pages)
 
@@ -49,7 +47,7 @@ record out of step with the ledger: two wrong memos, one underpayment and one un
 all four to review with zero guesses and left the three healthy ones alone. The anchor never lost a correctly made
 payment during our run, so this shows the failure mode, not its frequency.
 
-## 5. Customer validation: none yet, and how to collect it
+## 5. Customer validation: none yet
 
 | What we have                                       | Count |
 | -------------------------------------------------- | ----- |
@@ -58,9 +56,7 @@ payment during our run, so this shows the failure mode, not its frequency.
 | Usability sessions                                 | 0     |
 | Outreach messages sent                             | 0     |
 
-Ready to run, by the owner: [the five-minute usability test](usability-test.md) and
-[the outreach kit](hackathon/outreach-kit.md). Report every result in
-[`docs/feedback/`](feedback/README.md), including silence and negative answers. Never present an opinion as adoption.
+Until there are real answers, nothing here is presented as adoption or demand.
 
 ## Counterevidence
 

@@ -9,6 +9,9 @@ any counted run. Every number can be re-derived from `evidence/runs/*/run.json` 
 with `pnpm evidence:verify` (99 checks for these runs; 124 in total including SP-ANCHOR-1, last run 2026-12-19: 0 failed,
 0 unavailable).
 
+In these records "callback" means the test provider's own internal status update. It is not a SEP-24 callback, which
+goes from an anchor to a wallet.
+
 ## Live batches
 
 | Run                                  | Role                                | Code commit  | n   | Missed flagged | Healthy false proposals | Invalid/ambiguous refused | Recoveries confirmed | Duplicate payouts | Time to flag (s)                                 |

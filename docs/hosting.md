@@ -1,33 +1,31 @@
 # Hosting
 
-**Status (2026-12-19):** Vercel Hobby (free), deployed with the owner's authorization: https://shortpaid-proof.vercel.app.
-Production is built automatically from `main`: deployment `dpl_Cdt2awB1wDDiFGwe9TGUqb55pwD9` at `868c0b6` (merged with the
-owner's authorization, 2026-12-19; previously `dpl_3jHTmYQ8VP5UTPQtXW5NEccwCd9o` at `4caf5a5`). Other branches get preview
-deployments on push. No paid plan,
-custom domain, secret or environment variable is configured. Vercel Hobby is for personal, non-commercial use; whether
-a prize-bearing hackathon entry fits that was **not confirmed** (the terms page could not be read from this session).
-If the owner prefers to avoid the question, Cloudflare's Workers static assets are free (static asset requests are
-"free and unlimited" on the free plan, per developers.cloudflare.com/workers/static-assets/billing-and-limitations).
+The site is at https://shortpaid-proof.vercel.app, on Vercel's free Hobby plan. Every push to `main` is built and
+deployed; other branches get a preview address. There is no paid plan, custom domain, secret or environment variable.
 
-The public site is purely static: `pnpm build` writes `apps/web/dist/` (including the exported, redacted evidence under
-`dist/evidence/`). Any static host works; no Worker, no D1 and no secrets are required.
+## What is deployed
 
-Cloudflare (recommended, Workers Free assets): `apps/web/wrangler.jsonc` serves `./dist` with SPA fallback; headers
-(CSP allowing only `self` and `horizon-testnet.stellar.org`, `nosniff`, no referrer) are in `apps/web/public/_headers`.
-When the owner authorizes it:
+- **Static files:** `pnpm build` writes `apps/web/dist/`, including the exported, redacted evidence.
+- **One function:** `api/live.js`, for the `/live` page. `pnpm build` bundles `apps/live` into the file it loads. It may
+  run for up to 300 seconds; a run normally takes under a minute. It stores nothing: SQLite lives in `/tmp` and is deleted
+  when the run ends, and the Testnet keys exist only in memory.
 
-```bash
-pnpm build
-cd apps/web && npx wrangler@4 deploy   # wrangler is not a repo dependency; requires the owner's own Cloudflare login
-```
+`vercel.json` holds the build command, the function's time limit, the rewrite for the page addresses (which leaves `/api`,
+`/evidence`, `/assets` and `/video` alone) and the security headers. The Content-Security-Policy allows only the site
+itself and `horizon-testnet.stellar.org`. `apps/web/public/_headers` holds the same policy for hosts that read that file;
+`pnpm verify:judge` fails if the two differ.
 
-Vercel Hobby is for personal/non-commercial use only; confirm eligibility for a prize-bearing event before using it.
-Free quotas, testnet resets and faucet availability are operational constraints, not guarantees.
+## Limits of this hosting
 
-Local fallback (no account at all): `pnpm install && pnpm demo`.
-Do not run payout jobs or hold keys on any public host: the private runner stays inside the cloud session.
+- Vercel says the Hobby plan is for personal, non-commercial use.
+- `/live` needs Stellar Testnet and Friendbot, two public services. When either is down, the page says so and links to a
+  saved run.
+- At most 8 runs at a time per server, 2 at a time and 30 an hour per visitor. These are counted in memory, so a new
+  server starts from zero.
 
-Vercel configuration lives in `vercel.json` (install `pnpm install --frozen-lockfile`, build `pnpm build`, output
-`apps/web/dist`, SPA rewrite, and the same security headers/CSP as `apps/web/public/_headers`, which Vercel ignores).
-Verified on the live URL: all routes return 200, the evidence JSON is served, the CSP header is present, the replay
-reproduces 18 of 18 recorded evaluations, and `/verify` reads the public testnet Horizon from the browser with no CSP errors.
+## Running it elsewhere
+
+`pnpm install && pnpm demo` serves the same site and the same function at http://localhost:4173, with no account. Any
+static host can serve `apps/web/dist/`; without the function, `/live` shows only the saved runs.
+
+Never host the operator's runner publicly. It holds a payout key. See [operations.md](operations.md).

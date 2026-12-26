@@ -1,6 +1,7 @@
-# Independent audit (2026-12-19)
+# Internal review (2026-12-19)
 
-Scope: the brief's Phase 1. Every line below was observed in this session; nothing earlier was rewritten.
+Made by AI agents working on this project. It is not an independent professional audit. It describes the code as it was
+on that date.
 
 ## Re-run from a clean checkout
 
@@ -23,7 +24,7 @@ No path to a second payout was found while the SQLite file is intact (unique ind
 | `architecture.md` said every guard has a mutation test; only guards 1–2 do                                                                                                                      | Doc discrepancy | Corrected                                                                                                                                                                     |
 | `architecture.md` said approval compares the provider version directly; it does so via the evidence digest + intent version                                                                     | Doc discrepancy | Corrected                                                                                                                                                                     |
 | Test title "three-plus behind is refused" vs code/docs (≤3 tolerated, ≥4 refused)                                                                                                               | Test title      | Title corrected; assertions unchanged                                                                                                                                         |
-| Deployment status contradicted itself across `progress.md` / `status.json`                                                                                                                      | Doc discrepancy | Corrected in this round's status update                                                                                                                                       |
+| Deployment status contradicted itself across two status notes                                                                                                                                   | Doc discrepancy | Corrected in this round's status update                                                                                                                                       |
 | Lease not renewed; `sp:` memo not read back; provider claim not released after REVIEW; `resolveReview` ignores expiry; CLI token compare not constant-time                                      | Risks           | Disclosed in `docs/limitations.md`; not changed (no double-payout path; changing them is beyond a small fix)                                                                  |
 
 Doc numbers (133 tests, Batch F/H metrics, crash table) were cross-checked against `evidence/*.json` and match.

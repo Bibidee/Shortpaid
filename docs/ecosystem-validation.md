@@ -1,5 +1,8 @@
 # Ecosystem validation
 
+What the Stellar standards and public sources say about payments that a provider's record misses. The user is the
+anchor or payout company that sends the payouts.
+
 Sources were accessed on 2026-12-19. **Fact** means a source says it. **Inference** means it is our reading. **Unknown**
 means we could not check it. Research was done by a separate agent; its claims were spot-checked where they matter to
 the build. For example, the test anchor's `stellar.toml`, its SEP-6 info and its SEP-24 behaviour were re-observed
@@ -7,7 +10,10 @@ directly during SP-ANCHOR-1.
 
 ## 1. Is "the ledger has the payment but the provider record does not" a documented problem?
 
-**Fact.** The standards expect that callbacks may be missing, and they leave reconciliation to the wallet.
+**Fact.** The standards let a **wallet** learn a transaction's status by asking the anchor or by a callback.
+`on_change_callback` goes **from the anchor to the wallet**. It does not tell the anchor about a deposit: the anchor
+learns that from its own payment watcher. So a missed deposit starts inside the provider, and a wallet that asks sees
+only what the provider's record says.
 
 - SEP-24 (Active, v3.8.0, 2025-09-10):
   - `on_change_callback` is "(optional)".
@@ -18,7 +24,7 @@ directly during SP-ANCHOR-1.
   transaction object using the `memo` and `memo_type`".
 - SEP-31 (Active, v3.1.0): the sender "must wait until it receives a callback request or poll".
 - **Inference.** No SEP defines a state meaning "the payment is on the ledger but the anchor still says pending". Each
-  integrator has to work that out alone.
+  provider has to work that out alone.
 
 **Fact.** Missing or wrong memos are a long-standing operational problem.
 
@@ -76,11 +82,11 @@ fixture.
 
 ## 3. Counterevidence and unknowns
 
-- **Counterevidence:** we found no public report from an outside exchange or anchor operator describing a missed
-  callback in production. The GitHub issue search API was blocked in this session, so this is unknown either way.
+- **Counterevidence:** we found no public report from an outside exchange or anchor operator describing a deposit that its
+  watcher missed in production. The GitHub issue search API was blocked in this session, so this is unknown either way.
 - **Counterevidence:** the memo problem is partly solved upstream by SEP-29, muxed accounts and the SEP-10 JWT `sub`.
-- **Counterevidence:** anchors already run their own observers. Shortpaid is most useful to the party that does
-  **not** run the anchor (a wallet, an integrator, or a support or operations team), or as a second opinion.
+- **Counterevidence:** anchors already run their own payment watchers. Shortpaid is a second check for the cases the
+  watcher misses, just before the team sends a payout by hand.
 - **Unknown:** how often this happens, what it costs, and whether anyone would adopt Shortpaid. We make no claim about
   any of these. No users were contacted.
 - **Unknown:** the test anchor's future. It appears to run the deprecated Anchor Platform 5.0.1 (its `/health` reports
@@ -90,7 +96,7 @@ fixture.
   30 s grace would produce false "missed" flags at that provider; a regression test shows it. The adapter's
   `policyForAnchor()` gives that anchor 120 s and refuses unmeasured anchors.
 
-**The configured runner against the same anchor (post-takeover §11,
+**The configured runner against the same anchor (
 `evidence/independent/sep24-observe-20261221T133829Z`).** Two days after SP-ANCHOR-1, an unchanged runner was
 pointed at the SDF test anchor through configuration only: `SHORTPAID_PROVIDER=sep24`, `SHORTPAID_MODE=observe`,
 the eight tracked transaction ids, and the earlier run's SEP-10 user key.
@@ -108,20 +114,7 @@ the eight tracked transaction ids, and the earlier run's SEP-10 user key.
 
 We narrowed the claim. Shortpaid is an **evidence-first second opinion** that sits between a Stellar provider's
 records and the ledger. It flags records that do not reflect on-ledger payments and refuses to attribute ambiguous
-funds. Separately, it shows how an operator can run exactly one recovery when the operator controls the provider. We
+funds. Separately, it shows how an operator can run at most one recovery when the operator controls the provider. We
 dropped any implication that providers commonly lose correct payments. What the evidence supports is that user-side
 mistakes (memo, amount, duplicates) produce exactly these gaps, and that the standards leave detecting them to the
-integrator.
-
-## 5. Hackathon rules (secondary sources only)
-
-- The official DoraHacks pages returned HTTP 405 (a human-verification page) through both WebFetch and curl.
-- Secondary sources (devgrantsdaily, which says it checked against the organizer page on 2026-12-15; lumenloop;
-  Eventbrite) report:
-  - submissions close **2026-12-29 20:00 UTC**
-  - no required technology; the project must run on Stellar testnet or mainnet
-  - a public repo with a README, plus tx hashes or contract IDs
-  - judging weights: working product 30, innovation 25, market fit 25, code quality 20
-  - **"Only work done during the submission period counts."**
-- This repository's first commit is dated 2026-12-18, inside the reported window (opens 2026-12-14). The owner must
-  confirm all of the above on the official page.
+provider.
