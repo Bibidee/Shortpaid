@@ -392,13 +392,13 @@ const MUTANTS: Mutant[] = [
   {
     id: 'M48',
     guard:
-      'release A: the approval window is checked again immediately before signing (after the sequence lookup)',
+      'the approval window is checked again immediately before signing (after the sequence lookup)',
     file: 'apps/runner/src/reconciler.ts',
     edits: [['    if (remainingMs < MIN_SIGNING_WINDOW_MS) {', '    if (false) {']],
   },
   {
     id: 'M49',
-    guard: "release A: the envelope's ledger time bound never exceeds the approval window",
+    guard: "the envelope's ledger time bound never exceeds the approval window",
     file: 'apps/runner/src/reconciler.ts',
     edits: [
       [
@@ -410,7 +410,7 @@ const MUTANTS: Mutant[] = [
   {
     id: 'M50',
     guard:
-      'release A: a first submission needs a live approval (checked before and after the ledger re-check)',
+      'a first submission needs a live approval (checked before and after the ledger re-check)',
     file: 'apps/runner/src/reconciler.ts',
     edits: [
       [
@@ -422,7 +422,7 @@ const MUTANTS: Mutant[] = [
   {
     id: 'M51',
     guard:
-      'release B: the verifier counts payouts under the legacy recovery-key memo as payouts for the obligation',
+      'the verifier counts payouts under the legacy recovery-key memo as payouts for the obligation',
     file: 'scripts/receipt-verify.ts',
     edits: [
       ["      [`sp:${String(r.issuerAssertions.idempotencyKey).slice(0, 16)}`, 'recovery-key memo'],\n", ''],
@@ -431,7 +431,7 @@ const MUTANTS: Mutant[] = [
   {
     id: 'M52',
     guard:
-      'release B: the obligation-level claim is judged on the obligation-level hits, not the memo-level ones',
+      'the obligation-level claim is judged on the obligation-level hits, not the memo-level ones',
     file: 'scripts/receipt-verify.ts',
     edits: [
       [
@@ -442,7 +442,7 @@ const MUTANTS: Mutant[] = [
   },
   {
     id: 'M53',
-    guard: 'release C: a 404 for the payout account history is unknown, never "no earlier payout"',
+    guard: 'a 404 for the payout account history is unknown, never "no earlier payout"',
     file: 'apps/runner/src/reconciler.ts',
     edits: [
       [
@@ -453,19 +453,19 @@ const MUTANTS: Mutant[] = [
   },
   {
     id: 'M54',
-    guard: 'release C: a 404 for the receiving account is incomplete coverage, never the end of the feed',
+    guard: 'a 404 for the receiving account is incomplete coverage, never the end of the feed',
     file: 'apps/runner/src/reconciler.ts',
     edits: [['        if (page.notFound) {', '        if (false) {']],
   },
   {
     id: 'M55',
-    guard: 'release C: a paging token that does not move forward is not progress',
+    guard: 'a paging token that does not move forward is not progress',
     file: 'apps/runner/src/reconciler.ts',
     edits: [['return BigInt(next) > BigInt(prev);', 'return true;']],
   },
   {
     id: 'M56',
-    guard: 'release C: a malformed history-origin record is an unknown origin',
+    guard: 'a malformed history-origin record is an unknown origin',
     file: 'apps/runner/src/reconciler.ts',
     edits: [["    if (o.kind === 'creation' || o.kind === 'boundary')", '    if (true)']],
   },
