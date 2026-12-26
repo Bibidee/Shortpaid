@@ -58,18 +58,21 @@ export function Home() {
         <div className="hero-row">
           <div>
             <p className="lead in-up d2">
-              Shortpaid spots a real Stellar <strong>testnet</strong> payment that a provider&apos;s callback
-              never reported, proves it from the public ledger, and lets one authorized operator run{' '}
-              <strong>exactly one</strong> recovery. Replays, double clicks and two operators racing cannot
-              produce a second payout, and the reason is shown.
+              A customer pays on Stellar. The payment company&apos;s record still says &ldquo;waiting&rdquo;,
+              so its team is about to send the payout by hand. Shortpaid checks the public ledger first, and
+              then lets one operator send <strong>one payout</strong>. If the amount is wrong, or the customer
+              has already been paid, it stops and says why.
             </p>
             <p className="row cta-row in-up d3">
-              <Link className="btn" to="/watch">
-                ▶ Watch the 2-minute demo
+              <Link className="btn" to="/live">
+                Try it live →
               </Link>
-              <Link className="btn secondary" to="/demo">
-                Start the 5-step walkthrough →
+              <Link className="btn secondary" to="/watch">
+                ▶ Watch the 2-minute film
               </Link>
+            </p>
+            <p className="note in-up d3">
+              No wallet, no sign-in. It runs on Stellar Testnet with test money and takes under a minute.
             </p>
           </div>
           <form className="hash-bar in-up d3" onSubmit={go}>
@@ -96,13 +99,13 @@ export function Home() {
             <Link to="/provider">Seen at SDF&apos;s real test anchor</Link>
           </li>
           <li>
-            <b>Shortpaid flags the gap.</b> <Link to="/demo">Replay the decision</Link>
+            <b>Shortpaid finds the gap.</b> <Link to="/demo">Replay the decision</Link>
           </li>
           <li>
-            <b>The operator gets an evidence-backed proposal.</b> <Link to="/demo">Walkthrough step 4</Link>
+            <b>Two operators approve; one payout is sent.</b> <Link to="/live?case=missed">Run it live</Link>
           </li>
           <li>
-            <b>A second recovery is refused.</b> <Link to="/demo">Walkthrough step 5</Link>
+            <b>Already paid? It stops.</b> <Link to="/live?case=already-paid">Run it live</Link>
           </li>
         </ol>
         <Reveal className="pt-wrap">
@@ -158,7 +161,7 @@ export function Home() {
       <div className="split section-head">
         <div className="sticky">
           <span className="eyebrow">02 · How it works</span>
-          <h2 className="big-h">Four steps. Exactly one payout.</h2>
+          <h2 className="big-h">Four steps. One payout at most.</h2>
           <Reveal className="print">
             <aside className="term" aria-label="Shape of one recovery, illustrative">
               <div className="term-bar">recovery.log · testnet · illustrative</div>
@@ -221,8 +224,8 @@ export function Home() {
           <Reveal>
             <h3>Propose after 30 s</h3>
             <p>
-              If the provider is still silent once the grace period ends, a reviewable proposal appears for an
-              operator.
+              If the provider&apos;s record still hasn&apos;t moved when the waiting period ends, and the
+              customer has not been paid the same amount already, a proposal appears for an operator.
             </p>
           </Reveal>
           <Reveal>
@@ -236,7 +239,18 @@ export function Home() {
       </div>
 
       <div className="section-head">
-        <span className="eyebrow">03 · Check it without trusting us</span>
+        <span className="eyebrow">03 · Who it is for</span>
+      </div>
+      <Reveal className="limits">
+        <p className="statement small">
+          The anchor or payout company that sends the payouts. When its own payment watcher or status update
+          misses a deposit, its team has to work out by hand whether it is safe to pay. Wallets can use the
+          read-only mode to see the same evidence without sending anything.
+        </p>
+      </Reveal>
+
+      <div className="section-head">
+        <span className="eyebrow">04 · Check it without trusting us</span>
       </div>
       <Reveal className="rows">
         <Link className="rowlink" to="/demo">
@@ -273,15 +287,18 @@ export function Home() {
       </Reveal>
 
       <div className="section-head">
-        <span className="eyebrow">04 · Straight talk</span>
+        <span className="eyebrow">05 · Straight talk</span>
       </div>
       <Reveal className="limits">
         <ul>
           <li>
-            Recovery runs only against a provider fixture we control. The real SDF test anchor is read-only:
+            Payouts run only with a test provider we wrote. SDF&apos;s real test anchor is only read:
             Shortpaid never acts on it.
           </li>
-          <li>Not fiat or bank delivery: the recovery is a testnet XLM payment standing in for a payout.</li>
+          <li>
+            Not cash or bank delivery: the payout is testnet XLM standing in for one. Shortpaid cannot see a
+            payout made by bank, or for a different amount.
+          </li>
           <li>Not on mainnet, not holding anyone&apos;s money, not production-hardened.</li>
         </ul>
       </Reveal>

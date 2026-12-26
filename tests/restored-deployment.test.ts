@@ -1,4 +1,4 @@
-// Release finding E: a restored database running beside the original. A restore starts a new deployment epoch; an
+// a restored database running beside the original. A restore starts a new deployment epoch; an
 // approval inherited from before it never starts a payout by itself. Only an explicit takeover (the operator confirms
 // the original is stopped) can authorize it again, and the takeover claims under a fresh key, so the provider's
 // compare-and-set lets at most one of the two deployments hold the claim. Signed envelopes are only reconciled.

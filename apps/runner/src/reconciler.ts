@@ -59,7 +59,7 @@ import {
 } from '@shortpaid/receipts';
 import { fixturePolicy, type RunnerConfig } from './config.ts';
 
-/** The least approval time left at signing; less than this and nothing is signed (release finding A). */
+/** The least approval time left at signing; less than this and nothing is signed. */
 export const MIN_SIGNING_WINDOW_MS = 30_000;
 
 export type CrashPoint =
@@ -182,7 +182,7 @@ export function cursorAdvances(prev: string | null, next: string | null | undefi
 }
 
 /**
- * What this runner may do (takeover §7). Observe: read the provider and the ledger, classify, report; holds no signing
+ * What this runner may do. Observe: read the provider and the ledger, classify, report; holds no signing
  * key. Review: also records reviewable proposals; still no signing key and no provider writes. Resolve: an authorized
  * operator may approve one recovery, which claims at the provider and signs one payout.
  */
@@ -248,7 +248,7 @@ export class Reconciler {
     return this.provider;
   }
 
-  /** null if the configured policy may support a recovery for this provider; otherwise the refusal (takeover H7). */
+  /** null if the configured policy may support a recovery for this provider; otherwise the refusal. */
   policyRefusal(): string | null {
     return recoveryEligibility(this.policy, {
       providerScope: this.provider.scope,
@@ -271,7 +271,7 @@ export class Reconciler {
    * Refresh provider records. Returns the instant the refresh started, or null if the provider could not be read
    * (never inferred as healthy). A successful listing only refreshes the records it returned: any stored intent it
    * omitted is re-read individually, and one that still cannot be read is left un-refreshed, so it is evaluated as
-   * PROVIDER_UNAVAILABLE rather than on its old snapshot (takeover H3).
+   * PROVIDER_UNAVAILABLE rather than on its old snapshot.
    */
   async refreshProvider(): Promise<string | null> {
     const startedAt = this.store.now();
@@ -340,7 +340,7 @@ export class Reconciler {
           inserted,
         };
 
-      // where the receiving account's available history starts (post-takeover §6): recorded once; a pruned history
+      // where the receiving account's available history starts: recorded once; a pruned history
       // only reaches its boundary, and matches for intents older than that are not trusted
       if (store.getCheckpoint(`history-origin:${name}`) === null) {
         const first = await fetchPaymentsPage(horizon, config.receivingAccount, config.network, null, 1);
@@ -363,7 +363,7 @@ export class Reconciler {
         );
         pages++;
         if (page.notFound) {
-          // release finding C: not the end of the feed. The account may not exist, or its history is unavailable,
+          // not the end of the feed. The account may not exist, or its history is unavailable,
           // pruned or reset; coverage stays incomplete and nothing read here supports a proposal.
           store.audit('system', 'LEDGER_HISTORY_UNAVAILABLE', null, {
             account: config.receivingAccount,
@@ -415,7 +415,7 @@ export class Reconciler {
         String(Math.max(health.latestLedger, prev === null ? 0 : Number(prev))),
       );
       // coverage: only a scan that read the feed to its end (a short page) covers the account up to the observed tip.
-      // Stopping at the page budget leaves an unread suffix that could hold a conflicting payment (takeover H1).
+      // Stopping at the page budget leaves an unread suffix that could hold a conflicting payment.
       store.recordCoverage({
         scope: name,
         network: config.network,
@@ -455,7 +455,7 @@ export class Reconciler {
   evaluateAll(ledger: LedgerStatus, providerRefreshedAt: string | null): Verdict[] {
     const intents = this.store.listIntents();
     const provider: Record<string, { state: string; version: number }> = {};
-    // only records the provider confirmed during this refresh are current evidence (takeover H3)
+    // only records the provider confirmed during this refresh are current evidence
     if (providerRefreshedAt !== null)
       for (const i of intents)
         if (i.providerObservedAt !== null && i.providerObservedAt >= providerRefreshedAt)
@@ -475,7 +475,7 @@ export class Reconciler {
   /**
    * The receiving account's history only reaches back to its origin. If that is a retention boundary (not the
    * account's creation), a payment for an intent created before the boundary, including a duplicate, may be unseen:
-   * such a match supports no recovery (post-takeover §6). An unknown origin is treated the same way.
+   * such a match supports no recovery. An unknown origin is treated the same way.
    */
   private applyHistoryBoundary(v: Verdict, intents: StoredIntent[]): Verdict {
     if (v.classification !== 'MATCHED') return v;
@@ -689,7 +689,7 @@ export class Reconciler {
       providerVersion: intent.providerVersion,
       evidenceDigest: proposal.evidenceDigest,
       approvedBy: actor,
-      // bound at approval (takeover H4): the complete policy, the ledger coverage the decision rested on, and a
+      // bound at approval: the complete policy, the ledger coverage the decision rested on, and a
       // validity window after which an unused approval is revoked rather than executed on aging evidence
       policyDigest: policyDigest(this.policy),
       coverage: store.latestCoverage(checkpointName(config.receivingAccount)),
@@ -736,7 +736,7 @@ export class Reconciler {
 
     const fence = store.claimExecution(intentId, this.worker, this.leaseMs);
     if (fence === null) return { status: 'BUSY' };
-    // Release finding D2: keep the lease while this worker is alive and working (slow provider, slow submission,
+    // keep the lease while this worker is alive and working (slow provider, slow submission,
     // slow confirmation). A worker that stops renewing (paused, killed) loses it after leaseMs; another worker may
     // then claim, which bumps the fence, and every later write or external step of this one is refused.
     const beat =
@@ -798,7 +798,7 @@ export class Reconciler {
     const { store, config } = this;
     const intent = store.getIntent(rec.intentId) as StoredIntent;
 
-    // Release finding E: an approval inherited from before a restore never starts a payout here. The original
+    // an approval inherited from before a restore never starts a payout here. The original
     // deployment may still be running with the same approval and claim key; only an explicit takeover (an operator
     // confirms the original is stopped; the recovery gets a fresh claim key) can authorize it again.
     const epoch = store.deploymentEpoch();
@@ -920,7 +920,7 @@ export class Reconciler {
       store.note(rec.intentId, fence, { lastError: `cannot build envelope: ${(e as Error).message}` });
       return { status: 'RETRY_LATER', detail: 'could not read the sender sequence; nothing was sent' };
     }
-    // Release finding A: the window is checked again immediately before signing (the sequence lookup above is an
+    // The window is checked again immediately before signing (the sequence lookup above is an
     // await), and the envelope's ledger time bound never exceeds the approval window, so a signed envelope cannot
     // apply after its authorization ended even if a resumed or stale worker tried to submit it.
     const nowMs = Date.parse(store.now());
@@ -973,7 +973,7 @@ export class Reconciler {
 
   /**
    * Time-of-use check before the first externally visible effect (the provider claim): fresh, complete ledger
-   * coverage and a fresh provider record must still give exactly the approved decision (takeover H4).
+   * coverage and a fresh provider record must still give exactly the approved decision.
    * Uncertain evidence postpones; changed evidence revokes the unused approval. Nothing has been sent yet.
    */
   private async revalidateBeforeClaim(
@@ -1023,7 +1023,7 @@ export class Reconciler {
   /**
    * Before the FIRST submission only (attempts = 0, hash not on the ledger): re-read the ledger to its end and make
    * sure no other successful payment for this intent appeared after the claim. Later submissions are retries of
-   * an envelope that may already be applied and are never blocked by new evidence (takeover H4).
+   * an envelope that may already be applied and are never blocked by new evidence.
    */
   private async revalidateBeforeFirstSubmit(rec: RecoveryRow, fence: number): Promise<ExecuteOutcome | null> {
     const { store } = this;
@@ -1141,7 +1141,7 @@ export class Reconciler {
   }
 
   /**
-   * Renew an approval that ended after the provider claim and before anything was signed (post-takeover §7). The
+   * Renew an approval that ended after the provider claim and before anything was signed. The
    * approved payout is NOT changed. Every check that would have been made before the claim is made again, adapted to a
    * claimed record: complete fresh ledger coverage, no other payment for this obligation, no payout for it anywhere in
    * the payout account's history, the same detection policy, the policy limits, the approved payout still equal to
@@ -1169,7 +1169,7 @@ export class Reconciler {
       return deny('NOT_RENEWABLE', 'only an approval that expired before anything was signed can be renewed');
     let rec2 = rec;
     if (rec.ownerEpoch < store.deploymentEpoch()) {
-      // release finding E: an explicit takeover of an inherited recovery
+      // an explicit takeover of an inherited recovery
       if (rec.providerClaimedAt)
         return deny(
           'INHERITED_CLAIM',
@@ -1232,7 +1232,7 @@ export class Reconciler {
 
   /**
    * Search the payout account's complete payment history for a successful payment carrying this obligation's
-   * deterministic memo (takeover H5). The memo is derived from the idempotency key, which is derived from
+   * deterministic memo. The memo is derived from the idempotency key, which is derived from
    * (network, incoming operation, intent), so a runner with a lost or restored database finds the same payout.
    * Anything short of reading the whole history is 'unknown', and callers then send nothing.
    */
@@ -1253,7 +1253,7 @@ export class Reconciler {
     try {
       for (let page = 0; page < this.maxPages; page++) {
         const p = await fetchPaymentsPage(this.horizon, payload.from, this.config.network, cursor, 200);
-        // Release finding C: a 404 means "no such account", "not ingested", "pruned" or "reset"; none of them shows
+        // A 404 means "no such account", "not ingested", "pruned" or "reset"; none of them shows
         // that no payout happened. Only a readable history that starts at the account's creation can.
         if (p.notFound)
           return {
@@ -1264,7 +1264,7 @@ export class Reconciler {
                 : `the payout account's history became unavailable after ${page} page(s) (404)`,
           };
         if (page === 0) {
-          // the end of the available pages proves nothing about pruned history (post-takeover §6)
+          // the end of the available pages proves nothing about pruned history
           const origin = historyOrigin(payload.from, p.raw[0]);
           if (origin.kind !== 'creation')
             return {
@@ -1400,7 +1400,7 @@ export class Reconciler {
       }
       if (found.found) return this.settleFound(rec, fence, found);
 
-      // 2. never submitted and the approval has ended: hold the envelope (release finding A)
+      // 2. never submitted and the approval has ended: hold the envelope
       if (rec.attempts === 0 && rec.state === 'SUBMISSION_PENDING') {
         const expired = this.refuseExpiredFirstSubmission(rec, fence);
         if (expired) return expired;
@@ -1513,7 +1513,7 @@ export class Reconciler {
 
   /**
    * A REVIEW case that holds a signed envelope: look its hash up. If it applied, the payout happened, so the case is
-   * confirmed and the provider acknowledgement is pursued (post-takeover §8). Anything else leaves it in REVIEW: a
+   * confirmed and the provider acknowledgement is pursued. Anything else leaves it in REVIEW: a
    * missing hash is not proof that nothing was paid, and nothing new is ever built here.
    */
   private async settleReview(rec: RecoveryRow): Promise<ExecuteOutcome> {
@@ -1593,10 +1593,10 @@ export class Reconciler {
   /**
    * After the ledger confirms the payout, tell the provider (idempotent at the provider, retried on every resume
    * until acknowledged). The acknowledgement is persisted with its own compare-and-set, not the execution lease,
-   * which by design cannot be taken once a recovery is FINAL_CONFIRMED (takeover H2).
+   * which by design cannot be taken once a recovery is FINAL_CONFIRMED.
    */
   /**
-   * Obtain the provider's acknowledgement of a payout confirmed on the ledger (post-takeover §8). Every attempt is
+   * Obtain the provider's acknowledgement of a payout confirmed on the ledger. Every attempt is
    * logged. An unavailable provider is retried with backoff (automatic callers respect it; an operator retry does not);
    * a definitive refusal or a statement that does not check out is dead-lettered and never retried automatically.
    * The provider is only recorded as completed on an acceptable answer: a valid statement about exactly this payout,
@@ -1690,7 +1690,7 @@ export class Reconciler {
   // -------------------------------------------------------------- health
 
   /**
-   * Operational indicators (takeover §17), from the store only: no network call. Everything an operator needs to
+   * Operational indicators, from the store only: no network call. Everything an operator needs to
    * see before trusting a finding or approving anything: mode, coverage watermark, provider freshness, and every
    * outcome that is not settled.
    */
@@ -2011,7 +2011,7 @@ export class Reconciler {
   /**
    * Operator closes a REVIEW recovery without any payout (the obligation is resolved outside Shortpaid). Refused
    * while a stored envelope could still be applied: the ledger must show it failed, or its validity window must have
-   * definitely ended with the hash absent (takeover H6). A provider claim taken for this recovery is NOT released:
+   * definitely ended with the hash absent. A provider claim taken for this recovery is NOT released:
    * releasing it needs a provider release capability (the fixture has none), so the closure records that the claim is
    * retained and must be handled at the provider.
    */
@@ -2056,7 +2056,7 @@ export class Reconciler {
   }
 
   /**
-   * Release the provider claim of a recovery that ended without a payout (release finding D1), so the provider can
+   * Release the provider claim of a recovery that ended without a payout, so the provider can
    * handle the obligation itself. Never automatic: an operator asks for it, and it is refused unless the ledger shows,
    * from complete history, that
    *   - no stored envelope of this recovery applied or can still apply (failed, or absent with the ledger past its
@@ -2140,7 +2140,7 @@ export class Reconciler {
     return { ok: true, mode: 'provider', idempotent: r.idempotent };
   }
 
-  /** Release finding E hook: true when this recovery's approval came from a database restored from a backup. */
+  /** True when this recovery's approval came from a database restored from a backup. */
   private inheritedFromBackup(rec: RecoveryRow): boolean {
     return rec.ownerEpoch < this.store.deploymentEpoch() && rec.takeoverClaimKey === null;
   }

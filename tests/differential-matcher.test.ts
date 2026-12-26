@@ -1,4 +1,4 @@
-// Differential / property test (takeover §5, §21): the indexed matcher must return exactly what the pre-optimization
+// Differential / property test: the indexed matcher must return exactly what the pre-optimization
 // matcher returned, verdict for verdict (classification, reason, hold, proposal, operation ids, evidence digest), over
 // thousands of seeded random worlds built so that collisions, duplicates, strays and ambiguity are common.
 import { describe, expect, it } from 'vitest';

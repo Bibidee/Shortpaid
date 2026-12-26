@@ -193,6 +193,16 @@ const receiptRuns = existsSync(receiptRoot)
       })
   : [];
 
+// saved runs of the /live page, shown when Testnet is down
+const liveRoot = join(SRC, 'live');
+for (const p of existsSync(liveRoot) ? list(liveRoot) : []) {
+  const t = readFileSync(join(liveRoot, p), 'utf8');
+  if (SECRET_SEED.test(t) || FORBIDDEN.some((r) => r.test(t))) {
+    console.error(`REFUSING to export: secret-shaped content in ${join(liveRoot, p)}`);
+    process.exit(1);
+  }
+}
+
 const mutationPath = join(SRC, 'mutation', 'results.json');
 const mutation = existsSync(mutationPath) ? JSON.parse(readFileSync(mutationPath, 'utf8')) : null;
 
@@ -224,6 +234,7 @@ mkdirSync(DEST, { recursive: true });
 cpSync(join(SRC, 'runs'), join(DEST, 'runs'), { recursive: true });
 if (existsSync(crashRoot)) cpSync(crashRoot, join(DEST, 'crash'), { recursive: true });
 if (existsSync(anchorRoot)) cpSync(anchorRoot, join(DEST, 'anchor'), { recursive: true });
+if (existsSync(liveRoot)) cpSync(liveRoot, join(DEST, 'live'), { recursive: true });
 if (existsSync(receiptRoot)) cpSync(receiptRoot, join(DEST, 'receipts'), { recursive: true });
 if (existsSync(join(SRC, 'mutation')))
   cpSync(join(SRC, 'mutation'), join(DEST, 'mutation'), { recursive: true });

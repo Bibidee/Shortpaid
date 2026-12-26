@@ -1,5 +1,5 @@
 // SP-RECEIPT-1: one complete, bounded Stellar TESTNET recovery that ends in a signed resolution receipt, checked by the
-// independent verifier against the live ledger (takeover §23). Since 2026-12-21 (post-takeover §21) the same run also
+// independent verifier against the live ledger. Since 2026-12-21 the same run also
 // shows three refusals on the real ledger: an underpaid obligation, a double-paid obligation, and a database restored
 // from a backup taken after the approval, which must not pay the obligation again.
 //

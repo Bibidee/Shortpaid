@@ -1,4 +1,4 @@
-// Performance benchmark (takeover §21). Measures, on this machine, the store and matcher work one scan does at a given
+// Performance benchmark. Measures, on this machine, the store and matcher work one scan does at a given
 // ledger size. Writes evidence/bench/<utc>.json with the machine and revision; numbers are measurements, not targets.
 //
 //   node scripts/bench.ts [--ops 10000,100000] [--intents 1000] [--no-write]

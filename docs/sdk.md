@@ -60,7 +60,7 @@ npx -p @shortpaid/receipts shortpaid-verify-receipt receipt.json --offline  # si
 
 Each claim is classified as CHAIN_VERIFIED, SIGNATURE_VERIFIED, INTERNALLY_CONSISTENT, ISSUER_ASSERTION,
 CONTRADICTED, INCOMPLETE, UNAVAILABLE or UNSUPPORTED. Duplicate payouts are checked twice: payouts carrying the
-receipt's memo, and payouts for the obligation under every memo derivable from the receipt (release finding B). The
+receipt's memo, and payouts for the obligation under every memo derivable from the receipt. The
 verifier imports nothing from the other packages and no Stellar SDK (`scripts/receipt-verify.ts` in this repository);
 it is also importable as `@shortpaid/receipts/verify` (`verifyReceipt`, `exitCodeFor`).
 

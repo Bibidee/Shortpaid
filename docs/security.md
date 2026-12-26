@@ -1,4 +1,4 @@
-# Security review (post-takeover, 2026-12-21)
+# Security review (2026-12-21)
 
 This is a review by the agent that built the code. It is backed by tests and mutants, but it is not an independent
 professional security audit, and it must not be presented as one. An earlier review is in `docs/audit.md`, kept as it

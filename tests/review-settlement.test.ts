@@ -1,4 +1,4 @@
-// Post-takeover review §8: a case stopped in REVIEW whose signed envelope later settles must reach its true outcome:
+// A case stopped in REVIEW whose signed envelope later settles must reach its true outcome:
 // confirmed, acknowledged by the provider, and never left looking unresolved (or closable as "no payout").
 import { afterEach, describe, expect, it } from 'vitest';
 import { World } from './helpers/world.ts';

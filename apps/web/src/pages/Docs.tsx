@@ -15,8 +15,8 @@ export function Docs() {
       <Section title="The flow">
         <ol>
           <li>
-            A <strong>controlled provider fixture</strong> issues payment intents with a unique memo and sends
-            a callback when it sees a payment. We can make it drop or delay that callback.
+            A <strong>test provider we wrote</strong> asks for a payment with its own memo, watches for it and
+            updates its record. We can make that status update fail or arrive late.
           </li>
           <li>
             A real testnet payment is sent. Shortpaid reads the receiving account&apos;s payment feed from
@@ -28,8 +28,10 @@ export function Docs() {
             goes to <em>review</em>, never to recovery.
           </li>
           <li>
-            After a 30 s grace period, an unresolved match becomes a <strong>proposal</strong>. A human
-            operator approves it once through a private, token-protected API.
+            After a 30 s waiting period, Shortpaid reads the customer&apos;s own account. If the same amount
+            has already arrived there since the customer paid, from any account, it stops and shows that
+            payment. If not, the case becomes a <strong>proposal</strong>, and a human operator approves it
+            once.
           </li>
           <li>
             Execution stores the signed transaction first, submits it, and settles any unknown outcome by
@@ -38,7 +40,7 @@ export function Docs() {
           </li>
         </ol>
       </Section>
-      <Section title="Why a second recovery cannot happen">
+      <Section title="What stops a second payout">
         <ul>
           <li>
             One accepted intent per ledger operation, and one recovery per operation: database unique
@@ -50,16 +52,24 @@ export function Docs() {
           <li>A fenced lease means a stale worker cannot continue after another took over.</li>
           <li>The provider claim is atomic and keyed by a deterministic idempotency key.</li>
           <li>
-            Seven deliberately broken guards were each caught by a named failing test (see the Record page).
+            The customer&apos;s account is read again just before anything is sent, so a payout made by
+            someone else in the meantime is seen too.
+          </li>
+          <li>
+            Every one of these safeguards has been broken on purpose, and a named test failed each time (see
+            the Record page).
           </li>
         </ul>
       </Section>
       <Section title="Not claimed">
         <ul>
           <li>
-            No recovery against any real provider. SDF&apos;s public testnet anchor was only read
-            (SP-ANCHOR-1); it never lost a correct payment during our run, so no real-provider recovery case
-            exists.
+            No payout for any real provider. SDF&apos;s public testnet anchor was only read (SP-ANCHOR-1); it
+            never lost a correct payment during our run.
+          </li>
+          <li>
+            Shortpaid can&apos;t see a payout made by bank, in another asset, for a different amount, or to a
+            different account. A person still has to check those.
           </li>
           <li>No Anchor Platform deployment of our own (the project is deprecated).</li>
           <li>
@@ -72,8 +82,9 @@ export function Docs() {
             independent validation.
           </li>
           <li>
-            This public site is read-only and replay-only: it holds no keys and has no route that can approve,
-            execute or modify anything.
+            This site can send one thing: test money, from the <Link to="/live">live page</Link>, between
+            accounts made for that run. At most 2 XLM at a time, on Testnet only. The keys exist only in
+            memory while the run lasts.
           </li>
         </ul>
       </Section>

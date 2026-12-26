@@ -12,10 +12,7 @@ const BADGES = {
     'The real product, running now on public Stellar Testnet with test money.',
   ],
   saved: ['SAVED RUN', 'A recording of a real Stellar Testnet run made earlier from this page.'],
-  fixture: [
-    'CONTROLLED PROVIDER FIXTURE',
-    'The provider here is a fixture we control. Not an official anchor.',
-  ],
+  fixture: ['CONTROLLED PROVIDER FIXTURE', 'The provider here is our own test provider. Not a real anchor.'],
   anchor: [
     'INDEPENDENT TESTNET ANCHOR · SNAPSHOT',
     "Records produced by SDF's public testnet reference anchor (not our code), saved at the run. Read-only: Shortpaid takes no action against it.",
@@ -115,7 +112,7 @@ export function ProofTimeline() {
         <span className="pt-lane">Ledger</span>
         <span className="pt-ev land">payment lands ✓</span>
         <span className="pt-lane">Provider</span>
-        <span className="pt-ev silent">still says pending_sender, the callback never comes</span>
+        <span className="pt-ev silent">still says pending_sender, its record never updates</span>
         <span className="pt-lane">Shortpaid</span>
         <span className="pt-ev grace">grace 30 s</span>
         <span className="pt-ev flag">MATCHED → proposal</span>

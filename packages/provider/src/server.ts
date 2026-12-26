@@ -420,7 +420,7 @@ export async function startProvider(o: ProviderOptions): Promise<ProviderHandle>
         }
         m = /^\/intents\/([\w-]{1,64})\/recovery-release$/.exec(path);
         if (req.method === 'POST' && m) {
-          // Release finding D1: only the holder of the claim can release it, and only while the intent is still
+          // only the holder of the claim can release it, and only while the intent is still
           // claimed and unfinished. The intent returns to the provider's own handling (pending_sender, new version);
           // a released claim key can never be used again. Repeating a release with the same key is idempotent.
           const id = m[1] as string;

@@ -165,7 +165,7 @@ describe('receipt-verify', () => {
   });
 });
 
-// Independently reported (post-takeover review): each of these returned exit 0 at revision 0afb5b0.
+// Independently reported: each of these returned exit 0 at revision 0afb5b0.
 describe('receipt-verify: reported false verifications', () => {
   /** re-issue a lying receipt with a valid id and a valid (pinned) issuer signature */
   const relabel = (signed: SignedReceipt, f: (b: Omit<SignedReceipt['receipt'], 'receiptId'>) => void) => {
@@ -390,7 +390,7 @@ describe('receipt-verify: pruned payout history', () => {
   });
 });
 
-describe('receipt-verify: duplicate payouts across memo generations (release finding B)', () => {
+describe('receipt-verify: duplicate payouts across memo generations', () => {
   it('a legacy recovery-key-memo payout plus the obligation-memo payout for the same obligation is a contradiction', async () => {
     const { signed } = await resolvedWorld();
     const r = signed.receipt as any;

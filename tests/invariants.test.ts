@@ -1,4 +1,4 @@
-// Financial invariants as an executable model (post-takeover §4; docs/invariants.md). Seeded random schedules of
+// Financial invariants as an executable model (docs/invariants.md). Seeded random schedules of
 // operator actions, crashes, restarts, lost and rejected submissions, clock jumps past approval and envelope
 // windows, a second deployment with its own database, and provider outages are run against the real runner. After
 // EVERY step the ledger and the runner's records are checked against the invariants below. A step may fail or be
@@ -309,7 +309,7 @@ async function runSchedule(seed: number, steps: number): Promise<string[]> {
       async () => {
         // both deployments act on the same obligation at the same moment. Only with a provider that enforces its
         // claims: without one, two deployments racing between their last ledger read and submission is the
-        // documented residual risk that operations must exclude (docs/takeover/defects.md).
+        // documented residual risk that operations must exclude (docs/limitations.md).
         if (laxProvider) return 'skipped (lax provider)';
         other.inst ??= W.independentInstance(basePort ? { provider: basePort } : {});
         const B = other.inst;

@@ -1,4 +1,4 @@
-// Post-takeover §10-12: an operator who did not write Shortpaid configures a provider (the fixture, an anchor's
+// An operator who did not write Shortpaid configures a provider (the fixture, an anchor's
 // SEP-24 records, or an export file), checks the configuration with `doctor`, and runs the runner, all without
 // changing source. Independent providers are observation only, whatever the configuration asks for.
 import { spawn } from 'node:child_process';

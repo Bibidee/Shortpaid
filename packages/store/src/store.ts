@@ -71,10 +71,10 @@ export interface RecoveryRow {
   providerCompletedAt: string | null;
   /** the provider's signed acknowledgement (JSON), when it gave a valid one */
   providerAckAttestation: string | null;
-  /** when the provider claim was released (release finding D1), and how (JSON: mode, actor, note) */
+  /** when the provider claim was released, and how (JSON: mode, actor, note) */
   providerClaimReleasedAt: string | null;
   providerClaimRelease: string | null;
-  /** the deployment epoch that owns this recovery, and the claim key it was given when taken over (release finding E) */
+  /** the deployment epoch that owns this recovery, and the claim key it was given when taken over */
   ownerEpoch: number;
   takeoverClaimKey: string | null;
   attempts: number;
@@ -375,7 +375,7 @@ export class Store {
     );
   }
 
-  /** Append what one scan covered of an account's payment feed (takeover H1). */
+  /** Append what one scan covered of an account's payment feed. */
   recordCoverage(c: {
     scope: string;
     network: Network;
@@ -652,7 +652,7 @@ export class Store {
   }
 
   /**
-   * Record a provider claim release once (release finding D1). Compare-and-set on a closed (REVOKED) recovery that
+   * Record a provider claim release once. Compare-and-set on a closed (REVOKED) recovery that
    * held a claim and has no release yet; the database triggers enforce the same rules.
    */
   recordClaimRelease(
@@ -681,7 +681,7 @@ export class Store {
   }
 
   /**
-   * Take over a recovery inherited from an earlier deployment epoch (release finding E): only an unsigned REVIEW case
+   * Take over a recovery inherited from an earlier deployment epoch: only an unsigned REVIEW case
    * that never held a provider claim; it moves to the current epoch with a fresh claim key, so the provider refuses one
    * of the original and the restored deployment. Returns false if anything changed meanwhile.
    */
@@ -716,7 +716,7 @@ export class Store {
   /**
    * The key this recovery claims the provider intent with. Approvals since 2026-12-21 carry a random claim key in the
    * immutable approval, so a second Shortpaid deployment with its own database claims with a different key and the
-   * provider's compare-and-set excludes it (post-takeover R9). Older approvals claimed with the recovery key.
+   * provider's compare-and-set excludes it. Older approvals claimed with the recovery key.
    */
   static claimKeyOf(
     rec: Pick<RecoveryRow, 'immutablePayload' | 'idempotencyKey'> & { takeoverClaimKey?: string | null },
@@ -872,7 +872,7 @@ export class Store {
   }
 
   /**
-   * Durably record the provider's acknowledgement of a ledger-confirmed recovery (takeover H2). A narrow
+   * Durably record the provider's acknowledgement of a ledger-confirmed recovery. A narrow
    * compare-and-set, separate from the execution lease: it can only set the acknowledgement time, only once, and
    * only on FINAL_CONFIRMED, so it cannot be used to move money or change any other field. Returns true if this
    * call recorded it, false if it was already recorded (or the recovery is not confirmed).
@@ -982,7 +982,7 @@ export class Store {
   }
 
   /**
-   * Extend the execution lease (release finding D2). Compare-and-set on the fence AND the holder: every other worker
+   * Extend the execution lease. Compare-and-set on the fence AND the holder: every other worker
    * must claim first, which bumps the fence, so an unchanged fence proves nobody else has acted since this worker's
    * claim, even if the lease ran out meanwhile. Returns false when ownership is lost.
    */

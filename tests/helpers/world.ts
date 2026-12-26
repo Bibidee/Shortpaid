@@ -139,7 +139,7 @@ export class World {
   }
 
   /**
-   * A restored deployment (release finding E): a verified backup of OUR database, restored into its own file with the
+   * A restored deployment: a verified backup of OUR database, restored into its own file with the
    * supported restore command, running beside the original. The operator's --original-stopped is taken at its word.
    */
   restoredInstance(o: { worker?: string; crash?: (p: CrashPoint) => void } = {}): {

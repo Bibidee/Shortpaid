@@ -58,7 +58,7 @@ export type ReleaseResult =
     };
 
 /**
- * Optional claim release (release finding D1): the holder of a claim hands the obligation back to the provider when
+ * Optional claim release: the holder of a claim hands the obligation back to the provider when
  * no payout was made. The provider must compare-and-set on the claim key and the claimed, unfinished state; a released
  * key can never claim again. A provider without it keeps the claim, and an operator releases it there manually.
  */

@@ -24,7 +24,7 @@ const schema = z.object({
     .regex(/^G[A-Z2-7]{55}$/)
     .optional(),
   /**
-   * Where provider records come from (post-takeover §10). fixture: the controlled loopback fixture (the only
+   * Where provider records come from. fixture: the controlled loopback fixture (the only
    * provider that can resolve). sep24: an anchor's SEP-24 records, read-only. import: a provider export file
    * (JSON or CSV), read-only.
    */

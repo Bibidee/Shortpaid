@@ -1,4 +1,4 @@
-// Release finding D1: the provider claim lifecycle. A claim taken for a recovery that ended without a payout is not
+// the provider claim lifecycle. A claim taken for a recovery that ended without a payout is not
 // stranded forever: an operator can release it, but only when the ledger shows that nothing was paid and nothing signed
 // can still apply. Never automatically, never on unreadable evidence, and only by the holder of the claim.
 import { afterEach, describe, expect, it } from 'vitest';
@@ -153,7 +153,7 @@ describe('claim release', () => {
     });
     await expect(dying.execute(s.intent.id)).rejects.toThrow('CRASH');
     const rec = w.store.getRecovery(s.intent.id)!;
-    // the approval ends; the envelope is held (release finding A)
+    // the approval ends; the envelope is held
     w.t += 16 * 60_000;
     w.newReconciler();
     expect((await w.recon.execute(s.intent.id)).status).toBe('REVIEW');

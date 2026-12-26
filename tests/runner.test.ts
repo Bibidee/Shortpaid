@@ -153,7 +153,7 @@ describe('recovery lifecycle', () => {
       amount: '10.0000000',
       txHash: rec.outboundTxHash,
     });
-    // the payout memo derives from the inbound operation alone (post-takeover R8), not from the provider's intent id
+    // the payout memo derives from the inbound operation alone, not from the provider's intent id
     expect(payoutRecord.memo).toBe(obligationMemo('testnet', rec.operationId));
     expect((await w.client.getIntent(id))?.providerState).toBe('completed');
 
@@ -392,7 +392,7 @@ describe('crash, restart and unknown outcomes (R07, R17)', () => {
     expect(w.payoutsOnLedger()).toBe(0);
     expect(w.fh.submits).toBe(0);
     // a later execute does nothing; only an operator can close it, and that pays nothing
-    // (post-takeover §8: execute now looks the stored hash up and would confirm a REVIEW case that settled; this one
+    // (execute now looks the stored hash up and would confirm a REVIEW case that settled; this one
     // did not, so it stays REVIEW and nothing is submitted)
     expect(await w.recon.execute(s.intent.id)).toMatchObject({ status: 'REVIEW' });
     expect(w.store.getRecovery(s.intent.id)?.state).toBe('REVIEW');

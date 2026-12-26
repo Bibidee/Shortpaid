@@ -159,9 +159,9 @@ CREATE TABLE checkpoints (
 `;
 
 /**
- * 2 (2026-12-21, takeover H1): every scan records what part of the account's payment feed it actually covered.
+ * 2 (2026-12-21): every scan records what part of the account's payment feed it actually covered.
  * Append-only, so the coverage a decision relied on stays inspectable. Also records, per intent, when the provider
- * last confirmed its record (takeover H3).
+ * last confirmed its record.
  */
 const MIGRATION_2 = `
 CREATE TABLE ledger_coverage (
@@ -178,7 +178,7 @@ CREATE TABLE ledger_coverage (
 CREATE INDEX ledger_coverage_scope ON ledger_coverage (scope, id);
 CREATE TRIGGER ledger_coverage_no_update BEFORE UPDATE ON ledger_coverage BEGIN SELECT RAISE(ABORT, 'coverage log is append-only'); END;
 CREATE TRIGGER ledger_coverage_no_delete BEFORE DELETE ON ledger_coverage BEGIN SELECT RAISE(ABORT, 'coverage log is append-only'); END;
--- takeover H3: when the provider last confirmed this record (a successful listing alone does not refresh records it omits)
+-- when the provider last confirmed this record (a successful listing alone does not refresh records it omits)
 ALTER TABLE intents ADD COLUMN provider_observed_at TEXT;
 `;
 
@@ -191,7 +191,7 @@ BEGIN SELECT RAISE(ABORT, 'immutable recovery field'); END;
 `;
 
 /**
- * Migration 4 (post-takeover §7): an approval that ends after the provider claim but before anything was signed moves
+ * Migration 4: an approval that ends after the provider claim but before anything was signed moves
  * the recovery to REVIEW, and an operator may renew it once fresh evidence is re-checked. The renewal never changes the
  * approved payout (immutable_payload stays as it is); it is an append-only record of who extended the window, until
  * when, and on what evidence. The state guard is rebuilt from the transition table, and REVIEW -> AUTHORIZED is refused
@@ -218,7 +218,7 @@ CREATE TRIGGER approval_renewals_no_delete BEFORE DELETE ON approval_renewals BE
 `;
 
 /**
- * Migration 5 (post-takeover §8): a REVIEW case whose stored envelope is later found applied on the ledger moves to
+ * Migration 5: a REVIEW case whose stored envelope is later found applied on the ledger moves to
  * FINAL_CONFIRMED. The database allows it only for a recovery that holds a signed envelope and its hash; whether the
  * hash is on the ledger is checked by the runner immediately before.
  */
@@ -232,7 +232,7 @@ BEGIN SELECT RAISE(ABORT, 'only a recovery holding a signed envelope can be conf
 `;
 
 /**
- * Migration 6 (post-takeover §8): every attempt to obtain the provider's acknowledgement of a confirmed payout, kept
+ * Migration 6: every attempt to obtain the provider's acknowledgement of a confirmed payout, kept
  * append-only so the acknowledgement state is reconstructable: retryable failures back off, conflicts and invalid
  * statements are dead-lettered for an operator.
  */
@@ -251,7 +251,7 @@ CREATE TRIGGER acknowledgement_attempts_no_update BEFORE UPDATE ON acknowledgeme
 CREATE TRIGGER acknowledgement_attempts_no_delete BEFORE DELETE ON acknowledgement_attempts BEGIN SELECT RAISE(ABORT, 'acknowledgement log is append-only'); END;
 `;
 
-// Release finding D1: a provider claim held for a recovery that ended without a payout can be released, once, by the
+// a provider claim held for a recovery that ended without a payout can be released, once, by the
 // holder. Recorded write-once: the release itself, and how it happened (through the provider's capability, or by an
 // operator at the provider for providers without one).
 const MIGRATION_7 = `
@@ -268,7 +268,7 @@ WHEN OLD.provider_claim_released_at IS NOT NULL AND NEW.state <> OLD.state
 BEGIN SELECT RAISE(ABORT, 'a recovery whose claim was released stays closed'); END;
 `;
 
-// Release finding E: deployment ownership after a restore. Each restore starts a new deployment epoch (append-only).
+// deployment ownership after a restore. Each restore starts a new deployment epoch (append-only).
 // A recovery remembers the epoch that owns it; one inherited from an earlier epoch never starts a new payout: it can
 // only reconcile an envelope it already signed, or be taken over explicitly, which gives it a new provider claim key
 // so the provider's compare-and-set lets at most one of the original and the restored copy hold the claim.

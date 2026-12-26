@@ -108,7 +108,7 @@ describe('operator API (R11)', () => {
     expect(await ok.json()).toEqual({ ok: true, providerClaimRetained: true });
     expect(w.store.getRecovery(id)?.state).toBe('REVOKED');
     expect((await close(JSON.stringify({ note: 'again' }))).status).toBe(409);
-    // release finding D1: the closed case's provider claim can be released through the API
+    // the closed case's provider claim can be released through the API
     const release = (body: string) =>
       call(srv!.url, `/api/cases/${id}/release-claim`, {
         method: 'POST',
@@ -249,7 +249,7 @@ describe('CLI refusals (R11)', () => {
     expect(w.store.listAudit(id).map((a) => a.event)).toEqual(
       expect.arrayContaining(['REVIEW_CLOSE_DENIED', 'REVIEW_RESOLVED_NO_PAYOUT']),
     );
-    // release finding D1: release the claim from the CLI, with the same confirm, note and token rules
+    // release the claim from the CLI, with the same confirm, note and token rules
     w.store.db.close();
     (w as unknown as { store?: unknown }).store = undefined;
     const rel = [

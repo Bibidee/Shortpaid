@@ -1,18 +1,20 @@
 /// <reference lib="dom" />
-// Judge-path verification: drives the BUILT static site in a real browser (Playwright + axe).
+// Judge-path verification: drives the BUILT site in a real browser (Playwright + axe), served with the headers, the
+// rewrites and the /api/live function that production uses (scripts/serve-site.ts).
 //
 //   pnpm build && pnpm verify:judge
 //
 // Checks: walkthrough replay reproduces every recorded evaluation; grace-period slider behaves; live Horizon verify
 // (success path AND a deliberately wrong claim); invalid/unknown hashes; 360 px layout; keyboard reach; axe
-// accessibility; the page makes only GET requests (read-only); the built bundle carries no secret-shaped strings or
-// mutation endpoints. Live checks need the public testnet: if it is unreachable they are reported SKIPPED (exit 3),
-// never passed.
+// accessibility; the built bundle carries no secret-shaped strings or operator endpoints. On /live, all three cases run
+// for real on Stellar Testnet, this script counts the payouts on the ledger itself, one run is reloaded half-way, and
+// one meets a Testnet that does not answer. The only request that is not a GET is `POST /api/live`, one per press of
+// the button. Live checks need the public testnet: if it is unreachable they are reported SKIPPED (exit 3), never passed.
 import { AxeBuilder } from '@axe-core/playwright';
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, type BrowserContext, type Page } from 'playwright';
+import { chromium, type Page } from 'playwright';
 
 const PORT = 4179;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -53,18 +55,23 @@ function scanBundle() {
   walk('apps/web/dist');
   const bad: string[] = [];
   for (const f of files) {
-    if (!/\.(js|html|css|json|map)$/.test(f)) continue;
+    if (!/\.(js|html|css|json|jsonl|md|map)$/.test(f)) continue;
     const t = readFileSync(f, 'utf8');
     if (/\bS[A-Z2-7]{55}\b/.test(t)) bad.push(`${f}: Stellar secret-key shape`);
     if (/BEGIN [A-Z ]*PRIVATE KEY/.test(t)) bad.push(`${f}: private key block`);
     if (/operator[-_]?token/i.test(t)) bad.push(`${f}: operator token reference`);
-    if (f.endsWith('.js') && /method\s*:\s*["'`](POST|PUT|PATCH|DELETE)["'`]/i.test(t))
-      bad.push(`${f}: non-GET fetch`);
+    if (f.endsWith('.js')) {
+      // one non-GET request exists in the whole bundle: the /live button. Anything else is refused.
+      const all = t.match(/method\s*:\s*["'`](POST|PUT|PATCH|DELETE)["'`]/gi) ?? [];
+      const live = t.match(/fetch\(["'`]\/api\/live["'`],\{method:["'`]POST["'`]/g) ?? [];
+      if (all.length !== live.length || live.length > 1)
+        bad.push(`${f}: a non-GET fetch other than /api/live`);
+    }
     if (f.endsWith('.js') && /\/api\/cases|\/recovery-claim|\/approve/.test(t))
       bad.push(`${f}: operator/provider endpoint string`);
   }
   rec(
-    'R18 public bundle: no secrets, no mutation routes',
+    'R18 public bundle: no secrets, no operator routes, one POST (/api/live)',
     bad.length === 0,
     bad.length ? bad.join('; ') : `${files.length} files scanned`,
   );
@@ -73,19 +80,8 @@ scanBundle();
 
 // ---------- serve + browse ----------
 const server = spawn(
-  'pnpm',
-  [
-    '--filter',
-    '@shortpaid/web',
-    'exec',
-    'vite',
-    'preview',
-    '--port',
-    String(PORT),
-    '--strictPort',
-    '--host',
-    '127.0.0.1',
-  ],
+  process.execPath,
+  ['--disable-warning=ExperimentalWarning', 'scripts/serve-site.ts', '--port', String(PORT)],
   { stdio: 'ignore' },
 );
 async function up() {
@@ -103,16 +99,27 @@ async function up() {
 const csp =
   /Content-Security-Policy:\s*(.+)/.exec(readFileSync('apps/web/public/_headers', 'utf8'))?.[1]?.trim() ?? '';
 if (!csp) throw new Error('no Content-Security-Policy found in apps/web/public/_headers');
-// vite preview does not apply _headers, so apply the same CSP to every response from the site: any violation (inline
-// style, external script, a request to a host not allow-listed) shows up as a console error and fails the run.
-const applyCsp = async (c: BrowserContext) =>
-  c.route(`${BASE}/**`, async (route) => {
-    const resp = await route.fetch();
-    await route.fulfill({ response: resp, headers: { ...resp.headers(), 'content-security-policy': csp } });
+
+const HORIZON = 'https://horizon-testnet.stellar.org';
+/** Payments that left an account, counted on the ledger by this script, not by the page. */
+async function sentBy(account: string): Promise<string[]> {
+  const r = await fetch(`${HORIZON}/accounts/${account}/payments?order=asc&limit=200`, {
+    signal: AbortSignal.timeout(15_000),
   });
+  if (!r.ok) throw new Error(`Horizon answered ${r.status}`);
+  const j = (await r.json()) as {
+    _embedded: { records: { from?: string; transaction_hash: string; transaction_successful: boolean }[] };
+  };
+  return j._embedded.records
+    .filter((x) => x.from === account && x.transaction_successful)
+    .map((x) => x.transaction_hash);
+}
+// The site is served with the headers from vercel.json. Any violation (inline style, external script, a request to a
+// host not allow-listed) shows up as a console error and fails the run.
 
 const browser = await chromium.launch();
 const nonGet: string[] = [];
+let presses = 0;
 const consoleErrors: string[] = [];
 let liveReachable = false;
 try {
@@ -124,8 +131,7 @@ try {
   } catch {
     liveReachable = false;
   }
-  const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
-  const watch = (p: Page) => {
+  function watch(p: Page) {
     p.on('request', (r) => r.method() !== 'GET' && nonGet.push(`${r.method()} ${r.url()}`));
     p.on('console', (m) => {
       // Horizon legitimately answers 404 for an unknown transaction hash; Chrome logs that as a console error
@@ -133,8 +139,135 @@ try {
         consoleErrors.push(`${m.text()} @ ${m.location().url}`);
     });
     p.on('pageerror', (e) => consoleErrors.push(String(e)));
-  };
-  await applyCsp(ctx);
+  }
+
+  /** Three real cases, a reload in the middle of a run, and an outage, at desktop and phone width. */
+  async function liveChecks() {
+    let visitors = 0;
+    const open = async (width: number) => {
+      const p = await (await browser.newContext({ viewport: { width, height: 844 } })).newPage();
+      watch(p);
+      // a different visitor for each page, so that the runs can go at the same time (on Vercel the platform sets this)
+      const visitor = `10.0.0.${++visitors}`;
+      await p.route('**/api/live', (r) =>
+        r.continue({ headers: { ...r.request().headers(), 'x-real-ip': visitor } }),
+      );
+      await p.goto(`${BASE}/live`);
+      return p;
+    };
+    const press = async (p: Page, which: string) => {
+      await p.check(`input[value="${which}"]`);
+      presses++;
+      await p.click('.lv-go');
+    };
+    const payoutAccount = async (p: Page) =>
+      (
+        (await p
+          .locator('.lv-accounts li', { hasText: 'Shortpaid’s payout account' })
+          .locator('a')
+          .getAttribute('href')) ?? ''
+      )
+        .split('/')
+        .pop() as string;
+    const finish = async (p: Page, which: string, payouts: number, text: RegExp) => {
+      await p.waitForSelector('.lv-result', { timeout: 150_000 });
+      const shown = Number(await p.locator('.lv-big b').innerText());
+      const sent = await sentBy(await payoutAccount(p));
+      const all = await p.locator('main').innerText();
+      const over = await p.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      rec(
+        `live: ${which} = ${payouts} payout(s), on the page and on the ledger`,
+        shown === payouts && sent.length === payouts && text.test(all) && over <= 1,
+        `page ${shown}, ledger ${sent.length}, overflow ${over}px${sent[0] ? `, ${sent[0].slice(0, 8)}…` : ''}`,
+      );
+      const ax = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa']).analyze();
+      const serious = ax.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      rec(
+        `axe wcag2a/aa /live after ${which}`,
+        serious.length === 0,
+        serious.map((v) => `${v.id}(${v.nodes.length})`).join(', ') || '0 serious/critical',
+      );
+      return { sent, all };
+    };
+
+    const missed = async () => {
+      const p = await open(1100);
+      rec('live: opening the page starts nothing', nonGet.length <= presses, 'no request before the button');
+      await press(p, 'missed');
+      const { sent, all } = await finish(p, 'missed', 1, /The customer was paid once/);
+      const approve = p.locator('.lv-ops').first();
+      const again = p.locator('.lv-ops').last();
+      const same = await again.locator('.lv-op.same .lv-tx').allInnerTexts();
+      rec(
+        'live: two operators at once: one approved, one refused; pressing again gives the same payout',
+        (await approve.locator('.lv-op.yes').count()) === 1 &&
+          (await approve.locator('.lv-op.no').count()) === 1 &&
+          (await again.locator('.lv-op.yes').count()) === 0 &&
+          same.length === 2 &&
+          same.every((t) => t.includes(sent[0]!.slice(0, 8))),
+        (await p.locator('.lv-ops code').allInnerTexts()).join(', '),
+      );
+      rec('live: the receipt can be downloaded', /Download the signed receipt/.test(all), 'receipt.json');
+      await p.context().close();
+    };
+    const wrong = async () => {
+      const p = await open(390);
+      await press(p, 'wrong-amount');
+      await finish(p, 'wrong-amount', 0, /A person decides/);
+      await p.context().close();
+    };
+    const paid = async () => {
+      const p = await open(390);
+      await press(p, 'already-paid');
+      const { all } = await finish(p, 'already-paid', 0, /Shortpaid stopped/);
+      rec(
+        'live: already-paid shows the earlier payment',
+        /The earlier payment: 2 XLM from/.test(all),
+        'shown',
+      );
+      await p.context().close();
+    };
+    // Testnet does not answer: the real function meets a host that does not exist (refused in production)
+    const down = async () => {
+      const p = await open(390);
+      await p.route('**/api/live', (r) =>
+        r.continue({ postData: JSON.stringify({ case: 'missed', outage: 'testnet' }) }),
+      );
+      await press(p, 'missed');
+      await p.waitForSelector('text=Stellar Testnet is not answering', { timeout: 100_000 });
+      const said = await p.locator('main').innerText();
+      await p.click('a:has-text("See a saved run")');
+      await p.waitForSelector('.lv-result');
+      rec(
+        'live: Testnet down is said plainly, with a saved run to look at',
+        /No payout was sent/.test(said) && /SAVED RUN/i.test(await p.locator('main').innerText()),
+        'message, then the saved run',
+      );
+      await p.context().close();
+    };
+    // a reload in the middle: the run goes on by itself, is never repeated, and the page reads the ledger
+    const reloaded = async () => {
+      const p = await open(1100);
+      await press(p, 'missed');
+      await p.waitForSelector('.lv-wait.on', { timeout: 60_000 });
+      const account = await payoutAccount(p);
+      await p.reload();
+      await p.waitForSelector('text=This page lost touch with the run');
+      await p.waitForSelector('text=/sent\\s+1 payout/', { timeout: 120_000 });
+      const sent = await sentBy(account);
+      rec(
+        'live: reloaded half-way, the run still ends with one payout',
+        sent.length === 1,
+        `ledger ${sent.length}`,
+      );
+      await p.context().close();
+    };
+    await Promise.all([missed(), wrong(), paid(), down(), reloaded()]);
+  }
+
+  const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
   const page = await ctx.newPage();
   watch(page);
 
@@ -142,10 +275,24 @@ try {
   await page.goto(BASE);
   const h1 = await page.locator('h1').innerText();
   rec(
-    'home: headline and fixture/testnet banner',
-    /never two/i.test(h1) && (await page.locator('.banner').innerText()).includes('testnet only'),
+    'home: headline and testnet / test provider banner',
+    /never two/i.test(h1) &&
+      /testnet only.*our own test provider/is.test(await page.locator('.banner').innerText()),
     h1,
   );
+  const main = page.locator('main .btn').first();
+  rec(
+    'home: the main button opens /live',
+    /^try it live/i.test(await main.innerText()) && (await main.getAttribute('href')) === '/live',
+    await main.innerText(),
+  );
+  const served = (await fetch(BASE)).headers.get('content-security-policy');
+  rec('headers: the same strict policy in vercel.json and _headers', served === csp, served ?? 'none');
+
+  // /live runs next to the other checks, in its own browser contexts
+  const live = liveReachable
+    ? liveChecks().catch((e) => rec('live: harness', false, String((e as Error).message ?? e).slice(0, 300)))
+    : void rec('live: three cases, a reload and an outage', 'skip', 'public testnet Horizon unreachable');
   await page.locator('.stat').first().waitFor({ timeout: 10_000 });
   rec(
     'home: recorded results are loaded from the manifest',
@@ -294,7 +441,6 @@ try {
 
   // testnet unavailable: the browser must say so, never claim verification
   const offline = await browser.newContext();
-  await applyCsp(offline);
   await offline.route('https://horizon-testnet.stellar.org/**', (r) => r.abort('internetdisconnected'));
   const op = await offline.newPage();
   await op.goto(`${BASE}/provider`);
@@ -307,7 +453,7 @@ try {
   const falseOk = await op.locator('table .status.ok').count();
   rec(
     'testnet down: provider page reports unreachable, claims nothing',
-    // N1 ("did not pay") is a checked absence: with testnet down it is unreachable too, never a bare ✓ (takeover H8)
+    // N1 ("did not pay") is a checked absence: with testnet down it is unreachable too, never a bare ✓
     warn === 8 && falseOk === 0,
     `${warn} unreachable, ${falseOk} ok`,
   );
@@ -350,7 +496,6 @@ try {
 
   // mobile 360 px + axe on every route
   const mobile = await browser.newContext({ viewport: { width: 360, height: 740 } });
-  await applyCsp(mobile);
   const mp = await mobile.newPage();
   watch(mp);
   const routes = [
@@ -362,11 +507,26 @@ try {
     '/provider',
     '/docs',
     '/watch',
+    '/live',
+    '/live?saved=missed',
+    '/live?saved=wrong-amount',
+    '/live?saved=already-paid',
   ];
   for (const r of routes) {
     await mp.goto(BASE + r);
     await mp.waitForLoadState('networkidle');
     await mp.waitForTimeout(300);
+    const lines = await mp.locator('.banner-in').evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set(Array.from(range.getClientRects()).map((x) => Math.round(x.bottom / 6))).size;
+    });
+    const cut = await mp.locator('.banner-in').evaluate((el) => el.scrollWidth - el.clientWidth);
+    rec(
+      `mobile 360px: the notice is one line, not cut off ${r}`,
+      lines === 1 && cut <= 0,
+      `${lines} line(s)`,
+    );
     const over = await mp.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -381,10 +541,11 @@ try {
         : `${ax.violations.length} minor/moderate, 0 serious/critical`,
     );
   }
+  await live;
   rec(
-    'read-only: the browser made no non-GET request',
-    nonGet.length === 0,
-    nonGet.length ? nonGet.join('; ') : 'GET only',
+    'the only non-GET request is POST /api/live, once per press',
+    nonGet.length === presses && nonGet.every((x) => x === `POST ${BASE}/api/live`),
+    `${presses} presses, ${nonGet.length} POST; every other request was a GET`,
   );
   rec(
     'no browser console errors or uncaught exceptions',

@@ -1,5 +1,5 @@
 /**
- * Onboarding for an operator who did not write Shortpaid (post-takeover §12): `init` writes a configuration
+ * Onboarding for an operator who did not write Shortpaid: `init` writes a configuration
  * template, `doctor` checks a configuration against the real services before anything runs. Neither sends a
  * transaction, and neither prints a secret.
  */

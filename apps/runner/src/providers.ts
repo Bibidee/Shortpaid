@@ -1,5 +1,5 @@
 /**
- * Opens the provider a runner is configured for (post-takeover §10). The fixture is the only provider Shortpaid can
+ * Opens the provider a runner is configured for. The fixture is the only provider Shortpaid can
  * act on; an anchor's SEP-24 records and a provider export file are observed only, each under its own detection
  * policy, so an independent provider's findings are escalations, never recoveries.
  */

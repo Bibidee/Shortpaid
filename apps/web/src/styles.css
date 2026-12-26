@@ -188,15 +188,13 @@ nav a.nav-cta.active {
   padding: 0 18px;
 }
 .banner-in {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  align-items: center;
-  padding: 10px 16px;
+  padding: 6px 8px;
   border: 2px dashed var(--ink);
   border-radius: var(--r-sm);
   background: var(--sun-50);
-  font-size: 0.92rem;
+  font-size: clamp(0.72rem, 3.2vw, 0.92rem);
+  white-space: nowrap;
+  text-align: center;
 }
 
 main {

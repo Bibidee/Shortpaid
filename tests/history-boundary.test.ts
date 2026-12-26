@@ -1,4 +1,4 @@
-// Post-takeover review §6: the end of the available pages is not historical completeness. A pruned history only
+// The end of the available pages is not historical completeness. A pruned history only
 // reaches its boundary; nothing older than it may be concluded from absence.
 import { afterEach, describe, expect, it } from 'vitest';
 import { World } from './helpers/world.ts';

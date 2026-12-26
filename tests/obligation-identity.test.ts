@@ -1,4 +1,4 @@
-// Post-takeover review §5: the logical obligation is the inbound ledger payment, not the provider's identifier for it.
+// The logical obligation is the inbound ledger payment, not the provider's identifier for it.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderPort } from '@shortpaid/provider';
 import { World } from './helpers/world.ts';

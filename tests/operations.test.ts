@@ -1,4 +1,4 @@
-// Post-takeover §18: backup, restore, rollback and readiness. A backup is verified before it replaces anything; a
+// Backup, restore, rollback and readiness. A backup is verified before it replaces anything; a
 // restore keeps the replaced file and is audited; old code refuses a database written by a newer release; the
 // readiness probe exposes nothing but a yes or no.
 import { existsSync, statSync, writeFileSync } from 'node:fs';

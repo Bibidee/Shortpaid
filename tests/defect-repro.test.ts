@@ -1,5 +1,5 @@
-// Reproductions of the takeover review hypotheses (2026-12-21). Each test states the CORRECT behaviour; a test that
-// fails against a revision is the reproduction of the defect at that revision (see docs/takeover/defects.md).
+// Reproductions of defects found in review (2026-12-21). Each test states the CORRECT behaviour; a test that
+// fails against a revision is the reproduction of the defect at that revision.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderPort } from '@shortpaid/provider';
 import { World } from './helpers/world.ts';

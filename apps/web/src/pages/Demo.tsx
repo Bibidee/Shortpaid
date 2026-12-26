@@ -133,11 +133,11 @@ function ProviderStep({ c, replay }: { c: CaseRecord; replay?: Replay }) {
         </li>
         {cb ? (
           <li>
-            Callback for operation <span className="mono">{cb.operation_id}</span>:{' '}
+            Status update for operation <span className="mono">{cb.operation_id}</span>:{' '}
             <strong>{cb.status}</strong> after {cb.attempts} attempt(s).
           </li>
         ) : (
-          <li>No callback was ever attempted for this case.</li>
+          <li>No status update was attempted for this case.</li>
         )}
       </ul>
     </Section>

@@ -562,7 +562,7 @@ export async function verifyReceipt(signed: any, o: Options): Promise<Claim[]> {
       );
     }
 
-    // 7. complete payout history (release finding B). Two separate claims:
+    // 7. complete payout history. Two separate claims:
     //    - memo level: how many successful payouts carry the receipt's own memo;
     //    - obligation level: how many successful payouts carry ANY memo this verifier can derive for the obligation:
     //      the obligation memo (from the inbound operation, schema-independent) and the recovery-key memo used before

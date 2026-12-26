@@ -1,5 +1,5 @@
 /**
- * Backup and restore (post-takeover §18). A backup is a consistent online copy (`VACUUM INTO`) with a manifest: its
+ * Backup and restore. A backup is a consistent online copy (`VACUUM INTO`) with a manifest: its
  * schema version and sha256. A restore verifies both, keeps the replaced database file, and records the restore in
  * the audit log. It does NOT make a restored copy safe to run beside the original: the caller must stop the
  * original first (docs/operations.md), because two live copies share approvals and claim keys.
@@ -82,7 +82,7 @@ export function restoreDatabase(
   const db = openDb(dbPath);
   try {
     migrate(db);
-    // release finding E: the restored file is a new deployment epoch; what it inherited cannot start a payout
+    // the restored file is a new deployment epoch; what it inherited cannot start a payout
     db.transaction(() => {
       const e = db.get('SELECT COALESCE(MAX(epoch), 0) + 1 AS e FROM deployment_epochs') as {
         e: number | bigint;

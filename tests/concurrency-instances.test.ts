@@ -1,4 +1,4 @@
-// Post-takeover review §5/§20: two Shortpaid deployments with independent databases acting on the same obligation at
+// Two Shortpaid deployments with independent databases acting on the same obligation at
 // the same time (a second instance, or a restored copy started while the original still runs).
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ProviderPort } from '@shortpaid/provider';

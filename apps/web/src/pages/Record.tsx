@@ -62,9 +62,9 @@ export function Record() {
         <Section title="Crash and restart on the real testnet" badge={<Badge kind="fixture" />}>
           <p className="note">
             The real command-line tool was killed at a chosen point inside a recovery; a new process resumed
-            it from the saved database. The public ledger must still show exactly one payout per obligation.
-            (A new process must wait for the dead one&apos;s 60 s execution lease to expire: an immediate
-            resume is refused as BUSY.)
+            it from the saved database. The public ledger must still show one payout per customer payment. (A
+            new process must wait for the dead one&apos;s 60 s execution lease to expire: an immediate resume
+            is refused as BUSY.)
           </p>
           {m.data.crash_runs.map((r) => (
             <div key={r.run_id}>

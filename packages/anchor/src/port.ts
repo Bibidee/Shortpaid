@@ -1,5 +1,5 @@
 /**
- * SEP-24 as an observation-only provider port (takeover §8). It reads the anchor's own transaction records and
+ * SEP-24 as an observation-only provider port. It reads the anchor's own transaction records and
  * maps them for the matcher. It has no claim or completion method: Shortpaid holds no authority over an independent
  * anchor, so a runner given this port can observe and review, never resolve.
  */

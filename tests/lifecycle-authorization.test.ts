@@ -1,4 +1,4 @@
-// Post-takeover review §7: authorization across interruptions. An approval authorizes building and FIRST submitting a
+// Authorization across interruptions. An approval authorizes building and FIRST submitting a
 // payout only inside its validity window; recovering an envelope that was already signed stays possible afterwards.
 import { afterEach, describe, expect, it } from 'vitest';
 import { World } from './helpers/world.ts';

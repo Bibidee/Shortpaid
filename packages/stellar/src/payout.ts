@@ -146,7 +146,7 @@ export interface EnvelopeExpectation {
 
 /**
  * Decode a stored envelope and check it is exactly the approved payout, on the expected network, with the recorded
- * hashes (takeover review §11). Returns the list of differences; empty means it may be (re)submitted.
+ * hashes. Returns the list of differences; empty means it may be (re)submitted.
  * Pure: no network access. A decoding failure is reported as a difference, never as a pass.
  */
 export function inspectEnvelope(xdr: string, e: EnvelopeExpectation): string[] {

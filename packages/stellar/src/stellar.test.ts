@@ -206,7 +206,7 @@ describe('Horizon client against the fake', () => {
   });
 });
 
-describe('stored envelope inspection (takeover §11)', () => {
+describe('stored envelope inspection', () => {
   const kp = generateWallet();
   const to = generateWallet().publicKey;
   const built = buildPayout({

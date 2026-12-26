@@ -1,4 +1,4 @@
-// Release finding D2: the execution lease under real expiry. A live worker keeps its lease through slow steps with a
+// the execution lease under real expiry. A live worker keeps its lease through slow steps with a
 // heartbeat; a worker that stops (paused, killed) loses it; whoever claims next bumps the fence, and every later write
 // or external step of the stale worker is refused. Exactly one payout in every interleaving.
 import { afterEach, describe, expect, it } from 'vitest';

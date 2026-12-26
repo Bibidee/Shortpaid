@@ -1,4 +1,4 @@
-// Operator workspace (takeover §18): served only by the private loopback API; the page carries no data.
+// Operator workspace: served only by the private loopback API; the page carries no data.
 import { Script } from 'node:vm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WORKSPACE_ASSETS, startOperatorServer, type OperatorServer } from '@shortpaid/runner';

@@ -74,7 +74,7 @@ The restore refuses in these cases:
 
 The replaced database is renamed, not deleted, and the restore is written to the audit log.
 
-**Deployment epochs (release finding E).** Every restore starts a new deployment epoch (`/healthz` →
+**Deployment epochs.** Every restore starts a new deployment epoch (`/healthz` →
 `deployment.epoch`, `deployment.inheritedOpen`). What the restored copy inherited cannot start a payout by itself:
 
 - An approval made before the backup, with nothing signed, goes to REVIEW (`INHERITED_FROM_BACKUP`) when it is
@@ -89,7 +89,7 @@ The replaced database is renamed, not deleted, and the restore is written to the
 A database copied by hand (not with `shortpaid restore`) starts no new epoch, and Shortpaid cannot tell it apart
 from the original. Use `shortpaid restore`.
 
-## Releasing a provider claim (release finding D1)
+## Releasing a provider claim
 
 A case closed as no payout keeps its provider claim, so the provider does not process the obligation on its own.
 To hand it back:

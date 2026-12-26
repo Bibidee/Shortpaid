@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { Badge, Logo } from './components.tsx';
+import { Logo } from './components.tsx';
 import { Docs } from './pages/Docs.tsx';
 import { Demo } from './pages/Demo.tsx';
 import { Home } from './pages/Home.tsx';
@@ -41,12 +41,7 @@ export function App() {
       </header>
       <div className="banner" role="note">
         <div className="banner-in">
-          <Badge kind="fixture" />
-          <span>
-            Stellar <strong>testnet only</strong>. No wallet, no sign-in, no funds, read-only. Recovery is
-            shown against our own provider fixture, and a testnet XLM transfer stands in for a payout (not
-            bank delivery). SDF&apos;s real test anchor is only read, never acted on.
-          </span>
+          <strong>Stellar Testnet only.</strong> Test money, our own test provider.
         </div>
       </div>
       <main id="main" tabIndex={-1}>
@@ -69,8 +64,8 @@ export function App() {
         <div className="foot-in">
           <p className="mono-foot">Shortpaid · Stellar Hacks: Full Orbit · testnet only</p>
           <p>
-            Developer-run, no external feedback collected, not a production system. Nothing on this site can
-            send a payment or approve a recovery.
+            Run by its developer. Not a production system. The live page sends test money between accounts it
+            has just made; nothing on this site can touch real funds.
           </p>
           <span className="big" aria-hidden="true">
             shortpaid

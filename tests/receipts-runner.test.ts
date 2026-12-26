@@ -1,4 +1,4 @@
-// Exception reports and resolution receipts produced by the runner (takeover §12, §13).
+// Exception reports and resolution receipts produced by the runner.
 import { afterEach, describe, expect, it } from 'vitest';
 import { canonicalJson } from '@shortpaid/core';
 import {
@@ -111,7 +111,7 @@ describe('resolution receipt from the runner', () => {
     w.config = { ...w.config, providerSigningKey: generateWallet().publicKey };
     w.recon = w.newReconciler();
     const s = await recovered(w);
-    // (post-takeover R12: before, the provider was still recorded as completed on this statement; it no longer is)
+    // (before, the provider was still recorded as completed on this statement; it no longer is)
     expect(await w.recon.execute(s.intent.id)).toMatchObject({
       status: 'CONFIRMED',
       providerCompleted: false,

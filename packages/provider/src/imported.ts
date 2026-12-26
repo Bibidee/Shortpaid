@@ -1,6 +1,6 @@
 /**
- * Provider records imported from a file (JSON or CSV), for operators whose provider offers an export but no API
- * (takeover §8). Observation only: an export is the provider's statement at the time it was produced, so the port
+ * Provider records imported from a file (JSON or CSV), for operators whose provider offers an export but no
+ * API. Observation only: an export is the provider's statement at the time it was produced, so the port
  * declares `snapshotAt`, reports say "imported", and `canResolve()` is false for it whatever capabilities it lists.
  *
  * The whole file is refused on the first invalid row: a partly-read export would look like a complete listing.

@@ -1,4 +1,4 @@
-// Operator workspace (takeover §18): a static page served ONLY by the private loopback operator API. The page holds no
+// Operator workspace: a static page served ONLY by the private loopback operator API. The page holds no
 // data; the operator pastes the bearer token, which stays in this tab's memory (never storage). Every value from the
 // API is inserted with textContent, never as HTML. Approval is shown only in resolve mode and needs the intent id typed.
 

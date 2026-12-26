@@ -54,7 +54,7 @@ async function horizon(path: string): Promise<{ status: number; json: any } | 'u
 }
 
 /**
- * An account's COMPLETE payment history, read page by page to the end (takeover H8). A history that cannot be read
+ * An account's COMPLETE payment history, read page by page to the end. A history that cannot be read
  * to its end is 'incomplete', never treated as "nothing else there".
  */
 const MAX_HISTORY_PAGES = 50;
@@ -433,7 +433,7 @@ async function verifyAnchor(dir: string, id: string): Promise<void> {
       (x) => x.memoType === 'id' && x.memo === memo && x.amount !== want,
     );
     const wrongMemo = seen.filter((x) => !(x.memoType === 'id' && x.memo === memo));
-    // completeness (takeover H8): the user's whole history may hold a payment for this withdrawal that the run did
+    // completeness: the user's whole history may hold a payment for this withdrawal that the run did
     // not declare. Every successful payment from the user to the anchor account with this memo must be declared.
     const hist = await fullHistory(user, '&join=transactions');
     if (hist === 'unavailable' || 'incomplete' in hist)
@@ -506,6 +506,71 @@ async function verifyAnchor(dir: string, id: string): Promise<void> {
   }
 }
 
+/** Saved runs of the /live page: the bytes, every transaction shown, and the payouts counted on the ledger again. */
+async function verifyLive(dir: string): Promise<void> {
+  const id = 'live page';
+  const sums = JSON.parse(readFileSync(join(dir, 'checksums.json'), 'utf8')) as {
+    files: { path: string; sha256: string }[];
+  };
+  const bad = sums.files.filter((f) => sha(readFileSync(join(dir, f.path))) !== f.sha256);
+  const files = readdirSync(dir).filter((f) => f.endsWith('.jsonl'));
+  add(
+    id,
+    'checksums',
+    bad.length === 0 && files.length === sums.files.length,
+    `${files.length} runs; ${bad.length} changed`,
+  );
+  for (const f of files) {
+    const which = f.replace('.jsonl', '');
+    const events = readFileSync(join(dir, f), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => JSON.parse(l));
+    const accounts = Object.fromEntries(
+      events.find((e) => e.type === 'start').accounts.map((a: any) => [a.role, a.address]),
+    );
+    const result = events.find((e) => e.type === 'result');
+    const history = await fullHistory(accounts.payout);
+    if (history === 'unavailable') add(id, `${which}:payouts`, 'unavailable', 'payout account not readable');
+    else if ('incomplete' in history)
+      add(id, `${which}:payouts`, false, 'the payout account history is incomplete');
+    else {
+      const out = history.records.filter((r) => r.from === accounts.payout && r.transaction_successful);
+      const right =
+        out.length === result.payoutsOnLedger &&
+        out.length === (which === 'missed' ? 1 : 0) &&
+        out.every((r) => r.transaction_hash === result.payout?.hash && r.to === accounts.recipient);
+      add(id, `${which}:payouts`, right, `${out.length} payment(s) left Shortpaid's payout account`);
+    }
+    // every transaction the page links to exists and succeeded
+    const hashes = new Set<string>(JSON.stringify(events).match(/(?<="hash":")[0-9a-f]{64}/g) ?? []);
+    for (const hash of hashes) {
+      const t = await horizon(`/transactions/${hash}`);
+      if (t === 'unavailable') add(id, `${which}:${hash.slice(0, 8)}`, 'unavailable', 'not readable');
+      else
+        add(
+          id,
+          `${which}:${hash.slice(0, 8)}`,
+          t.json?.successful === true,
+          'shown by the page, on the ledger',
+        );
+    }
+    if (which !== 'already-paid') continue;
+    const e = result.earlier;
+    const ops = await horizon(`/transactions/${e.tx.hash}/payments`);
+    if (ops === 'unavailable') add(id, `${which}:earlier`, 'unavailable', 'not readable');
+    else {
+      const p = ops.json?._embedded.records[0];
+      add(
+        id,
+        `${which}:earlier`,
+        p?.from === accounts['provider-payout'] && p?.to === accounts.recipient && p?.amount === '2.0000000',
+        'the provider had already paid the customer 2 XLM',
+      );
+    }
+  }
+}
+
 if (anchorDir) {
   await verifyAnchor(anchorDir, `anchor-dir ${anchorDir}`);
 } else {
@@ -527,6 +592,7 @@ if (anchorDir) {
   if (!only && existsSync(anchorRoot))
     for (const r of readdirSync(anchorRoot).filter((d) => statSync(join(anchorRoot, d)).isDirectory()))
       await verifyAnchor(join(anchorRoot, r), r);
+  if (!only && existsSync('evidence/live')) await verifyLive('evidence/live');
 }
 
 const w = Math.max(...checks.map((c) => c.id.length));

@@ -1,4 +1,4 @@
-// Observe / Review / Resolve (takeover §7) and capability-aware provider ports (takeover §8).
+// Observe / Review / Resolve and capability-aware provider ports.
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   ImportedObservationPort,

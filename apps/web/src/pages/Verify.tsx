@@ -145,10 +145,10 @@ export function Verify() {
       {manifest.data?.receipt_runs && manifest.data.receipt_runs.length > 0 && (
         <Section title="Resolution receipts" badge={<Badge kind="fixture" />}>
           <p className="note">
-            Each run is one testnet recovery for an obligation whose provider callback was dropped on purpose
-            (the provider is our controlled fixture). The receipt is signed by the issuer. Its payout is a
-            testnet XLM transfer, not fiat. Check a payout here, or run the independent verifier, which
-            imports nothing from Shortpaid. A signature proves who signed, not that the statement is true. The
+            Each run is one testnet recovery for a payment whose status update was dropped on purpose (the
+            provider is our own test provider). The receipt is signed by the issuer. Its payout is a testnet
+            XLM transfer, not fiat. Check a payout here, or run the independent verifier, which imports
+            nothing from Shortpaid. A signature proves who signed, not that the statement is true. The
             verifier checks the facts against the ledger.
           </p>
           {manifest.data.receipt_runs.map((r) => (

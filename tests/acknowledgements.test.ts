@@ -1,4 +1,4 @@
-// Post-takeover review §8: durable provider-acknowledgement processing after a payout is confirmed on the ledger.
+// Durable provider-acknowledgement processing after a payout is confirmed on the ledger.
 // Retryable failures back off; definitive conflicts and invalid statements are dead-lettered for an operator; nothing
 // marks the provider "completed" on the strength of a statement that does not check out.
 import { afterEach, describe, expect, it } from 'vitest';

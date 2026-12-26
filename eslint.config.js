@@ -7,7 +7,6 @@ export default tseslint.config(
       '**/dist/**',
       'node_modules/**',
       'evidence/**',
-      'kit/**',
       'var/**',
       'apps/web/public/**',
       'playwright-report/**',
