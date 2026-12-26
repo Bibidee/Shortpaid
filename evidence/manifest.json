@@ -447,6 +447,39 @@
           "expected_amount": "1.5000000"
         }
       ]
+    },
+    {
+      "run_id": "crash-20261226T103445Z",
+      "code_commit": "8e680ad37ec6256d0a47a048e9a4b5a43f0e9114",
+      "working_tree_dirty": false,
+      "all_pass": true,
+      "total_payout_payments_on_chain": 3,
+      "cases": [
+        {
+          "case": "C1",
+          "crash_point": "afterProviderClaim",
+          "state_after_crash": "AUTHORIZED",
+          "final_state": "FINAL_CONFIRMED",
+          "outbound_tx_hash": "6400722c4b044af1e31b2ae1e43a4aaed5816d9cf5f3d1db7dd800f9b9c78d39",
+          "expected_amount": "1.0000000"
+        },
+        {
+          "case": "C2",
+          "crash_point": "afterEnvelopeStored",
+          "state_after_crash": "SUBMISSION_PENDING",
+          "final_state": "FINAL_CONFIRMED",
+          "outbound_tx_hash": "446a6bc5c2615774a1ef4c29e8b69c783a6ff9ccf7f53524a93855dc48fe536a",
+          "expected_amount": "1.2500000"
+        },
+        {
+          "case": "C3",
+          "crash_point": "afterSubmitBeforeRecord",
+          "state_after_crash": "SUBMISSION_PENDING",
+          "final_state": "FINAL_CONFIRMED",
+          "outbound_tx_hash": "b452385b7a31ba7f305bad479716273aeae92c9dae36eabc2cd4979e311c8200",
+          "expected_amount": "1.5000000"
+        }
+      ]
     }
   ],
   "anchor_runs": [

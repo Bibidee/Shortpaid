@@ -1,0 +1,580 @@
+{
+  "schema": "shortpaid-crash-1",
+  "run_id": "crash-20261226T103445Z",
+  "mode": "LIVE TESTNET",
+  "commit": "8e680ad37ec6256d0a47a048e9a4b5a43f0e9114",
+  "working_tree_dirty": false,
+  "started_utc": "2026-12-26T10:34:45.948Z",
+  "finished_utc": "2026-12-26T10:39:30.730Z",
+  "network": {
+    "passphrase": "Test SDF Network ; September 2015",
+    "horizon": "https://horizon-testnet.stellar.org"
+  },
+  "accounts": {
+    "customer": "GD2DH5S4YJMAQJSEEXULM7MA3G6INVNVEB2T5VQDU2R6G3CII7YJ3U6K",
+    "receiving": "GB3EEIBA75PZVNDU3IDL3YID6DJTHU2XTDJGC5EA3MYTS4LQTQYCLNYI",
+    "payout": "GCEV7IIIPE3O35IFLQPVSEZO3K6HTKEGWDS3OUDW6SBX3ATVYXSINERF",
+    "recipient": "GAMBQQB3UWMNIUAR5VPH5APQR6Q5QLXET45AA5UP2ZI7YIPTTFHRWLQO",
+    "funding": "Friendbot (official testnet faucet)"
+  },
+  "method": "The real CLI ran as a child OS process and was terminated (exit 137 via the fault-injection hook, enabled only by an explicit environment flag) at a chosen point inside a recovery. A new process then ran `resume` against the same SQLite file. `resume` and a repeated approval were run again to show no extra payment.",
+  "provider": "CONTROLLED PROVIDER FIXTURE (not an official anchor)",
+  "total_payout_payments_on_chain": 3,
+  "expected_total": 3,
+  "all_pass": true,
+  "cases": [
+    {
+      "case": "C1",
+      "crash_point": "afterProviderClaim",
+      "intent_id": "ext-232c43860d",
+      "expected_amount": "1.0000000",
+      "customer_tx": {
+        "hash": "5b99e57b54d1c50d66a9e361b45c22b83b42d59a3ced88df7ad793c7c007e3f5",
+        "ledger": 6451530,
+        "closed_at": "2026-12-26T10:35:10Z"
+      },
+      "steps": {
+        "scan": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "proposalBlocker": null,
+            "ledger": "ok",
+            "ledgerDetail": "latest ledger 6451538",
+            "providerOk": true,
+            "pages": 1,
+            "inserted": 3,
+            "verdicts": [
+              {
+                "intent": "ext-232c43860d",
+                "classification": "MATCHED",
+                "reason": null,
+                "proposal": true,
+                "hold": null,
+                "operations": [
+                  "27709110359171073"
+                ]
+              },
+              {
+                "intent": "ext-ff9bf476c6",
+                "classification": "MATCHED",
+                "reason": null,
+                "proposal": true,
+                "hold": null,
+                "operations": [
+                  "27709114654142465"
+                ]
+              },
+              {
+                "intent": "ext-0c72bcb81b",
+                "classification": "MATCHED",
+                "reason": null,
+                "proposal": true,
+                "hold": null,
+                "operations": [
+                  "27709118949122049"
+                ]
+              }
+            ]
+          },
+          "stderr": ""
+        },
+        "propose": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "created": true,
+            "state": "PROPOSED",
+            "payload": {
+              "evidenceDigest": "1429d6eee4d5af51ca2e0635037e54118b0ceacce6de45ad54b1a943a56ce694",
+              "expected": {
+                "amountStroops": "10000000",
+                "asset": {
+                  "type": "native"
+                },
+                "destination": "GB3EEIBA75PZVNDU3IDL3YID6DJTHU2XTDJGC5EA3MYTS4LQTQYCLNYI",
+                "memo": {
+                  "type": "text",
+                  "value": "sp-07e33f39ad"
+                },
+                "recipient": "GAMBQQB3UWMNIUAR5VPH5APQR6Q5QLXET45AA5UP2ZI7YIPTTFHRWLQO"
+              },
+              "externalId": "ext-232c43860d",
+              "incoming": {
+                "closedAt": "2026-12-26T10:35:10Z",
+                "ledger": 6451530,
+                "operationId": "27709110359171073",
+                "source": "GD2DH5S4YJMAQJSEEXULM7MA3G6INVNVEB2T5VQDU2R6G3CII7YJ3U6K",
+                "txHash": "5b99e57b54d1c50d66a9e361b45c22b83b42d59a3ced88df7ad793c7c007e3f5"
+              },
+              "intentId": "ext-232c43860d",
+              "kind": "recovery-proposal",
+              "network": "testnet",
+              "policy": {
+                "calibration": {
+                  "method": "controlled-fixture",
+                  "samplesMs": [],
+                  "source": "packages/provider/src/server.ts DEFAULT_SCHEDULE [0, 2000, 4000]; timing set by the fixture"
+                },
+                "graceMs": 30000,
+                "name": "fixture-controlled",
+                "network": "testnet",
+                "providerScope": "fixture",
+                "schema": "shortpaid.detection-policy/1"
+              },
+              "policyDigest": "a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8",
+              "policyVersion": "fixture-controlled#a6ade0449e624fa5",
+              "provider": {
+                "state": "pending_sender",
+                "version": 1
+              },
+              "version": 1
+            }
+          },
+          "stderr": ""
+        },
+        "approve_then_crash": {
+          "exit": 137,
+          "signal": null,
+          "out": null,
+          "stderr": "FAULT INJECTION: dying at afterProviderClaim "
+        },
+        "resume_before_lease_expiry": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "ext-232c43860d": {
+              "status": "BUSY"
+            }
+          },
+          "stderr": ""
+        },
+        "resume_1": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "ext-232c43860d": {
+              "status": "CONFIRMED",
+              "txHash": "6400722c4b044af1e31b2ae1e43a4aaed5816d9cf5f3d1db7dd800f9b9c78d39",
+              "providerCompleted": true
+            }
+          },
+          "stderr": ""
+        },
+        "resume_2": {
+          "exit": 0,
+          "signal": null,
+          "out": {},
+          "stderr": ""
+        },
+        "approve_again": {
+          "exit": 4,
+          "signal": null,
+          "out": {
+            "ok": false,
+            "denial": "ALREADY_RECOVERED"
+          },
+          "stderr": ""
+        }
+      },
+      "payout_payments_on_chain": {
+        "before": 0,
+        "after_crash": 0,
+        "after_resume": 1,
+        "after_second_resume_and_reapproval": 1
+      },
+      "state_after_crash": "AUTHORIZED",
+      "envelope_hash_after_crash": null,
+      "outbound_tx_hash_after_crash": null,
+      "state_after_resume": "FINAL_CONFIRMED",
+      "final_state": "FINAL_CONFIRMED",
+      "stored_envelope_hash": "3cca986a9ff6e14d59e587598e65277d5726d42b10cfc60b49ee5b563cbc3660",
+      "outbound_tx_hash": "6400722c4b044af1e31b2ae1e43a4aaed5816d9cf5f3d1db7dd800f9b9c78d39",
+      "outbound_horizon": "https://horizon-testnet.stellar.org/transactions/6400722c4b044af1e31b2ae1e43a4aaed5816d9cf5f3d1db7dd800f9b9c78d39",
+      "attempts": 1
+    },
+    {
+      "case": "C2",
+      "crash_point": "afterEnvelopeStored",
+      "intent_id": "ext-ff9bf476c6",
+      "expected_amount": "1.2500000",
+      "customer_tx": {
+        "hash": "6498b29d44230a94ef3bf7f06b9aad041296bb765299d0510e14525ee0c4b819",
+        "ledger": 6451531,
+        "closed_at": "2026-12-26T10:35:15Z"
+      },
+      "steps": {
+        "scan": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "proposalBlocker": null,
+            "ledger": "ok",
+            "ledgerDetail": "latest ledger 6451552",
+            "providerOk": true,
+            "pages": 1,
+            "inserted": 0,
+            "verdicts": [
+              {
+                "intent": "ext-232c43860d",
+                "classification": "ALREADY_PROCESSED",
+                "reason": null,
+                "proposal": false,
+                "hold": null,
+                "operations": [
+                  "27709110359171073"
+                ]
+              },
+              {
+                "intent": "ext-ff9bf476c6",
+                "classification": "MATCHED",
+                "reason": null,
+                "proposal": true,
+                "hold": null,
+                "operations": [
+                  "27709114654142465"
+                ]
+              },
+              {
+                "intent": "ext-0c72bcb81b",
+                "classification": "MATCHED",
+                "reason": null,
+                "proposal": true,
+                "hold": null,
+                "operations": [
+                  "27709118949122049"
+                ]
+              }
+            ]
+          },
+          "stderr": ""
+        },
+        "propose": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "created": true,
+            "state": "PROPOSED",
+            "payload": {
+              "evidenceDigest": "81f753e633398582077d1b40ec50ee708fd683e64ea729f5c35cee30b68a4cd7",
+              "expected": {
+                "amountStroops": "12500000",
+                "asset": {
+                  "type": "native"
+                },
+                "destination": "GB3EEIBA75PZVNDU3IDL3YID6DJTHU2XTDJGC5EA3MYTS4LQTQYCLNYI",
+                "memo": {
+                  "type": "text",
+                  "value": "sp-c5da943f2d"
+                },
+                "recipient": "GAMBQQB3UWMNIUAR5VPH5APQR6Q5QLXET45AA5UP2ZI7YIPTTFHRWLQO"
+              },
+              "externalId": "ext-ff9bf476c6",
+              "incoming": {
+                "closedAt": "2026-12-26T10:35:15Z",
+                "ledger": 6451531,
+                "operationId": "27709114654142465",
+                "source": "GD2DH5S4YJMAQJSEEXULM7MA3G6INVNVEB2T5VQDU2R6G3CII7YJ3U6K",
+                "txHash": "6498b29d44230a94ef3bf7f06b9aad041296bb765299d0510e14525ee0c4b819"
+              },
+              "intentId": "ext-ff9bf476c6",
+              "kind": "recovery-proposal",
+              "network": "testnet",
+              "policy": {
+                "calibration": {
+                  "method": "controlled-fixture",
+                  "samplesMs": [],
+                  "source": "packages/provider/src/server.ts DEFAULT_SCHEDULE [0, 2000, 4000]; timing set by the fixture"
+                },
+                "graceMs": 30000,
+                "name": "fixture-controlled",
+                "network": "testnet",
+                "providerScope": "fixture",
+                "schema": "shortpaid.detection-policy/1"
+              },
+              "policyDigest": "a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8",
+              "policyVersion": "fixture-controlled#a6ade0449e624fa5",
+              "provider": {
+                "state": "pending_sender",
+                "version": 1
+              },
+              "version": 1
+            }
+          },
+          "stderr": ""
+        },
+        "approve_then_crash": {
+          "exit": 137,
+          "signal": null,
+          "out": null,
+          "stderr": "FAULT INJECTION: dying at afterEnvelopeStored "
+        },
+        "resume_before_lease_expiry": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "ext-ff9bf476c6": {
+              "status": "BUSY"
+            }
+          },
+          "stderr": ""
+        },
+        "resume_1": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "ext-ff9bf476c6": {
+              "status": "CONFIRMED",
+              "txHash": "446a6bc5c2615774a1ef4c29e8b69c783a6ff9ccf7f53524a93855dc48fe536a",
+              "providerCompleted": true
+            }
+          },
+          "stderr": ""
+        },
+        "resume_2": {
+          "exit": 0,
+          "signal": null,
+          "out": {},
+          "stderr": ""
+        },
+        "approve_again": {
+          "exit": 4,
+          "signal": null,
+          "out": {
+            "ok": false,
+            "denial": "ALREADY_RECOVERED"
+          },
+          "stderr": ""
+        }
+      },
+      "payout_payments_on_chain": {
+        "before": 1,
+        "after_crash": 1,
+        "after_resume": 2,
+        "after_second_resume_and_reapproval": 2
+      },
+      "state_after_crash": "SUBMISSION_PENDING",
+      "envelope_hash_after_crash": "1f2c913837c603e8a5bae4cd2f24ea597d9a9312c067fe492efeb588aa18fff0",
+      "outbound_tx_hash_after_crash": "446a6bc5c2615774a1ef4c29e8b69c783a6ff9ccf7f53524a93855dc48fe536a",
+      "state_after_resume": "FINAL_CONFIRMED",
+      "final_state": "FINAL_CONFIRMED",
+      "stored_envelope_hash": "1f2c913837c603e8a5bae4cd2f24ea597d9a9312c067fe492efeb588aa18fff0",
+      "outbound_tx_hash": "446a6bc5c2615774a1ef4c29e8b69c783a6ff9ccf7f53524a93855dc48fe536a",
+      "outbound_horizon": "https://horizon-testnet.stellar.org/transactions/446a6bc5c2615774a1ef4c29e8b69c783a6ff9ccf7f53524a93855dc48fe536a",
+      "attempts": 1
+    },
+    {
+      "case": "C3",
+      "crash_point": "afterSubmitBeforeRecord",
+      "intent_id": "ext-0c72bcb81b",
+      "expected_amount": "1.5000000",
+      "customer_tx": {
+        "hash": "ec9a4fb4f0e397110157b30d3dbf095e90b3965127fc99b519cabcf7a38e1281",
+        "ledger": 6451532,
+        "closed_at": "2026-12-26T10:35:20Z"
+      },
+      "steps": {
+        "scan": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "proposalBlocker": null,
+            "ledger": "ok",
+            "ledgerDetail": "latest ledger 6451567",
+            "providerOk": true,
+            "pages": 1,
+            "inserted": 0,
+            "verdicts": [
+              {
+                "intent": "ext-232c43860d",
+                "classification": "ALREADY_PROCESSED",
+                "reason": null,
+                "proposal": false,
+                "hold": null,
+                "operations": [
+                  "27709110359171073"
+                ]
+              },
+              {
+                "intent": "ext-ff9bf476c6",
+                "classification": "ALREADY_PROCESSED",
+                "reason": null,
+                "proposal": false,
+                "hold": null,
+                "operations": [
+                  "27709114654142465"
+                ]
+              },
+              {
+                "intent": "ext-0c72bcb81b",
+                "classification": "MATCHED",
+                "reason": null,
+                "proposal": true,
+                "hold": null,
+                "operations": [
+                  "27709118949122049"
+                ]
+              }
+            ]
+          },
+          "stderr": ""
+        },
+        "propose": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "created": true,
+            "state": "PROPOSED",
+            "payload": {
+              "evidenceDigest": "fdc28594def664558a2ac518740e98a6e1c91e4fa4c1c064636648649d4669f6",
+              "expected": {
+                "amountStroops": "15000000",
+                "asset": {
+                  "type": "native"
+                },
+                "destination": "GB3EEIBA75PZVNDU3IDL3YID6DJTHU2XTDJGC5EA3MYTS4LQTQYCLNYI",
+                "memo": {
+                  "type": "text",
+                  "value": "sp-24d789444b"
+                },
+                "recipient": "GAMBQQB3UWMNIUAR5VPH5APQR6Q5QLXET45AA5UP2ZI7YIPTTFHRWLQO"
+              },
+              "externalId": "ext-0c72bcb81b",
+              "incoming": {
+                "closedAt": "2026-12-26T10:35:20Z",
+                "ledger": 6451532,
+                "operationId": "27709118949122049",
+                "source": "GD2DH5S4YJMAQJSEEXULM7MA3G6INVNVEB2T5VQDU2R6G3CII7YJ3U6K",
+                "txHash": "ec9a4fb4f0e397110157b30d3dbf095e90b3965127fc99b519cabcf7a38e1281"
+              },
+              "intentId": "ext-0c72bcb81b",
+              "kind": "recovery-proposal",
+              "network": "testnet",
+              "policy": {
+                "calibration": {
+                  "method": "controlled-fixture",
+                  "samplesMs": [],
+                  "source": "packages/provider/src/server.ts DEFAULT_SCHEDULE [0, 2000, 4000]; timing set by the fixture"
+                },
+                "graceMs": 30000,
+                "name": "fixture-controlled",
+                "network": "testnet",
+                "providerScope": "fixture",
+                "schema": "shortpaid.detection-policy/1"
+              },
+              "policyDigest": "a6ade0449e624fa5d4c6667bfb1185121f61ada8658e82c2dd20ee98ec5f4ba8",
+              "policyVersion": "fixture-controlled#a6ade0449e624fa5",
+              "provider": {
+                "state": "pending_sender",
+                "version": 1
+              },
+              "version": 1
+            }
+          },
+          "stderr": ""
+        },
+        "approve_then_crash": {
+          "exit": 137,
+          "signal": null,
+          "out": null,
+          "stderr": "FAULT INJECTION: dying at afterSubmitBeforeRecord "
+        },
+        "resume_before_lease_expiry": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "ext-0c72bcb81b": {
+              "status": "BUSY"
+            }
+          },
+          "stderr": ""
+        },
+        "resume_1": {
+          "exit": 0,
+          "signal": null,
+          "out": {
+            "ext-0c72bcb81b": {
+              "status": "CONFIRMED",
+              "txHash": "b452385b7a31ba7f305bad479716273aeae92c9dae36eabc2cd4979e311c8200",
+              "providerCompleted": true
+            }
+          },
+          "stderr": ""
+        },
+        "resume_2": {
+          "exit": 0,
+          "signal": null,
+          "out": {},
+          "stderr": ""
+        },
+        "approve_again": {
+          "exit": 4,
+          "signal": null,
+          "out": {
+            "ok": false,
+            "denial": "ALREADY_RECOVERED"
+          },
+          "stderr": ""
+        }
+      },
+      "payout_payments_on_chain": {
+        "before": 2,
+        "after_crash": 3,
+        "after_resume": 3,
+        "after_second_resume_and_reapproval": 3
+      },
+      "state_after_crash": "SUBMISSION_PENDING",
+      "envelope_hash_after_crash": "4a0c2e633ef7d4ebabb4121b1733ce4563eb2b6a792721ac4831a4c293b6e5fb",
+      "outbound_tx_hash_after_crash": "b452385b7a31ba7f305bad479716273aeae92c9dae36eabc2cd4979e311c8200",
+      "state_after_resume": "FINAL_CONFIRMED",
+      "final_state": "FINAL_CONFIRMED",
+      "stored_envelope_hash": "4a0c2e633ef7d4ebabb4121b1733ce4563eb2b6a792721ac4831a4c293b6e5fb",
+      "outbound_tx_hash": "b452385b7a31ba7f305bad479716273aeae92c9dae36eabc2cd4979e311c8200",
+      "outbound_horizon": "https://horizon-testnet.stellar.org/transactions/b452385b7a31ba7f305bad479716273aeae92c9dae36eabc2cd4979e311c8200",
+      "attempts": 1
+    }
+  ],
+  "results": [
+    {
+      "case": "C1",
+      "pass": {
+        "confirmed": true,
+        "one_payment_for_this_obligation": true,
+        "amount_exact": true,
+        "outbound_hash_stable_across_restart": true,
+        "no_extra_payment_after_resume_and_reapproval": true,
+        "crash_was_real": true,
+        "same_envelope_reused": true
+      }
+    },
+    {
+      "case": "C2",
+      "pass": {
+        "confirmed": true,
+        "one_payment_for_this_obligation": true,
+        "amount_exact": true,
+        "outbound_hash_stable_across_restart": true,
+        "no_extra_payment_after_resume_and_reapproval": true,
+        "crash_was_real": true,
+        "same_envelope_reused": true
+      }
+    },
+    {
+      "case": "C3",
+      "pass": {
+        "confirmed": true,
+        "one_payment_for_this_obligation": true,
+        "amount_exact": true,
+        "outbound_hash_stable_across_restart": true,
+        "no_extra_payment_after_resume_and_reapproval": true,
+        "crash_was_real": true,
+        "same_envelope_reused": true
+      }
+    }
+  ],
+  "limitations": [
+    "Process termination is a deliberate in-process exit at a hook point, not an OS-level SIGKILL at an arbitrary instruction.",
+    "The lost-submit-response and submit-timeout cases are covered by offline fault-injection tests against a fake Horizon, not by this live run.",
+    "Controlled provider fixture; the outbound payment is a testnet proxy for a payout."
+  ]
+}

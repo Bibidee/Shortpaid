@@ -391,8 +391,7 @@ const MUTANTS: Mutant[] = [
   },
   {
     id: 'M48',
-    guard:
-      'the approval window is checked again immediately before signing (after the sequence lookup)',
+    guard: 'the approval window is checked again immediately before signing (after the sequence lookup)',
     file: 'apps/runner/src/reconciler.ts',
     edits: [['    if (remainingMs < MIN_SIGNING_WINDOW_MS) {', '    if (false) {']],
   },
@@ -409,8 +408,7 @@ const MUTANTS: Mutant[] = [
   },
   {
     id: 'M50',
-    guard:
-      'a first submission needs a live approval (checked before and after the ledger re-check)',
+    guard: 'a first submission needs a live approval (checked before and after the ledger re-check)',
     file: 'apps/runner/src/reconciler.ts',
     edits: [
       [
@@ -421,8 +419,7 @@ const MUTANTS: Mutant[] = [
   },
   {
     id: 'M51',
-    guard:
-      'the verifier counts payouts under the legacy recovery-key memo as payouts for the obligation',
+    guard: 'the verifier counts payouts under the legacy recovery-key memo as payouts for the obligation',
     file: 'scripts/receipt-verify.ts',
     edits: [
       ["      [`sp:${String(r.issuerAssertions.idempotencyKey).slice(0, 16)}`, 'recovery-key memo'],\n", ''],
@@ -430,8 +427,7 @@ const MUTANTS: Mutant[] = [
   },
   {
     id: 'M52',
-    guard:
-      'the obligation-level claim is judged on the obligation-level hits, not the memo-level ones',
+    guard: 'the obligation-level claim is judged on the obligation-level hits, not the memo-level ones',
     file: 'scripts/receipt-verify.ts',
     edits: [
       [
