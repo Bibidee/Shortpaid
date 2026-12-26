@@ -1,8 +1,8 @@
 {
   "schema": "shortpaid-mutation-1",
-  "commit": "ea2d82ac9b",
-  "ran_utc": "2026-12-22T10:04:55.391Z",
-  "baseline_tests": 379,
+  "commit": "74a10baf96",
+  "ran_utc": "2026-12-26T11:04:50.225Z",
+  "baseline_tests": 406,
   "mutants": [
     {
       "id": "M1",
@@ -84,7 +84,7 @@
     },
     {
       "id": "M8",
-      "guard": "ledger coverage: an unfinished scan is not complete (takeover H1)",
+      "guard": "ledger coverage: an unfinished scan is not complete",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -93,11 +93,13 @@
     },
     {
       "id": "M9",
-      "guard": "durable provider acknowledgement after FINAL_CONFIRMED (takeover H2)",
+      "guard": "durable provider acknowledgement after FINAL_CONFIRMED",
       "file": "packages/store/src/store.ts",
       "caught": true,
       "failing_tests": [
         "provider acknowledgement processing an unavailable provider is retried with backoff, then acknowledged",
+        "H2 provider acknowledgement after FINAL_CONFIRMED a crash after ledger confirmation: the restarted runner persists the provider acknowledgement once",
+        "the three cases missed payment: one approval is refused, one payout is sent, and pressing again returns it",
         "receipt-verify verifies a resolved recovery: chain facts re-read, signatures checked, issuer records only listed",
         "receipt-verify: reported false verifications R2: RESOLVED while the signed acknowledgement says the provider is not completed is contradicted",
         "receipt-verify: structure, cross-field consistency and exact chain identity unknown schema versions are UNSUPPORTED; malformed or missing fields are refused before any check",
@@ -108,13 +110,12 @@
         "resolution receipt from the runner each approval claims the provider with its own random key, never the shared recovery key",
         "resolution receipt from the runner a stored acknowledgement cannot be replaced afterwards",
         "REVIEW cases whose envelope settles later the settled payout is confirmed and acknowledged, not left in REVIEW",
-        "recovery lifecycle happy path: propose -> approve once -> execute -> one payout -> replay changes nothing",
-        "H2 provider acknowledgement after FINAL_CONFIRMED a crash after ledger confirmation: the restarted runner persists the provider acknowledgement once"
+        "recovery lifecycle happy path: propose -> approve once -> execute -> one payout -> replay changes nothing"
       ]
     },
     {
       "id": "M10",
-      "guard": "per-record provider freshness (takeover H3)",
+      "guard": "per-record provider freshness",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -123,30 +124,31 @@
     },
     {
       "id": "M11",
-      "guard": "evidence revalidated before the provider claim (takeover H4)",
+      "guard": "evidence revalidated before the provider claim",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
-        "recovery lifecycle R16: the provider processes the intent between approval and dispatch -> dispatch refused, no payout",
         "H4 evidence revalidated between approval and every external effect a second payment for the intent appearing after approval revokes it before the provider claim",
-        "H4 evidence revalidated between approval and every external effect an approval not used within its validity window is revoked, not executed"
+        "H4 evidence revalidated between approval and every external effect an approval not used within its validity window is revoked, not executed",
+        "recovery lifecycle R16: the provider processes the intent between approval and dispatch -> dispatch refused, no payout"
       ]
     },
     {
       "id": "M12",
-      "guard": "no first submission when another payment for the intent appeared (takeover H4)",
+      "guard": "no first submission when another payment for the intent appeared",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
+        "the customer was already paid by someone else after signing, before the first submission: the signed payout is never submitted",
         "when the provider does not enforce claims the payout history is re-read before the first submission: the second instance stops in REVIEW",
-        "payout-history guard: 404 is not an empty history a 404 during the re-check before the first submission: the envelope is not submitted",
         "H4 evidence revalidated between approval and every external effect a second payment appearing after the claim stops the FIRST submission (REVIEW, envelope never sent)",
-        "H6 closing a review never strands a live envelope an operator cannot close a REVIEW recovery while its stored envelope is still valid"
+        "H6 closing a review never strands a live envelope an operator cannot close a REVIEW recovery while its stored envelope is still valid",
+        "payout-history guard: 404 is not an empty history a 404 during the re-check before the first submission: the envelope is not submitted"
       ]
     },
     {
       "id": "M13",
-      "guard": "stored envelope checked against the approval before submission (takeover §11)",
+      "guard": "stored envelope checked against the approval before submission",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -155,17 +157,17 @@
     },
     {
       "id": "M14",
-      "guard": "prior payout on the ledger ends the obligation (takeover H5)",
+      "guard": "prior payout on the ledger ends the obligation",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
-        "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice",
-        "H5 duplicate protection that survives losing the database a fresh database with an amnesiac provider still refuses to pay an obligation already paid on the ledger"
+        "H5 duplicate protection that survives losing the database a fresh database with an amnesiac provider still refuses to pay an obligation already paid on the ledger",
+        "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice"
       ]
     },
     {
       "id": "M15",
-      "guard": "approval validity window (takeover H4)",
+      "guard": "approval validity window",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -174,7 +176,7 @@
     },
     {
       "id": "M16",
-      "guard": "provider acknowledgement signer pinning (takeover §13)",
+      "guard": "provider acknowledgement signer pinning",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -183,7 +185,7 @@
     },
     {
       "id": "M17",
-      "guard": "verifier: duplicate payout in the history (takeover §14)",
+      "guard": "verifier: duplicate payout in the history",
       "file": "scripts/receipt-verify.ts",
       "caught": true,
       "failing_tests": [
@@ -192,7 +194,7 @@
     },
     {
       "id": "M18",
-      "guard": "verifier: incomplete history is not a pass (takeover §14)",
+      "guard": "verifier: incomplete history is not a pass",
       "file": "scripts/receipt-verify.ts",
       "caught": true,
       "failing_tests": [
@@ -201,7 +203,7 @@
     },
     {
       "id": "M19",
-      "guard": "verifier: issuer key pinning (takeover §14)",
+      "guard": "verifier: issuer key pinning",
       "file": "scripts/receipt-verify.ts",
       "caught": true,
       "failing_tests": [
@@ -210,7 +212,7 @@
     },
     {
       "id": "M20",
-      "guard": "shared report allowlist (takeover §15)",
+      "guard": "shared report allowlist",
       "file": "packages/receipts/src/report.ts",
       "caught": true,
       "failing_tests": [
@@ -222,7 +224,7 @@
     },
     {
       "id": "M21",
-      "guard": "a port must implement resolution, not just declare it (takeover §8)",
+      "guard": "a port must implement resolution, not just declare it",
       "file": "packages/provider/src/port.ts",
       "caught": true,
       "failing_tests": [
@@ -231,7 +233,7 @@
     },
     {
       "id": "M22",
-      "guard": "approval refused outside resolve mode (takeover §7)",
+      "guard": "approval refused outside resolve mode",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -241,7 +243,7 @@
     },
     {
       "id": "M23",
-      "guard": "no signing key outside resolve mode (takeover §7)",
+      "guard": "no signing key outside resolve mode",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -251,7 +253,7 @@
     },
     {
       "id": "M26",
-      "guard": "verifier: declared asset compared exactly with the ledger (post-takeover R1)",
+      "guard": "verifier: declared asset compared exactly with the ledger",
       "file": "scripts/receipt-verify.ts",
       "caught": true,
       "failing_tests": [
@@ -261,7 +263,7 @@
     },
     {
       "id": "M27",
-      "guard": "verifier: RESOLVED needs a completed provider statement (post-takeover R2)",
+      "guard": "verifier: RESOLVED needs a completed provider statement",
       "file": "scripts/receipt-verify.ts",
       "caught": true,
       "failing_tests": [
@@ -270,7 +272,7 @@
     },
     {
       "id": "M28",
-      "guard": "verifier: disposition allowed by the recorded recovery state (post-takeover R3)",
+      "guard": "verifier: disposition allowed by the recorded recovery state",
       "file": "scripts/receipt-verify.ts",
       "caught": true,
       "failing_tests": [
@@ -279,7 +281,7 @@
     },
     {
       "id": "M29",
-      "guard": "verifier: payment operation source is the payout account (post-takeover R4)",
+      "guard": "verifier: payment operation source is the payout account",
       "file": "scripts/receipt-verify.ts",
       "caught": true,
       "failing_tests": [
@@ -324,10 +326,11 @@
     },
     {
       "id": "M34",
-      "guard": "no envelope is built after the approval window, even when the provider claim succeeded (post-takeover §7)",
+      "guard": "no envelope is built after the approval window, even when the provider claim succeeded",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
+        "the customer was already paid by someone else an expired approval cannot be renewed once the customer has been paid",
         "approval expiry between the window check and signing expires during the sender sequence lookup: nothing is signed or sent",
         "approval expiry between the window check and signing is not signed when the remaining window is too short to submit in",
         "payout-history guard: 404 is not an empty history the renewal guard treats a 404 the same way",
@@ -358,7 +361,7 @@
     },
     {
       "id": "M37",
-      "guard": "payout memo derives from the inbound operation, not the provider intent id (post-takeover R8)",
+      "guard": "payout memo derives from the inbound operation, not the provider intent id",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -389,13 +392,13 @@
         "financial invariants under random schedules (docs/invariants.md) the schedules reached payouts, crashes, refusals, restores and races (the model is not vacuous)",
         "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice",
         "receipt-verify: structure, cross-field consistency and exact chain identity the payout must be the one this obligation and recovery key call for",
-        "receipt-verify: duplicate payouts across memo generations (release finding B) a legacy recovery-key-memo payout plus the obligation-memo payout for the same obligation is a contradiction",
+        "receipt-verify: duplicate payouts across memo generations a legacy recovery-key-memo payout plus the obligation-memo payout for the same obligation is a contradiction",
         "recovery lifecycle happy path: propose -> approve once -> execute -> one payout -> replay changes nothing"
       ]
     },
     {
       "id": "M38",
-      "guard": "each approval claims the provider with its own key, so a second deployment is excluded (post-takeover R9)",
+      "guard": "each approval claims the provider with its own key, so a second deployment is excluded",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -405,7 +408,7 @@
     },
     {
       "id": "M39",
-      "guard": "payout history re-read before the first submission (post-takeover R10)",
+      "guard": "payout history re-read before the first submission",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -414,10 +417,11 @@
     },
     {
       "id": "M40",
-      "guard": "a REVIEW case whose envelope settled is confirmed, not concealed (post-takeover R11)",
+      "guard": "a REVIEW case whose envelope settled is confirmed, not concealed",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
+        "the customer was already paid by someone else after the approval: stops for review before claiming, signing or sending anything",
         "restored deployment ownership takeover needs --original-stopped; if the original still claims first, the provider refuses the takeover",
         "REVIEW cases whose envelope settles later the settled payout is confirmed and acknowledged, not left in REVIEW",
         "REVIEW cases whose envelope settles later a REVIEW case whose envelope never applied stays in REVIEW and builds nothing new",
@@ -435,7 +439,7 @@
     },
     {
       "id": "M42",
-      "guard": "an invalid provider statement never marks the provider completed (post-takeover R12)",
+      "guard": "an invalid provider statement never marks the provider completed",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -454,7 +458,7 @@
     },
     {
       "id": "M44",
-      "guard": "matches older than the history boundary support no recovery (post-takeover R13)",
+      "guard": "matches older than the history boundary support no recovery",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -487,15 +491,13 @@
       "caught": true,
       "failing_tests": [
         "when the provider does not enforce claims the payout history is re-read before the first submission: the second instance stops in REVIEW",
-        "financial invariants under random schedules (docs/invariants.md) seed 7",
-        "financial invariants under random schedules (docs/invariants.md) seed 23",
-        "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice",
-        "H5 duplicate protection that survives losing the database a fresh database with an amnesiac provider still refuses to pay an obligation already paid on the ledger"
+        "H5 duplicate protection that survives losing the database a fresh database with an amnesiac provider still refuses to pay an obligation already paid on the ledger",
+        "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice"
       ]
     },
     {
       "id": "M48",
-      "guard": "release A: the approval window is checked again immediately before signing (after the sequence lookup)",
+      "guard": "the approval window is checked again immediately before signing (after the sequence lookup)",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -505,7 +507,7 @@
     },
     {
       "id": "M49",
-      "guard": "release A: the envelope's ledger time bound never exceeds the approval window",
+      "guard": "the envelope's ledger time bound never exceeds the approval window",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -514,7 +516,7 @@
     },
     {
       "id": "M50",
-      "guard": "release A: a first submission needs a live approval (checked before and after the ledger re-check)",
+      "guard": "a first submission needs a live approval (checked before and after the ledger re-check)",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -525,27 +527,27 @@
     },
     {
       "id": "M51",
-      "guard": "release B: the verifier counts payouts under the legacy recovery-key memo as payouts for the obligation",
+      "guard": "the verifier counts payouts under the legacy recovery-key memo as payouts for the obligation",
       "file": "scripts/receipt-verify.ts",
       "caught": true,
       "failing_tests": [
-        "receipt-verify: duplicate payouts across memo generations (release finding B) a legacy recovery-key-memo payout plus the obligation-memo payout for the same obligation is a contradiction",
-        "receipt-verify: duplicate payouts across memo generations (release finding B) a v1 receipt (recovery-key memo) is contradicted by a later obligation-memo payout for the same inbound payment"
+        "receipt-verify: duplicate payouts across memo generations a legacy recovery-key-memo payout plus the obligation-memo payout for the same obligation is a contradiction",
+        "receipt-verify: duplicate payouts across memo generations a v1 receipt (recovery-key memo) is contradicted by a later obligation-memo payout for the same inbound payment"
       ]
     },
     {
       "id": "M52",
-      "guard": "release B: the obligation-level claim is judged on the obligation-level hits, not the memo-level ones",
+      "guard": "the obligation-level claim is judged on the obligation-level hits, not the memo-level ones",
       "file": "scripts/receipt-verify.ts",
       "caught": true,
       "failing_tests": [
-        "receipt-verify: duplicate payouts across memo generations (release finding B) a legacy recovery-key-memo payout plus the obligation-memo payout for the same obligation is a contradiction",
-        "receipt-verify: duplicate payouts across memo generations (release finding B) a v1 receipt (recovery-key memo) is contradicted by a later obligation-memo payout for the same inbound payment"
+        "receipt-verify: duplicate payouts across memo generations a legacy recovery-key-memo payout plus the obligation-memo payout for the same obligation is a contradiction",
+        "receipt-verify: duplicate payouts across memo generations a v1 receipt (recovery-key memo) is contradicted by a later obligation-memo payout for the same inbound payment"
       ]
     },
     {
       "id": "M53",
-      "guard": "release C: a 404 for the payout account history is unknown, never \"no earlier payout\"",
+      "guard": "a 404 for the payout account history is unknown, never \"no earlier payout\"",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -554,7 +556,7 @@
     },
     {
       "id": "M54",
-      "guard": "release C: a 404 for the receiving account is incomplete coverage, never the end of the feed",
+      "guard": "a 404 for the receiving account is incomplete coverage, never the end of the feed",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -564,7 +566,7 @@
     },
     {
       "id": "M55",
-      "guard": "release C: a paging token that does not move forward is not progress",
+      "guard": "a paging token that does not move forward is not progress",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -573,7 +575,7 @@
     },
     {
       "id": "M56",
-      "guard": "release C: a malformed history-origin record is an unknown origin",
+      "guard": "a malformed history-origin record is an unknown origin",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -582,7 +584,7 @@
     },
     {
       "id": "M57",
-      "guard": "release D1: a claim is never released while a payout for the obligation is on the ledger",
+      "guard": "a claim is never released while a payout for the obligation is on the ledger",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -591,7 +593,7 @@
     },
     {
       "id": "M58",
-      "guard": "release D1: a claim is never released while a stored envelope could still apply",
+      "guard": "a claim is never released while a stored envelope could still apply",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -600,7 +602,7 @@
     },
     {
       "id": "M59",
-      "guard": "release D1: the provider releases only for the holder of the claim (compare-and-set on the key)",
+      "guard": "the provider releases only for the holder of the claim (compare-and-set on the key)",
       "file": "packages/provider/src/server.ts",
       "caught": true,
       "failing_tests": [
@@ -609,7 +611,7 @@
     },
     {
       "id": "M60",
-      "guard": "release D1: a payout-history guard that cannot be read refuses the release",
+      "guard": "a payout-history guard that cannot be read refuses the release",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -618,7 +620,7 @@
     },
     {
       "id": "M61",
-      "guard": "release D2: a live worker renews its lease while it works (heartbeat)",
+      "guard": "a live worker renews its lease while it works (heartbeat)",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -627,7 +629,7 @@
     },
     {
       "id": "M62",
-      "guard": "release D2: lease renewal is a compare-and-set on the fence",
+      "guard": "lease renewal is a compare-and-set on the fence",
       "file": "packages/store/src/store.ts",
       "caught": true,
       "failing_tests": [
@@ -636,7 +638,7 @@
     },
     {
       "id": "M63",
-      "guard": "release E: an approval inherited from before a restore never starts a payout by itself",
+      "guard": "an approval inherited from before a restore never starts a payout by itself",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -648,7 +650,7 @@
     },
     {
       "id": "M64",
-      "guard": "release E: a takeover claims under its own key, so the provider excludes the original or the copy",
+      "guard": "a takeover claims under its own key, so the provider excludes the original or the copy",
       "file": "packages/store/src/store.ts",
       "caught": true,
       "failing_tests": [
@@ -657,7 +659,7 @@
     },
     {
       "id": "M65",
-      "guard": "release E: a takeover needs the operator to confirm the original deployment is stopped",
+      "guard": "a takeover needs the operator to confirm the original deployment is stopped",
       "file": "apps/runner/src/reconciler.ts",
       "caught": true,
       "failing_tests": [
@@ -665,8 +667,72 @@
       ]
     },
     {
+      "id": "M66",
+      "guard": "no proposal when the customer was already paid from any account",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "the customer was already paid by someone else before a proposal: refuses to propose, and shows the operator the earlier transaction and the reason",
+        "the customer was already paid by someone else finds it however it arrived, and on any page of a busy customer account",
+        "payments that do not mean the customer was already paid a Shortpaid payout for a different payment of the same customer and amount does not block this one",
+        "H5 duplicate protection that survives losing the database a fresh database with an amnesiac provider still refuses to pay an obligation already paid on the ledger",
+        "the three cases already paid: stops and shows that payment, both approvals refused, nothing paid",
+        "obligation identity survives provider re-identification and database loss a provider that reissues the paid obligation under a new id, plus a restored database, cannot get it paid twice"
+      ]
+    },
+    {
+      "id": "M67",
+      "guard": "no provider claim or signature when the customer was already paid after the approval",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "the customer was already paid by someone else after the approval: stops for review before claiming, signing or sending anything"
+      ]
+    },
+    {
+      "id": "M68",
+      "guard": "a signed payout is never submitted when the customer was already paid meanwhile",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "the customer was already paid by someone else after signing, before the first submission: the signed payout is never submitted"
+      ]
+    },
+    {
+      "id": "M69",
+      "guard": "the already-paid check counts any sender, not only the Shortpaid payout account",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "the customer was already paid by someone else before a proposal: refuses to propose, and shows the operator the earlier transaction and the reason",
+        "the customer was already paid by someone else after the approval: stops for review before claiming, signing or sending anything",
+        "the customer was already paid by someone else after signing, before the first submission: the signed payout is never submitted",
+        "the customer was already paid by someone else an expired approval cannot be renewed once the customer has been paid",
+        "the customer was already paid by someone else finds it however it arrived, and on any page of a busy customer account",
+        "the three cases already paid: stops and shows that payment, both approvals refused, nothing paid"
+      ]
+    },
+    {
+      "id": "M70",
+      "guard": "an unreadable customer history is not \"never paid\"",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "the customer was already paid by someone else if the customer history cannot be read, nothing is proposed and nothing is sent"
+      ]
+    },
+    {
+      "id": "M71",
+      "guard": "no renewal of an approval when the customer was already paid",
+      "file": "apps/runner/src/reconciler.ts",
+      "caught": true,
+      "failing_tests": [
+        "the customer was already paid by someone else an expired approval cannot be renewed once the customer has been paid"
+      ]
+    },
+    {
       "id": "M25",
-      "guard": "indexed stray search equals the full scan (differential test, takeover §21)",
+      "guard": "indexed stray search equals the full scan (differential test)",
       "file": "packages/core/src/match.ts",
       "caught": true,
       "failing_tests": [
