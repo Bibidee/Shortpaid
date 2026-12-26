@@ -3,94 +3,73 @@
   "speed": 1.0,
   "lines": [
     {
-      "id": "L01",
-      "scene": "problem",
-      "text": "Ada cashes out through a Stellar payment provider."
+      "id": "P1",
+      "text": "Ada cashes out through a payment provider. She sends two XLM, and Stellar confirms it in seconds."
     },
     {
-      "id": "L02",
-      "scene": "problem",
-      "text": "She sends two XLM, and the ledger confirms it in seconds."
+      "id": "P2",
+      "text": "But the provider's payment watcher misses it. Its record still says: waiting for payment."
     },
     {
-      "id": "L03",
-      "scene": "problem",
-      "text": "But the provider's record still says: waiting for funds."
+      "id": "P3",
+      "text": "Should the team pay her by hand? If two people press the button, or she was already paid, the money goes out twice."
     },
     {
-      "id": "L04",
-      "scene": "consequence",
-      "text": "Now support has to work out what happened. Right amount? Right memo? Did she pay twice?"
+      "id": "T1",
+      "text": "Shortpaid checks the ledger first. Then it allows one payout, or none."
     },
     {
-      "id": "L05",
-      "scene": "consequence",
-      "text": "Get it wrong, or let two agents fix the same ticket, and the money goes out twice."
+      "id": "R1",
+      "text": "This is the real product, on Stellar Testnet. No wallet, no sign-in. Just press the button."
     },
     {
-      "id": "L06",
-      "scene": "demo",
-      "text": "Shortpaid reads the provider's record and the public ledger side by side."
+      "id": "R2",
+      "text": "The customer's payment arrives. The provider's record still says: waiting for payment."
     },
     {
-      "id": "L07",
-      "scene": "demo",
-      "text": "The record still says pending. The ledger holds one payment that matches it exactly: same amount, same memo, and nothing else like it."
+      "id": "R3",
+      "text": "Shortpaid finds the payment on the ledger. It waits thirty seconds, in case the provider catches up."
     },
     {
-      "id": "L08",
-      "scene": "demo",
-      "text": "So Shortpaid proposes one recovery, with the evidence attached."
+      "id": "R4",
+      "text": "Then two operators approve at the same moment. One is approved. The other is refused."
     },
     {
-      "id": "L09",
-      "scene": "operators",
-      "text": "Now a live run on Stellar testnet. Two operator sessions approve the same recovery at the same moment."
+      "id": "R5",
+      "text": "One payout is sent. Both press again, and both get the same transaction back."
     },
     {
-      "id": "L10",
-      "scene": "operators",
-      "text": "One is accepted. The other is refused."
+      "id": "R6",
+      "text": "Counted on the public ledger: one payout."
     },
     {
-      "id": "L11",
-      "scene": "operators",
-      "text": "Both press resume. One payout is sent. The other is told the recovery is busy."
+      "id": "A1",
+      "text": "Now the harder case. The provider already paid the customer, but forgot to update its record."
     },
     {
-      "id": "L12",
-      "scene": "operators",
-      "text": "Pressing again only returns the same transaction. There is no second payout."
+      "id": "A2",
+      "text": "Paying now would mean paying twice. Shortpaid reads the customer's account, finds the earlier payment, and stops."
     },
     {
-      "id": "L12b",
-      "scene": "verify",
-      "text": "And the payout is right there on the public ledger, read straight from the browser."
+      "id": "A3",
+      "text": "Both operators press approve anyway. Both are refused, and nothing is sent."
     },
     {
-      "id": "L13",
-      "scene": "receipt",
-      "text": "Anyone can check the signed receipt against the ledger with our published verifier: exactly one payout for this obligation."
+      "id": "C1",
+      "text": "The first run's payout comes with a signed receipt. Our published checker reads the ledger for itself, and confirms exactly one payout."
     },
     {
-      "id": "L14",
-      "scene": "anchor",
-      "text": "Against the Stellar Development Foundation's own test anchor, which we don't control, Shortpaid only reads. Eight of eight cases came out as expected."
+      "id": "W1",
+      "text": "Shortpaid is for the company that sends the payouts: an anchor, or a payout provider. Wallets can use the read-only mode."
     },
     {
-      "id": "L15",
-      "scene": "anchor",
-      "text": "When money could belong to two transfers, it refuses to guess, and hands it to a person."
+      "id": "Z1",
+      "text": "Try to make it pay twice, at shortpaid-proof.vercel.app/live.",
+      "say": "Try to make it pay twice, at shortpaid proof, dot vercel, dot app, slash live."
     },
     {
-      "id": "L16",
-      "scene": "stats",
-      "text": "Three hundred seventy-nine tests. Sixty-four of sixty-four deliberately broken safeguards caught."
-    },
-    {
-      "id": "L17",
-      "scene": "close",
-      "text": "Shortpaid. When the ledger and the provider disagree, find out what happened, then pay once."
+      "id": "Z2",
+      "text": "At most one Shortpaid payout per customer payment."
     }
   ]
 }

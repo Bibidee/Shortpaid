@@ -1,6 +1,7 @@
-// Shortpaid demo video: scene timeline and per-frame rendering. window.setup(DATA) builds the timeline from the
-// narration durations; window.renderFrame(t) sets every element for time t and resolves once images are decoded.
-// Motion graphics are illustrations (labelled as such); footage comes from video/build/clips (real recordings).
+// Shortpaid film: scene timeline and per-frame rendering. window.setup(DATA) builds the timeline from the narration
+// durations; window.renderFrame(t) sets every element for time t and resolves once images are decoded.
+// Two kinds of scene: footage of the public /live page (video/build/clips, real runs on Stellar Testnet) and drawn
+// scenes, which are labelled as illustrations. Footage that plays faster than real time says so on screen.
 /* global document, window */
 'use strict';
 
@@ -20,16 +21,13 @@ const FPS = 30;
 
 // scene order, narration lines and pacing (seconds)
 const SCENES = [
-  { id: 'problem', lines: ['L01', 'L02', 'L03'], pre: 0.5, gap: 0.4, post: 1.0 },
-  { id: 'consequence', lines: ['L04', 'L05'], pre: 0.35, gap: 0.45, post: 0.9 },
-  { id: 'title', lines: [], fixed: 2.5 },
-  { id: 'demo', lines: ['L06', 'L07', 'L08'], pre: 0.35, gap: 0.3, post: 0.9 },
-  { id: 'operators', lines: ['L09', 'L10', 'L11', 'L12'], pre: 0.5, gap: 0.35, post: 0.6, clip: 'operator' },
-  { id: 'verify', lines: ['L12b'], pre: 0.3, post: 0.8, clip: 'verify' },
-  { id: 'receipt', lines: ['L13'], pre: 0.6, post: 2.6 },
-  { id: 'anchor', lines: ['L14', 'L15'], pre: 0.4, gap: 0.4, post: 0.9, clip: 'provider' },
-  { id: 'stats', lines: ['L16'], pre: 0.4, post: 1.4 },
-  { id: 'close', lines: ['L17'], pre: 0.4, post: 3.2 },
+  { id: 'problem', lines: ['P1', 'P2', 'P3'], pre: 0.5, gap: 0.45, post: 0.9 },
+  { id: 'title', lines: ['T1'], pre: 0.7, post: 0.7 },
+  { id: 'run', lines: ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'], pre: 0.6, gap: 0.75, post: 1.5, clip: true },
+  { id: 'paid', lines: ['A1', 'A2', 'A3'], pre: 0.5, gap: 0.8, post: 1.9, clip: true },
+  { id: 'receipt', lines: ['C1'], pre: 0.6, post: 2.2 },
+  { id: 'who', lines: ['W1'], pre: 0.4, post: 1.4 },
+  { id: 'close', lines: ['Z1', 'Z2'], pre: 0.5, gap: 0.5, post: 3.4 },
 ];
 
 let D, TL;
@@ -57,69 +55,92 @@ function build() {
   return { scenes, cues, total: t };
 }
 
-// ---------------------------------------------------------------- clips
-const clipEl = { A: $('#imgA'), B: $('#imgB') };
-const panelEl = { A: $('#panelA'), B: $('#panelB') };
-/** Piecewise-linear map from absolute time to clip seconds. points: [[t, clipT], ...] */
+// ---------------------------------------------------------------- footage of /live
+// Each clip is one tall page (page pixels, 1000 wide) with a time for every frame. A shot is a page rectangle
+// {x, y, w}: the camera shows w page pixels across the full 1920, with (x, y) in the top left corner.
+const clipImg = $('#imgA');
+const clipPanel = $('#panelA');
+/** Piecewise-linear map from film time to clip seconds, and its speed. points: [[t, clipT], ...] */
 function mapClip(points, t) {
-  if (t <= points[0][0]) return points[0][1];
+  if (t <= points[0][0]) return { at: points[0][1], speed: 0 };
   for (let i = 1; i < points.length; i++) {
     const [t1, c1] = points[i];
     const [t0, c0] = points[i - 1];
-    if (t <= t1) return lerp(c0, c1, (t - t0) / (t1 - t0));
+    if (t <= t1) return { at: lerp(c0, c1, (t - t0) / (t1 - t0)), speed: (c1 - c0) / (t1 - t0) };
   }
-  return points[points.length - 1][1];
+  return { at: points[points.length - 1][1], speed: 0 };
 }
-/** Smoothly interpolated camera: keys [[t, {cx, cy, s}], ...], each move eases over `dur` seconds before its t. */
-function camera(keys, t, dur = 0.9) {
+/** Smooth camera: keys [[t, shot], ...]; each move eases over `dur` seconds and arrives at its t. */
+function camera(keys, t, dur = 0.8) {
   let v = keys[0][1];
-  for (let i = 1; i < keys.length; i++) {
-    const [kt, kv] = keys[i];
+  for (const [kt, kv] of keys.slice(1)) {
     const p = inout(prog(t, kt - dur, dur));
     if (p <= 0) break;
-    v = { cx: lerp(v.cx, kv.cx, p), cy: lerp(v.cy, kv.cy, p), s: lerp(v.s, kv.s, p) };
+    v = { x: lerp(v.x, kv.x, p), y: lerp(v.y, kv.y, p), w: lerp(v.w, kv.w, p) };
   }
   return v;
 }
-function showClip(slot, name, clipT, view, box) {
-  const meta = D.clips[name];
-  const n = clamp(Math.round(clipT * FPS) + 1, 1, meta.frames);
-  const src = `../build/clips/${name}/${String(n).padStart(5, '0')}.jpg`;
-  const img = clipEl[slot];
-  const panel = panelEl[slot];
-  panel.style.display = 'block';
-  panel.style.left = box.x + 'px';
-  panel.style.width = box.w + 'px';
-  if (img.getAttribute('src') !== src) img.setAttribute('src', src);
-  const k = (box.w / meta.width) * view.s; // px per source px
-  const w = meta.width * k;
-  const h = meta.height * k;
-  let x = box.w / 2 - view.cx * w;
-  let y = 540 - view.cy * h;
-  x = clamp(x, box.w - w, 0);
-  y = clamp(y, 1080 - h, 0);
-  img.style.width = w + 'px';
-  img.style.height = h + 'px';
-  img.style.transform = `translate(${x}px, ${y}px)`;
+// the footage sits between the bar at the top and the caption bar at the bottom, so neither ever covers the page
+const TOP = 84;
+const BOTTOM = 930;
+/** the shot that centres page rows `from`..`to`, `w` page pixels wide */
+function frameOn(clip, from, to, w = 1000, x = 0) {
+  const b = clip.boxes;
+  const top = b[from].y;
+  const bottom = b[to].y + b[to].h;
+  const k = w / 1920;
+  return { x, y: (top + bottom) / 2 - ((BOTTOM - TOP) / 2) * k, w };
 }
-function hideClips() {
-  panelEl.A.style.display = 'none';
-  panelEl.B.style.display = 'none';
+function showClip(name, clipT, shot) {
+  const clip = D.clips[name];
+  let lo = 0;
+  let hi = clip.frames.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (clip.frames[mid] <= clipT) lo = mid;
+    else hi = mid - 1;
+  }
+  const src = `../build/clips/${name}/${String(lo + 1).padStart(5, '0')}.jpg`;
+  clipPanel.style.display = 'block';
+  if (clipImg.getAttribute('src') !== src) clipImg.setAttribute('src', src);
+  const k = 1920 / shot.w;
+  const y = clamp(shot.y, 0, clip.height - (BOTTOM - TOP) / k);
+  const x = clamp(shot.x, 0, clip.width - shot.w);
+  clipImg.style.width = clip.width * k + 'px';
+  clipImg.style.height = clip.height * k + 'px';
+  clipImg.style.transform = `translate(${-x * k}px, ${-y * k}px)`;
+  return { px: (v) => (v - x) * k, py: (v) => TOP + (v - y) * k, k };
 }
+/** a coral frame around a page box, drawn by the film (not part of the page) */
+function spot(el, view, box, p, pad = 8) {
+  el.style.opacity = p;
+  el.style.left = view.px(box.x - pad) + 'px';
+  el.style.top = view.py(box.y - pad) + 'px';
+  el.style.width = (box.w + 2 * pad) * view.k + 'px';
+  el.style.height = (box.h + 2 * pad) * view.k + 'px';
+}
+const pulseOf = (t, a, b) => out(prog(t, a, 0.35)) * (1 - prog(t, b - 0.3, 0.3));
 
 // ---------------------------------------------------------------- overlays
-function badge(kind, text, sub, t, s) {
-  const b = $('#badge');
-  if (!kind) {
-    b.style.opacity = 0;
-    return;
+function badge(s, t) {
+  const p = s.clip ? Math.min(out(prog(t, s.start + 0.2, 0.5)), 1 - prog(t, s.end - 0.35, 0.3)) : 0;
+  $('#badge').style.opacity = p;
+  $('#speed').style.opacity = 0;
+}
+/** says so when the footage plays faster than real time, for long enough to read */
+function speedLabel(points, t) {
+  let text = '';
+  for (let i = 1; i < points.length; i++) {
+    const [t0, c0] = points[i - 1];
+    const [t1, c1] = points[i];
+    const speed = (c1 - c0) / (t1 - t0);
+    if (speed >= 1.25 && t1 - t0 > 0.3 && t >= t0 && t < Math.max(t1, t0 + 1.4)) {
+      text = `▶▶ Sped up ${speed < 3 ? speed.toFixed(1).replace('.0', '') : Math.round(speed)}×`;
+    }
   }
-  b.className = kind;
-  const html = `<span class="dot"></span><span>${text}</span>${sub ? `<span class="sub">${sub}</span>` : ''}`;
-  if (b.innerHTML !== html) b.innerHTML = html;
-  const p = Math.min(out(prog(t, s.start + 0.2, 0.5)), 1 - prog(t, s.end - 0.35, 0.3));
-  b.style.opacity = p;
-  b.style.transform = `translateY(${(1 - p) * -14}px)`;
+  const el = $('#speed');
+  if (text && el.textContent !== text) el.textContent = text;
+  el.style.opacity = text ? 1 : 0;
 }
 function caption(t) {
   const c = $('#caption');
@@ -140,7 +161,7 @@ function wipe(t) {
   $('#wipe').style.opacity = clamp(o);
 }
 
-// ---------------------------------------------------------------- scene setup helpers
+// ---------------------------------------------------------------- scene helpers
 const scenesEl = {};
 function root(id, html) {
   const el = document.createElement('div');
@@ -163,91 +184,6 @@ function rise(el, t, a, dist = 40) {
 }
 const LOGO = `<svg width="100%" height="100%" viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="9" fill="#0e7c7b" stroke="#1b1f2a" stroke-width="2"/><rect x="7" y="8.5" width="18" height="6" rx="2" fill="#fff"/><rect x="7" y="17.5" width="10" height="6" rx="2" fill="#ff8a65"/></svg>`;
 
-// ---------------------------------------------------------------- scenes
-const R = {};
-
-R.problem = {
-  setup() {
-    const r = D.run;
-    root(
-      'problem',
-      `
-      <div class="eyebrow">Illustration · the case shown later, live</div>
-      <div class="h1" data-h="0">Ada cashes out.</div>
-      <div class="h1" data-h="1">Stellar <em>confirms it.</em></div>
-      <div class="h1" data-h="2">The provider <em class="warn">never noticed.</em></div>
-      <div class="card" id="pw" style="left:120px;top:330px;width:500px;height:560px">
-        <h3>Ada's wallet</h3>
-        <div class="big">${r.amount} XLM</div>
-        <div style="height:26px"></div>
-        <div class="row"><span>To</span><b>Payment provider</b></div>
-        <div class="row"><span>Memo</span><b class="mono">${r.memo}</b></div>
-        <div class="row"><span>Network</span><b>Stellar testnet</b></div>
-        <div class="btn" id="psend">Send payment</div>
-      </div>
-      <div class="card" id="pl" style="left:700px;top:330px;width:560px;height:560px;padding:34px 0 0">
-        <h3 style="padding:0 34px">Stellar ledger</h3>
-        <div class="ledger-row" style="top:96px">#${r.ledger - 3} <span>payment · 15.0000000</span></div>
-        <div class="ledger-row" style="top:196px">#${r.ledger - 2} <span>payment · 0.5000000</span></div>
-        <div class="ledger-row" style="top:296px">#${r.ledger - 1} <span>create account</span></div>
-        <div class="ledger-row new" id="pnew" style="top:396px"><b>#${r.ledger}</b><span><b>${r.amount} XLM</b> · ${r.memo}</span><b style="margin-left:auto;color:#0a5f5e">✓</b></div>
-      </div>
-      <div class="card" id="pp" style="left:1340px;top:330px;width:460px;height:560px">
-        <h3>Provider's record</h3>
-        <div class="row"><span>Transfer</span><b class="mono">${r.intent}</b></div>
-        <div class="row"><span>Expects</span><b>${r.amount} XLM</b></div>
-        <div style="height:40px"></div>
-        <div class="pill wait" id="ppill">⏳ Waiting for funds</div>
-        <div class="fine" style="margin-top:22px">status: pending_sender</div>
-      </div>
-      <svg id="pfx" width="1920" height="1080" style="position:absolute;left:0;top:0;overflow:visible">
-        <path id="parc" d="M 370 790 Q 640 300 960 470" fill="none" stroke="#0e7c7b" stroke-width="5" stroke-dasharray="10 12" />
-        <g id="ptok"><circle r="44" fill="#ff8a65" stroke="#1b1f2a" stroke-width="4"/><text text-anchor="middle" dy="10" font-family="Bricolage" font-weight="800" font-size="28" fill="#1b1f2a">XLM</text></g>
-        <line id="pgap" x1="1262" y1="772" x2="1340" y2="612" stroke="#c2321c" stroke-width="6" stroke-dasharray="14 10"/>
-        <g id="pgapl"><rect x="1420" y="770" width="300" height="60" rx="14" fill="#ffe9e1" stroke="#1b1f2a" stroke-width="3"/><text x="1570" y="810" text-anchor="middle" font-family="Geist" font-weight="700" font-size="28" fill="#c2321c">Out of sync</text></g>
-      </svg>`,
-    );
-  },
-  update(t, s) {
-    const el = scenesEl.problem;
-    const c = s.cues;
-    headlines(el, t, [c.L01.start, c.L02.start, c.L03.start], s.end);
-    rise($('.eyebrow', el), t, s.start + 0.1, 20);
-    rise($('#pw', el), t, s.start + 0.15);
-    rise($('#pl', el), t, s.start + 0.3);
-    rise($('#pp', el), t, s.start + 0.45);
-    const press = prog(t, c.L01.end - 0.35, 0.25);
-    const btn = $('#psend', el);
-    btn.style.transform = `scale(${1 - 0.06 * Math.sin(Math.PI * press)})`;
-    btn.textContent = t > c.L01.end - 0.1 ? 'Sent ✓' : 'Send payment';
-    btn.style.background = t > c.L01.end - 0.1 ? '#0a5f5e' : '';
-    // token travels to the ledger
-    const arc = $('#parc', el);
-    const tp = inout(prog(t, c.L02.start + 0.05, 1.0));
-    const tok = $('#ptok', el);
-    const pt = arc.getPointAtLength(arc.getTotalLength() * tp);
-    tok.setAttribute('transform', `translate(${pt.x} ${pt.y}) scale(${tp > 0 && tp < 1 ? 1 : 0.001})`);
-    arc.style.opacity = tp > 0 && tp < 1 ? 0.55 : 0;
-    const nw = $('#pnew', el);
-    const np = back(prog(t, c.L02.start + 1.0, 0.5));
-    nw.style.opacity = clamp(np);
-    nw.style.transform = `translateX(${(1 - np) * 60}px)`;
-    if (!this.tick) {
-      sfx.push({ t: c.L02.start + 1.0, kind: 'tick' }, { t: c.L03.start + 0.6, kind: 'low' });
-      this.tick = 1;
-    }
-    // the gap
-    const gp = out(prog(t, c.L03.start + 0.6, 0.6));
-    $('#pgap', el).style.opacity = gp;
-    $('#pgap', el).setAttribute('stroke-dashoffset', String(-t * 40));
-    $('#pgapl', el).style.opacity = gp;
-    const pill = $('#ppill', el);
-    const pulse = t > c.L03.start ? 1 + 0.05 * Math.sin((t - c.L03.start) * 6) : 1;
-    pill.style.transform = `scale(${pulse})`;
-    pill.style.background = t > c.L03.start + 0.4 ? '#ffe9e1' : '';
-  },
-};
-
 function headlines(el, t, starts, end) {
   const hs = el.querySelectorAll('[data-h]');
   hs.forEach((h, i) => {
@@ -259,83 +195,67 @@ function headlines(el, t, starts, end) {
   });
 }
 
-R.consequence = {
+function escapeHtml(s) {
+  return s.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
+}
+
+// ---------------------------------------------------------------- scenes
+const R = {};
+
+R.problem = {
   setup() {
     root(
-      'consequence',
+      'problem',
       `
-      <div class="eyebrow">Illustration · what support does today</div>
-      <div class="h1" data-h="0">Support has to <em class="warn">find out.</em></div>
-      <div class="h1" data-h="1">Two fixes. <em class="warn">Two payouts.</em></div>
-      <div class="card" id="ct" style="left:120px;top:300px;width:760px;height:600px">
-        <h3>Support ticket #4821</h3>
-        <div style="font:600 36px/1.3 var(--sans)">“I paid ${D.run.amount} XLM. It still says pending.”</div>
-        <div class="fine" style="margin:10px 0 24px">— Ada, 2 hours ago</div>
-        <div class="q" id="q0"><i>?</i> Right amount?</div>
-        <div class="q" id="q1"><i>?</i> Right memo?</div>
-        <div class="q" id="q2"><i>?</i> Did she pay twice?</div>
+      <div class="eyebrow">Illustration · an example, not a real customer</div>
+      <div class="h1" data-h="0">Ada sends <em>2 XLM.</em></div>
+      <div class="h1" data-h="1">The provider <em class="warn">missed it.</em></div>
+      <div class="h1" data-h="2">Pay her by hand? <em class="warn">Risky.</em></div>
+      <div class="card" id="pl" style="left:120px;top:290px;width:760px;height:310px">
+        <h3>Stellar ledger</h3>
+        <div class="big" id="plb">2 XLM received</div>
+        <div class="pill ok" id="plp" style="margin-top:34px;font-size:40px">✓ Confirmed</div>
       </div>
-      <div class="agent" id="ca" style="left:1000px;top:330px">Support agent A<span>clicks “refund Ada”</span></div>
-      <div class="agent" id="cb" style="left:1000px;top:640px">Support agent B<span>clicks “refund Ada”</span></div>
-      <div class="card" id="cp" style="left:1460px;top:440px;width:360px;height:330px;text-align:center">
-        <h3>Payouts to Ada</h3>
-        <div id="cn" style="font:800 150px/1 var(--display)">0</div>
-        <div class="pill bad" id="cdup" style="margin-top:6px;font-size:26px">Duplicate payout</div>
+      <div class="card" id="pp" style="left:1040px;top:290px;width:760px;height:310px">
+        <h3>Provider’s record</h3>
+        <div class="big">Expects 2 XLM</div>
+        <div class="pill wait" id="ppill" style="margin-top:34px;font-size:40px">⏳ Waiting for payment</div>
       </div>
-      <svg width="1920" height="1080" style="position:absolute;left:0;top:0">
-        <path id="arA" d="M 1336 400 C 1400 400 1400 560 1456 570" fill="none" stroke="#1b1f2a" stroke-width="6" marker-end="url(#ah)"/>
-        <path id="arB" d="M 1336 710 C 1400 710 1400 640 1456 640" fill="none" stroke="#c2321c" stroke-width="6" marker-end="url(#ah2)"/>
-        <defs>
-          <marker id="ah" markerWidth="10" markerHeight="10" refX="6" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b1f2a"/></marker>
-          <marker id="ah2" markerWidth="10" markerHeight="10" refX="6" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c2321c"/></marker>
-        </defs>
-      </svg>`,
+      <div id="pneq">≠</div>
+      <div id="pq" style="position:absolute;left:120px;top:650px;width:1680px;display:flex;gap:40px;align-items:stretch">
+        <div class="risk" id="pr0">Two people press the button</div>
+        <div class="risk" id="pr1">She was already paid</div>
+        <div class="risk bad" id="pr2">Paid twice</div>
+      </div>`,
     );
   },
   update(t, s) {
-    const el = scenesEl.consequence;
+    const el = scenesEl.problem;
     const c = s.cues;
-    headlines(el, t, [c.L04.start, c.L05.start], s.end);
-    rise($('.eyebrow', el), t, s.start + 0.05, 20);
-    rise($('#ct', el), t, s.start + 0.1);
-    const d4 = c.L04.end - c.L04.start;
-    [0.44, 0.62, 0.8].forEach((f, i) => {
-      const q = $('#q' + i, el);
-      const p = back(prog(t, c.L04.start + d4 * f, 0.45));
-      q.style.opacity = clamp(p);
-      q.style.transform = `translateX(${(1 - p) * -40}px)`;
-      if (!this['s' + i]) {
-        sfx.push({ t: c.L04.start + d4 * f, kind: 'pop' });
-        this['s' + i] = 1;
-      }
-    });
-    const a = c.L05.start;
-    rise($('#ca', el), t, a + 0.1, 30);
-    rise($('#cb', el), t, a + 0.4, 30);
-    rise($('#cp', el), t, a + 0.25, 30);
-    const drawA = out(prog(t, a + 1.0, 0.5));
-    const drawB = out(prog(t, a + 2.3, 0.5));
-    for (const [id, p] of [
-      ['#arA', drawA],
-      ['#arB', drawB],
-    ]) {
-      const path = $(id, el);
-      const L = path.getTotalLength();
-      path.style.strokeDasharray = `${L}`;
-      path.style.strokeDashoffset = `${L * (1 - p)}`;
-      path.style.opacity = p > 0 ? 1 : 0;
-    }
-    const n = t > a + 2.8 ? 2 : t > a + 1.5 ? 1 : 0;
-    const cn = $('#cn', el);
-    cn.textContent = String(n);
-    cn.style.color = n === 2 ? '#c2321c' : '';
-    const bump = n === 2 ? 1 + 0.25 * Math.max(0, 1 - (t - (a + 2.8)) * 4) : 1;
-    cn.style.transform = `scale(${bump})`;
-    const dp = back(prog(t, a + 2.9, 0.4));
-    $('#cdup', el).style.opacity = clamp(dp);
-    $('#cdup', el).style.transform = `scale(${0.6 + 0.4 * dp})`;
+    headlines(el, t, [c.P1.start, c.P2.start, c.P3.start], s.end);
+    rise($('.eyebrow', el), t, s.start + 0.1, 20);
+    rise($('#pl', el), t, s.start + 0.2);
+    rise($('#pp', el), t, s.start + 0.4);
+    const d1 = c.P1.end - c.P1.start;
+    const sent = c.P1.start + d1 * 0.55;
+    const ok = c.P1.start + d1 * 0.8;
+    $('#plb', el).style.opacity = lerp(0.12, 1, out(prog(t, sent, 0.4)));
+    const pk = back(prog(t, ok, 0.45));
+    $('#plp', el).style.opacity = clamp(pk);
+    $('#plp', el).style.transform = `scale(${0.7 + 0.3 * pk})`;
+    const miss = c.P2.start + 0.9;
+    const np = back(prog(t, miss, 0.45));
+    $('#pneq', el).style.opacity = clamp(np);
+    $('#pneq', el).style.transform = `translate(-50%, -50%) scale(${0.5 + 0.5 * np})`;
+    const pill = $('#ppill', el);
+    pill.style.background = t > miss ? '#ffe9e1' : '';
+    pill.style.transform = `scale(${t > miss ? 1 + 0.03 * Math.sin((t - miss) * 6) : 1})`;
+    const d3 = c.P3.end - c.P3.start;
+    const at = [0.3, 0.56, 0.8].map((f) => c.P3.start + d3 * f);
+    at.forEach((a, i) => rise($('#pr' + i, el), t, a, 30));
     if (!this.k) {
-      sfx.push({ t: a + 1.5, kind: 'tick' }, { t: a + 2.8, kind: 'low' });
+      sfx.push({ t: sent, kind: 'pop' }, { t: ok, kind: 'tick' }, { t: miss, kind: 'low' });
+      sfx.push({ t: at[0], kind: 'pop' }, { t: at[1], kind: 'pop' }, { t: at[2], kind: 'low' });
       this.k = 1;
     }
   },
@@ -345,10 +265,10 @@ R.title = {
   setup() {
     root(
       'title',
-      `<div style="position:absolute;left:0;right:0;top:300px;display:flex;flex-direction:column;align-items:center;gap:34px">
-        <div style="display:flex;align-items:center;gap:36px"><div id="tl" style="width:170px;height:170px">${LOGO}</div><div class="wordmark" id="tw">Shortpaid</div></div>
-        <div class="tag" id="tt">Find out what happened. Pay once.</div>
-        <div class="pill" id="tp" style="font-size:26px;background:#fff">● Stellar testnet</div>
+      `<div style="position:absolute;left:0;right:0;top:270px;display:flex;flex-direction:column;align-items:center;gap:44px">
+        <div style="display:flex;align-items:center;gap:36px"><div id="tl" style="width:180px;height:180px">${LOGO}</div><div class="wordmark" id="tw">Shortpaid</div></div>
+        <div class="tag" id="tt" style="font-size:76px">Check the ledger first.</div>
+        <div class="tag" id="tu" style="font-size:76px"><span class="mark">One payout, or none.</span></div>
       </div>`,
     );
   },
@@ -357,8 +277,8 @@ R.title = {
     const p = back(prog(t, s.start + 0.15, 0.6));
     $('#tl', el).style.transform = `scale(${clamp(p, 0, 1.2)}) rotate(${(1 - clamp(p)) * -20}deg)`;
     rise($('#tw', el), t, s.start + 0.3, 50);
-    rise($('#tt', el), t, s.start + 0.7, 30);
-    rise($('#tp', el), t, s.start + 1.0, 20);
+    rise($('#tt', el), t, s.cues.T1.start + 0.2, 30);
+    rise($('#tu', el), t, s.cues.T1.start + 2.0, 30);
     if (!this.k) {
       sfx.push({ t: s.start + 0.15, kind: 'swell' });
       this.k = 1;
@@ -366,224 +286,131 @@ R.title = {
   },
 };
 
-R.demo = {
-  // Diagram of the live run's decision. Every value comes from evidence/video/<run> (receipt.json, run.json) and
-  // matches the exception report visible in the recorded operator footage.
+R.run = {
   setup() {
-    const r = D.run;
-    const st = (n) => Number(n).toLocaleString('en-US');
-    root(
-      'demo',
-      `
-      <div class="eyebrow">Diagram of the live run's evidence · Stellar testnet · controlled provider fixture</div>
-      <div class="h1" data-h="0">Side by <em>side.</em></div>
-      <div class="h1" data-h="1">An <em>exact</em> match.</div>
-      <div class="h1" data-h="2">One recovery, <em>proposed.</em></div>
-      <div class="card" id="dp" style="left:110px;top:250px;width:560px;height:430px">
-        <h3>Provider's record</h3>
-        <div class="row"><span>Transfer</span><b class="mono">${r.intent}</b></div>
-        <div class="row"><span>Expects</span><b class="mono">${st(r.stroops)} stroops</b></div>
-        <div class="row"><span>Memo</span><b class="mono">${r.memo}</b></div>
-        <div style="height:30px"></div>
-        <div class="pill wait" id="dpill">⏳ pending_sender</div>
-      </div>
-      <div class="card" id="dl" style="left:1250px;top:250px;width:560px;height:430px">
-        <h3>Stellar ledger · testnet</h3>
-        <div class="row"><span>Operation</span><b class="mono">${r.opId}</b></div>
-        <div class="row"><span>Ledger</span><b class="mono">${r.ledger}</b></div>
-        <div class="row"><span>Amount</span><b class="mono">${st(r.stroops)} stroops</b></div>
-        <div class="row"><span>Memo</span><b class="mono">${r.memo}</b></div>
-        <div style="height:18px"></div>
-        <div class="pill" style="background:#e3f4f2">✓ successful</div>
-      </div>
-      <div class="checks" id="dc">
-        <div class="ck" id="dk0"><i>✓</i>Amount, to the stroop</div>
-        <div class="ck" id="dk1"><i>✓</i>Memo, exactly</div>
-        <div class="ck" id="dk2"><i>✓</i>No other payment fits</div>
-        <div class="ck" id="dk3"><i>✓</i>Grace period (${r.graceS} s) passed</div>
-      </div>
-      <div class="card proposal" id="dprop">
-        <div class="stamp">MATCHED</div>
-        <div><b>Proposal: 1 recovery</b><span>${r.amount} XLM · evidence attached · waits for one operator</span></div>
-      </div>`,
-    );
+    root('run', '<div class="spot" id="rs0"></div><div class="spot" id="rs1"></div>');
   },
   update(t, s) {
-    const el = scenesEl.demo;
+    const el = scenesEl.run;
     const c = s.cues;
-    headlines(el, t, [c.L06.start, c.L07.start, c.L08.start], s.end);
-    rise($('.eyebrow', el), t, s.start + 0.05, 20);
-    rise($('#dp', el), t, s.start + 0.15);
-    rise($('#dl', el), t, s.start + 0.45);
-    const d7 = c.L07.end - c.L07.start;
-    [0.3, 0.45, 0.72, 0.9].forEach((f, i) => {
-      const k = $('#dk' + i, el);
-      const p = back(prog(t, c.L07.start + d7 * f, 0.4));
-      k.style.opacity = clamp(p);
-      k.style.transform = `translateX(${(1 - p) * -30}px)`;
-    });
-    // matching rows light up on both cards as the checks land
-    const lit = (i, a) => {
-      for (const id of ['#dp', '#dl']) {
-        const rows = $(id, el).querySelectorAll('.row');
-        const row = rows[id === '#dp' ? i : i + 1];
-        if (row) row.style.background = t > a ? '#e3f4f2' : '';
-      }
-    };
-    lit(1, c.L07.start + d7 * 0.3);
-    lit(2, c.L07.start + d7 * 0.45);
-    const pp = back(prog(t, c.L08.start + 0.2, 0.5));
-    const prop = $('#dprop', el);
-    prop.style.opacity = clamp(pp);
-    prop.style.transform = `translateX(-50%) scale(${0.85 + 0.15 * clamp(pp)})`;
-    if (!this.k) {
-      [0.3, 0.45, 0.72, 0.9].forEach((f) => sfx.push({ t: c.L07.start + d7 * f, kind: 'pop' }));
-      sfx.push({ t: c.L08.start + 0.2, kind: 'tick' });
-      this.k = 1;
-    }
-  },
-};
-
-R.operators = {
-  setup() {
-    root(
-      'operators',
-      `<div class="divider"></div>
-       <div class="plabel" style="left:48px;top:118px">Operator session 1</div>
-       <div class="plabel" style="left:1010px;top:118px">Operator session 2</div>
-       <div class="pill" id="osame" style="position:absolute;left:760px;top:190px;background:#fff;font-size:28px">⚡ Both press “Approve” at once</div>
-       <div class="callout" id="oA" style="left:60px;top:250px"></div>
-       <div class="callout" id="oB" style="left:1022px;top:250px"></div>
-       <div class="lens" id="lA" style="left:40px"><small>Server response, as recorded</small><code></code></div>
-       <div class="lens" id="lB" style="left:1002px"><small>Server response, as recorded</small><code></code></div>`,
-    );
-  },
-  update(t, s) {
-    const el = scenesEl.operators;
-    const c = s.cues;
-    const m = D.clips['operator-1'].marks;
-    const ev = D.run.events; // clip seconds of the visible results
-    const ct = mapClip(
-      [
-        [s.start, ev.typeStart],
-        [c.L09.end + 0.1, ev.approvePress],
-        [c.L10.start + 0.5, ev.approveShown],
-        [c.L10.end + 0.3, ev.approveShown + 2.2],
-        [c.L11.start, m.resume - 0.2],
-        [c.L11.start + 2.0, ev.resumeShown - 0.3],
-        [c.L11.end, ev.resumeShown + 2.2],
-        [c.L12.start, m.again - 0.2],
-        [c.L12.start + 2.2, ev.againShown],
-        [s.end, ev.againShown + 1.6],
-      ],
-      t,
-    );
-    const zoomAt = (a, b) => out(prog(t, a, 0.6)) * (1 - inout(prog(t, b - 0.4, 0.5)));
-    const z = Math.max(
-      zoomAt(c.L10.start + 0.4, c.L11.start + 0.6),
-      zoomAt(c.L11.start + 2.0, c.L12.start + 0.4),
-      zoomAt(c.L12.start + 2.2, s.end + 1),
-    );
-    const view = { cx: 0.5, cy: lerp(0.5, 0.7, z), s: lerp(1, 1.06, z) };
-    showClip('A', 'operator-1', ct, view, { x: 0, w: 958 });
-    showClip('B', 'operator-2', ct, view, { x: 962, w: 958 });
-    badge(
-      'live',
-      'LIVE · STELLAR TESTNET',
-      `${D.run.date} · controlled provider fixture · testnet XLM, not fiat`,
-      t,
-      s,
-    );
-    rise(el.querySelectorAll('.plabel')[0], t, s.start + 0.3, 20);
-    rise(el.querySelectorAll('.plabel')[1], t, s.start + 0.3, 20);
-    const same = $('#osame', el);
-    const sp = out(prog(t, c.L09.end - 1.4, 0.4)) * (1 - prog(t, c.L10.start + 0.8, 0.3));
-    set(same, sp, 0, (1 - sp) * 20);
-    // callouts follow the recorded outcomes
-    const o = D.run.outcome;
-    const phases = [
-      [c.L10.start + 0.4, c.L11.start + 0.3, o.approve],
-      [c.L11.start + 2.0, c.L12.start + 0.3, o.resume],
-      [c.L12.start + 2.2, s.end + 1, o.again],
+    const clip = D.clips.missed;
+    const m = clip.marks;
+    const half = (q) => (c[q].start + c[q].end) / 2;
+    const points = [
+      [s.start, Math.max(0, m.press - (c.R1.end + 0.1 - s.start))],
+      [c.R1.end + 0.1, m.press],
+      [c.R1.end + 0.6, m.press + 0.5],
+      [c.R2.start + 0.9, m.paid + 0.05],
+      [half('R2'), m.paid + 0.6],
+      [half('R2') + 1, m.found - 0.05],
+      [c.R3.start - 0.1, m.found + 0.05],
+      [half('R3'), m.wait + 1.8],
+      [c.R4.start - 0.5, m.waited - 0.1],
+      [c.R4.start - 0.3, m.approve + 0.05],
+      [c.R4.end - 0.5, m.approve + 1.5],
+      [c.R5.start - 0.1, m.sent + 0.1],
+      [c.R6.end, Math.min(m.end, m.sent + 2.6)],
     ];
-    for (const slot of ['A', 'B']) {
-      const box = $('#o' + slot, el);
-      let shown = 0;
-      for (const [a, b, outc] of phases) {
-        const p = back(prog(t, a, 0.45)) * (1 - prog(t, b - 0.25, 0.25));
-        const spec = outc[slot];
-        if (p > 0.001 && spec) {
-          box.className = 'callout ' + spec.kind;
-          box.innerHTML = `${spec.title}<small>${spec.detail}</small>`;
-          box.style.opacity = clamp(p);
-          box.style.transform = `scale(${0.85 + 0.15 * p})`;
-          const lens = $('#l' + slot, el);
-          const code = $('code', lens);
-          if (code.textContent !== spec.json) code.textContent = spec.json;
-          lens.style.opacity = clamp(p);
-          lens.style.transform = `translateY(${(1 - clamp(p)) * 24}px)`;
-          shown = 1;
-        }
-      }
-      if (!shown) {
-        box.style.opacity = 0;
-        $('#l' + slot, el).style.opacity = 0;
-      }
-    }
+    const at = (row, last, w, x) => frameOn(clip, row, last, w, x);
+    const shot = camera(
+      [
+        [s.start, { x: 0, y: 225, w: 1000 }],
+        [c.R1.start + 3.4, at('cases', 'button')],
+        [c.R2.start + 0.5, at('paid', 'record', 800, 20)],
+        [c.R3.start + 0.3, at('found', 'wait', 860, 20)],
+        [c.R4.start + 0.4, at('proposed', 'approve')],
+        [c.R5.start + 0.6, at('sent', 'again')],
+        [c.R6.start + 0.2, at('result', 'result')],
+      ],
+      t,
+    );
+    const view = showClip('missed', mapClip(points, t).at, shot);
+    speedLabel(points, t);
+    const b = clip.boxes;
+    const halfBox = (q, side) => ({ ...b[q], x: b[q].x + (side ? b[q].w / 2 + 4 : 0), w: b[q].w / 2 - 4 });
+    const d4 = c.R4.end - c.R4.start;
+    const okAt = c.R4.start + d4 * 0.55;
+    const noAt = c.R4.start + d4 * 0.78;
+    const row = { ...halfBox('approve', t >= noAt), y: b.approve.y + 48, h: b.approve.h - 56 };
+    spot($('#rs0', el), view, row, t >= noAt ? pulseOf(t, noAt, c.R4.end + 0.5) : pulseOf(t, okAt, noAt));
+    spot($('#rs1', el), view, b.result, pulseOf(t, c.R6.start + 0.3, s.end), 2);
     if (!this.k) {
-      for (const [a] of phases) sfx.push({ t: a, kind: 'pop' });
+      for (const a of [c.R1.end + 0.1, okAt, noAt, c.R5.start + 0.5]) sfx.push({ t: a, kind: 'pop' });
+      sfx.push({ t: c.R6.start + 0.3, kind: 'tick' });
       this.k = 1;
     }
   },
 };
 
-R.verify = {
+R.paid = {
+  setup() {
+    root('paid', '<div class="spot" id="as0"></div><div class="spot" id="as1"></div>');
+  },
   update(t, s) {
+    const el = scenesEl.paid;
     const c = s.cues;
-    const m = D.clips.verify.marks;
-    const ct = mapClip(
+    const clip = D.clips['already-paid'];
+    const m = clip.marks;
+    const b = clip.boxes;
+    const d1 = c.A1.end - c.A1.start;
+    const press = c.A1.start + d1 * 0.28;
+    const mid2 = c.A2.start + (c.A2.end - c.A2.start) * 0.55;
+    const points = [
+      [s.start, m.press - (press - s.start)],
+      [press, m.press],
+      [press + 0.4, m.press + 0.4],
+      [c.A1.start + d1 * 0.5, m.earlier + 0.05],
+      [c.A1.end + 0.2, m.earlier + 1.8],
+      [c.A1.end + 0.7, m.found + 0.1],
+      [mid2 - 0.4, m.waited - 0.1],
+      [mid2 - 0.2, m.approve + 0.05],
+      [s.end, Math.min(m.end, m.result + 3)],
+    ];
+    const at = (row, last, w, x) => frameOn(clip, row, last, w, x);
+    const shot = camera(
       [
-        [s.start, 0.9],
-        [c.L12b.start + 1.2, m.check],
-        [c.L12b.start + 2.0, m.check + 1.6],
-        [s.end, D.clips.verify.frames / FPS - 0.2],
+        [s.start, at('cases', 'button')],
+        [c.A1.start + d1 * 0.52, at('earlier', 'record', 800, 20)],
+        [c.A2.start + 0.1, at('found', 'wait', 860, 20)],
+        [mid2 + 0.4, at('stops', 'stops', 900, 20)],
+        [c.A3.start + 0.1, at('approve', 'approve')],
+        [c.A3.end + 0.1, at('result', 'result')],
       ],
       t,
     );
-    const view = camera(
-      [
-        [s.start, { cx: 0.36, cy: 0.33, s: 1.35 }],
-        [c.L12b.start + 2.2, { cx: 0.4, cy: 0.42, s: 1.55 }],
-      ],
-      t,
+    const view = showClip('already-paid', mapClip(points, t).at, shot);
+    speedLabel(points, t);
+    spot($('#as0', el), view, b.earlier, pulseOf(t, c.A1.start + d1 * 0.62, c.A1.end + 0.2), 0);
+    const last = t > c.A3.start - 0.8;
+    spot(
+      $('#as1', el),
+      view,
+      last ? b.result : b.stops,
+      last ? pulseOf(t, c.A3.end + 0.1, s.end) : pulseOf(t, mid2 + 0.4, c.A3.start - 0.8),
+      last ? 2 : 0,
     );
-    showClip('A', 'verify', ct, view, { x: 0, w: 1920 });
-    badge(
-      'live',
-      'LIVE · YOUR BROWSER READS HORIZON',
-      'Stellar testnet · no Shortpaid code in the path',
-      t,
-      s,
-    );
+    if (!this.k) {
+      sfx.push({ t: press, kind: 'pop' }, { t: c.A1.start + d1 * 0.62, kind: 'pop' });
+      sfx.push({ t: mid2 + 0.3, kind: 'low' }, { t: c.A3.start + 0.3, kind: 'pop' });
+      sfx.push({ t: c.A3.end + 0.1, kind: 'tick' });
+      this.k = 1;
+    }
   },
 };
 
 R.receipt = {
   setup() {
     const lines = D.verifier
-      .map((l) => {
-        const m = /^(\S+)\s+(.*)$/.exec(l.text);
-        const cls = l.kind;
-        return m && l.kind !== 'cmd' && l.kind !== 'result'
-          ? `<div class="ln ${cls}${l.hl ? ' hl' : ''}"><span class="k">${m[1]}</span>${escapeHtml(m[2])}</div>`
-          : `<div class="ln ${cls}">${escapeHtml(l.text)}</div>`;
-      })
+      .map(
+        (l) =>
+          `<div class="ln ${l.kind}"><b>${escapeHtml(l.label)}</b><span>${escapeHtml(l.text)}</span></div>`,
+      )
       .join('');
     root(
       'receipt',
-      `<div class="eyebrow" style="top:84px">Published verifier · npm @shortpaid/receipts · real output</div>
-       <div class="term"><div class="bar"><i></i><i></i><i></i><span style="margin-left:14px">~/empty-folder</span></div><div class="body">${lines}</div></div>
-       <div class="lens big" id="rlens"><small>CHAIN_VERIFIED · read from the public ledger</small><code>${escapeHtml(D.verifierFocus)}</code></div>`,
+      `<div class="eyebrow" style="top:84px">Real output, shortened · npm package @shortpaid/receipts</div>
+       <div class="term"><div class="bar"><i></i><i></i><i></i><span style="margin-left:14px">an empty folder, nothing cloned</span></div>
+       <div class="body"><div class="ln cmd"></div>${lines}</div></div>`,
     );
   },
   update(t, s) {
@@ -591,108 +418,52 @@ R.receipt = {
     const c = s.cues;
     rise($('.term', el), t, s.start + 0.05, 30);
     rise($('.eyebrow', el), t, s.start + 0.1, 16);
-    const lns = el.querySelectorAll('.ln');
-    const cmd = lns[0];
-    const full = D.verifier[0].text;
-    const typed = Math.round(full.length * clamp((t - s.start - 0.3) / 1.0));
-    cmd.innerHTML = `<span class="cmd">${escapeHtml(full.slice(0, typed))}</span>`;
-    const t0 = s.start + 1.5;
-    const step = Math.max(0.18, (c.L13.end - 1.6 - t0) / (lns.length - 1));
+    const typed = Math.round(D.command.length * clamp((t - s.start - 0.4) / 1.6));
+    $('.cmd', el).textContent = '$ ' + D.command.slice(0, typed);
+    const lns = [...el.querySelectorAll('.ln')].slice(1);
+    const t0 = s.start + 2.5;
+    const last = c.C1.end - 1.9;
+    const when = (i) => (i === lns.length - 1 ? c.C1.end + 0.1 : lerp(t0, last, i / (lns.length - 2)));
     lns.forEach((ln, i) => {
-      if (i === 0) return;
-      const p = out(prog(t, t0 + (i - 1) * step, 0.25));
-      ln.style.opacity = p;
-      ln.style.transform = `translateY(${(1 - p) * 10}px)`;
+      const p = out(prog(t, when(i), 0.3));
+      set(ln, p, 0, (1 - p) * 14);
+      if (ln.classList.contains('hl')) ln.style.background = `rgba(61, 220, 151, ${0.2 * p})`;
     });
-    const lp = out(prog(t, c.L13.end - 0.6, 0.5)) * (1 - prog(t, s.end - 0.35, 0.3));
-    const lens = $('#rlens', el);
-    lens.style.opacity = lp;
-    lens.style.transform = `translate(-50%, ${(1 - lp) * 30}px)`;
-    $('.term', el).style.filter = `opacity(${1 - 0.55 * lp})`;
     if (!this.k) {
-      sfx.push({ t: c.L13.end - 0.6, kind: 'pop' });
-      sfx.push({ t: t0 + (lns.length - 2) * step, kind: 'tick' });
+      lns.forEach((_, i) => sfx.push({ t: when(i), kind: i === lns.length - 1 ? 'tick' : 'pop' }));
       this.k = 1;
     }
   },
 };
-function escapeHtml(s) {
-  return s.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
-}
 
-R.anchor = {
+R.who = {
   setup() {
     root(
-      'anchor',
-      `<div class="callout no" id="aref" style="left:1150px;top:170px;max-width:700px">Refuses to guess<small>REVIEW · AMBIGUOUS_ONE_TO_MANY</small></div>`,
+      'who',
+      `<div class="eyebrow">Who it is for</div>
+       <div class="h1" id="wh" style="font-size:96px">The team that <em>sends the payouts.</em></div>
+       <div class="card" id="w0" style="left:120px;top:310px;width:1040px;height:440px">
+         <h3>Anchor or payout provider</h3>
+         <div class="big" style="font-size:72px">Finds the missed payment. Approves one payout.</div>
+         <div class="pill ok" style="margin-top:44px;font-size:38px">✓ Can pay, once, after a person approves</div>
+       </div>
+       <div class="card" id="w1" style="left:1220px;top:310px;width:580px;height:440px">
+         <h3>Wallet</h3>
+         <div class="big" style="font-size:60px">Sees the same evidence.</div>
+         <div class="pill" style="margin-top:44px;font-size:38px;background:#fff">Read-only mode</div>
+       </div>`,
     );
   },
   update(t, s) {
-    const el = scenesEl.anchor;
+    const el = scenesEl.who;
     const c = s.cues;
-    const m = D.clips.provider.marks;
-    const ct = mapClip(
-      [
-        [s.start, 0.3],
-        [c.L14.start + 2.6, m.cases - 0.4],
-        [c.L14.start + 4.2, m.reread - 0.3],
-        [c.L14.end, m.reread + 4.2],
-        [c.L15.start, m.ambiguous + 1.7],
-        [s.end, m.ambiguous + 4.6],
-      ],
-      t,
-    );
-    const view = camera(
-      [
-        [s.start, { cx: 0.32, cy: 0.3, s: 1.35 }],
-        [c.L14.start + 3.6, { cx: 0.5, cy: 0.45, s: 1.2 }],
-        [c.L15.start + 0.4, { cx: 0.62, cy: 0.52, s: 1.45 }],
-      ],
-      t,
-    );
-    showClip('A', 'provider', ct, view, { x: 0, w: 1920 });
-    badge('read', 'READ-ONLY · SDF TEST ANCHOR', 'testanchor.stellar.org · not ours · never acted on', t, s);
-    const p = back(prog(t, c.L15.start + 1.2, 0.45)) * (1 - prog(t, s.end - 0.3, 0.25));
-    const box = $('#aref', el);
-    box.style.opacity = clamp(p);
-    box.style.transform = `scale(${0.85 + 0.15 * p})`;
+    const d = c.W1.end - c.W1.start;
+    rise($('.eyebrow', el), t, s.start + 0.05, 20);
+    rise($('#wh', el), t, s.start + 0.15, 40);
+    rise($('#w0', el), t, c.W1.start + d * 0.16);
+    rise($('#w1', el), t, c.W1.start + d * 0.68);
     if (!this.k) {
-      sfx.push({ t: c.L15.start + 1.2, kind: 'pop' });
-      this.k = 1;
-    }
-  },
-};
-
-R.stats = {
-  setup() {
-    const st = D.stats;
-    root(
-      'stats',
-      `<div class="eyebrow">Re-run every number yourself · commands in the README</div>
-       ${st
-         .map(
-           (x, i) =>
-             `<div class="stat" id="st${i}" style="left:${i % 2 ? 1000 : 140}px;top:${i < 2 ? 170 : 540}px"><div class="n ${i % 2 ? 'teal' : ''}" data-v="${x.value}">${x.value}</div><div class="l">${x.label}</div><div class="s">${x.source}</div></div>`,
-         )
-         .join('')}
-       <div class="fine" id="snpm" style="position:absolute;left:140px;top:920px;font-size:28px;color:#1b1f2a">On npm: <b>@shortpaid/core</b> · <b>@shortpaid/receipts</b> — neither package holds or moves funds</div>`,
-    );
-  },
-  update(t, s) {
-    const el = scenesEl.stats;
-    rise($('.eyebrow', el), t, s.start + 0.05, 16);
-    D.stats.forEach((x, i) => {
-      const box = $('#st' + i, el);
-      const a = s.start + 0.2 + i * 0.45;
-      rise(box, t, a, 40);
-      const n = $('.n', box);
-      const p = out(prog(t, a, 1.1));
-      // fractions appear whole: a count-up through '7/8' would read as a failure rate
-      n.textContent = /^\d+$/.test(x.value) ? String(Math.round(Number(x.value) * p)) : x.value;
-    });
-    rise($('#snpm', el), t, s.start + 2.4, 20);
-    if (!this.k) {
-      D.stats.forEach((_, i) => sfx.push({ t: s.start + 0.2 + i * 0.45, kind: 'pop' }));
+      sfx.push({ t: c.W1.start + d * 0.16, kind: 'pop' }, { t: c.W1.start + d * 0.68, kind: 'pop' });
       this.k = 1;
     }
   },
@@ -702,28 +473,32 @@ R.close = {
   setup() {
     root(
       'close',
-      `<div style="position:absolute;left:140px;top:170px">
-         <div style="display:flex;align-items:center;gap:30px"><div id="cl" style="width:120px;height:120px">${LOGO}</div><div class="wordmark" style="font-size:150px" id="cw">Shortpaid</div></div>
-         <div class="tag" id="ct2" style="margin-top:40px;font-size:76px">Find out what happened.<br/><span style="background:#0e7c7b;color:#fff;padding:0 16px;border-radius:14px">Then pay once.</span></div>
-         <div id="cu" style="margin-top:56px;font:600 36px/1.5 var(--sans)">shortpaid-proof.vercel.app<br/>github.com/Bibidee/Shortpaid</div>
-         <div class="fine" id="cf" style="margin-top:34px;max-width:1500px">Stellar testnet only. Recovery is shown against a controlled provider fixture, and a testnet XLM transfer stands in for a payout (not fiat). SDF's test anchor is only read. Built for Stellar Hacks: Full Orbit.</div>
-       </div>`,
+      `<div class="wordmark" id="cw" style="position:absolute;left:140px;top:110px;font-size:120px;display:flex;align-items:center;gap:28px"><span style="width:110px;height:110px;display:block">${LOGO}</span>Shortpaid</div>
+       <div class="tag" id="ca" style="position:absolute;left:140px;top:300px;font-size:104px">Try to make it pay twice.</div>
+       <div id="cu">shortpaid-proof.vercel.app/live</div>
+       <div class="fine" id="cg" style="position:absolute;left:144px;top:610px;font-size:36px;color:#1b1f2a">Code, evidence and limits: github.com/Bibidee/Shortpaid<br/>${D.stats}</div>
+       <div class="fine" id="cf" style="position:absolute;left:144px;top:735px;font-size:32px;max-width:1640px">Testnet only, with a test provider we wrote. Test XLM stands in for the payout. It cannot see a bank payout or one of a different amount. No users yet.</div>`,
     );
   },
   update(t, s) {
     const el = scenesEl.close;
-    const p = back(prog(t, s.start + 0.1, 0.6));
-    $('#cl', el).style.transform = `scale(${clamp(p, 0, 1.2)})`;
-    rise($('#cw', el), t, s.start + 0.2, 40);
-    rise($('#ct2', el), t, s.start + 0.6, 40);
-    rise($('#cu', el), t, s.cues.L17.end - 1.6, 24);
-    rise($('#cf', el), t, s.cues.L17.end - 1.0, 16);
+    const c = s.cues;
+    rise($('#cw', el), t, s.start + 0.1, 30);
+    rise($('#ca', el), t, s.start + 0.4, 40);
+    rise($('#cu', el), t, c.Z1.start + 1.6, 30);
+    rise($('#cg', el), t, c.Z1.end - 0.4, 20);
+    rise($('#cf', el), t, c.Z2.start + 0.4, 20);
+    if (!this.k) {
+      sfx.push({ t: s.start + 0.2, kind: 'swell' }, { t: c.Z1.start + 1.6, kind: 'pop' });
+      this.k = 1;
+    }
   },
 };
 
 // ---------------------------------------------------------------- entry points
 window.setup = (data) => {
   D = data;
+  $('#badge .sub').textContent = `recorded ${D.recorded} on the public site · our own test provider`;
   TL = build();
   for (const s of TL.scenes) R[s.id].setup?.call(R[s.id]);
   // walk the whole timeline once so every scene registers its sound cues
@@ -740,17 +515,36 @@ window.setup = (data) => {
 function frameSync(t) {
   const scene = TL.scenes.find((s) => t >= s.start && t < s.end) ?? TL.scenes[TL.scenes.length - 1];
   for (const id of Object.keys(scenesEl)) scenesEl[id].style.display = id === scene.id ? 'block' : 'none';
-  if (!scene.clip) hideClips();
-  else if (scene.clip !== 'operator') panelEl.B.style.display = 'none';
-  if (!scene.clip) badge(null);
+  if (!scene.clip) clipPanel.style.display = 'none';
+  badge(scene, t);
   R[scene.id].update.call(R[scene.id], t, scene);
   caption(t);
   wipe(t);
 }
 
+/** the thumbnail: the two operators' answers from the recorded run, under a title */
+window.renderThumbnail = async () => {
+  for (const el of Object.values(scenesEl)) el.style.display = 'none';
+  for (const id of ['#wipe', '#caption', '#badge', '#speed']) $(id).style.opacity = 0;
+  const clip = D.clips.missed;
+  const row = clip.boxes.approve;
+  const w = 960;
+  showClip('missed', clip.marks.approve + 1, { x: 20, y: row.y + 36, w });
+  clipPanel.style.inset = '548px 0 0 0';
+  $('#bar').innerHTML =
+    '<div style="display:flex;align-items:center;gap:26px;height:150px;padding:0 60px;color:#fff;font:700 54px/1 var(--sans)">' +
+    `<span style="width:76px;height:76px">${LOGO}</span>Shortpaid<span style="margin-left:auto;font:600 44px/1 var(--mono);letter-spacing:-0.03em">live on Stellar Testnet</span></div>`;
+  const title = document.createElement('div');
+  title.style.cssText =
+    'position:absolute;left:60px;top:22px;font:800 196px/1.12 var(--display);letter-spacing:-0.045em';
+  title.innerHTML =
+    'Two operators.<br/><span class="mark" style="padding:0 26px;display:inline-block;margin-top:14px">One payout.</span>';
+  $('#gfx').append(title);
+  await clipImg.decode();
+};
+
 window.renderFrame = async (t) => {
   frameSync(t);
-  const imgs = [clipEl.A, clipEl.B].filter((i) => i.offsetParent !== null && i.getAttribute('src'));
-  await Promise.all(imgs.map((i) => i.decode().catch(() => undefined)));
+  if (clipPanel.style.display !== 'none') await clipImg.decode().catch(() => undefined);
   await document.fonts.ready;
 };

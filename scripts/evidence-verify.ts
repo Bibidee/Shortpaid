@@ -507,8 +507,7 @@ async function verifyAnchor(dir: string, id: string): Promise<void> {
 }
 
 /** Saved runs of the /live page: the bytes, every transaction shown, and the payouts counted on the ledger again. */
-async function verifyLive(dir: string): Promise<void> {
-  const id = 'live page';
+async function verifyLive(dir: string, id = 'live page'): Promise<void> {
   const sums = JSON.parse(readFileSync(join(dir, 'checksums.json'), 'utf8')) as {
     files: { path: string; sha256: string }[];
   };
@@ -593,6 +592,9 @@ if (anchorDir) {
     for (const r of readdirSync(anchorRoot).filter((d) => statSync(join(anchorRoot, d)).isDirectory()))
       await verifyAnchor(join(anchorRoot, r), r);
   if (!only && existsSync('evidence/live')) await verifyLive('evidence/live');
+  const films = existsSync('evidence/video') ? readdirSync('evidence/video') : [];
+  for (const d of films.filter((f) => f.startsWith('film-') && (!only || f === only)))
+    await verifyLive(join('evidence/video', d), d);
 }
 
 const w = Math.max(...checks.map((c) => c.id.length));

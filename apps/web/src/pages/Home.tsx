@@ -292,6 +292,10 @@ export function Home() {
       <Reveal className="limits">
         <ul>
           <li>
+            The promise is <strong>at most one Shortpaid payout per customer payment</strong>. It needs one
+            running copy per payout account, or a provider that refuses a second claim.
+          </li>
+          <li>
             Payouts run only with a test provider we wrote. SDF&apos;s real test anchor is only read:
             Shortpaid never acts on it.
           </li>

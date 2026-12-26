@@ -1,5 +1,6 @@
 # Narration with Kokoro-82M (Apache-2.0) through kokoro-onnx: one WAV per line plus durations. Each sentence is
-# synthesized on its own (long inputs can overflow the fp16 model) and joined with a short pause.
+# synthesized on its own (long inputs can overflow the fp16 model) and joined with a short pause. `say` holds the
+# spoken form where it differs from the caption (a web address).
 #   python video/audio/tts.py <models dir> <out dir>
 import json, re, sys, numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
@@ -14,7 +15,7 @@ def trim(a):
 durations = {}
 for line in spec['lines']:
     parts, sr = [], 24000
-    for sentence in [s for s in re.split(r'(?<=[.?!])\s+', line['text']) if s]:
+    for sentence in [s for s in re.split(r'(?<=[.?!])\s+', line.get('say', line['text'])) if s]:
         speed = line.get('speed', spec['speed'])
         a, sr = k.create(sentence, voice=spec['voice'], speed=speed, lang='en-us')
         a = np.asarray(a, dtype=np.float32)

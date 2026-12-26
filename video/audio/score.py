@@ -80,9 +80,9 @@ for b in range(nbars):
 scene = {s['id']: s for s in tl['scenes']}
 def ramp(a, b, d=1.0):
     return np.clip((t_all - a) / d, 0, 1) * np.clip((b - t_all) / d, 0, 1)
-# the arpeggio joins at the product, rests under the live run and the terminal, returns for the proof
-arp_gain = np.clip(ramp(scene['title']['start'], scene['operators']['start'] + 1.5) * 1.0
-                   + ramp(scene['anchor']['start'], T) * 1.0, 0, 1) * 0.9 + 0.1
+# the arpeggio joins at the title, rests under the live runs, returns for the receipt and the close
+arp_gain = np.clip(ramp(scene['title']['start'], scene['run']['start'] + 1.5) * 1.0
+                   + ramp(scene['receipt']['start'], T) * 1.0, 0, 1) * 0.9 + 0.1
 music = pad * 0.55 + bass * 0.45 + arp * arp_gain
 end_fade = np.clip((T - 0.5 - t_all) / 2.5, 0, 1)
 start_fade = np.clip(t_all / 1.5, 0, 1)

@@ -27,12 +27,14 @@ button. No wallet, no sign-in, under a minute.
 | The customer paid the wrong amount | Refuses to pay and sends the case to a person                                                                      |
 | The provider already paid          | Stops and shows the earlier payment                                                                                |
 
-The page runs the code in this repository on Stellar Testnet, with new accounts and test money. Every transaction
-links to a public explorer.
+It runs the code in this repository on Stellar Testnet, with new accounts and test money. Every transaction links to a
+public explorer.
 
 ## The film
 
 [![Watch the Shortpaid film](video/out/shortpaid-thumbnail.png)](https://shortpaid-proof.vercel.app/watch)
+
+Under two minutes, with two real runs recorded on the live page.
 
 ## The problem
 
@@ -46,7 +48,7 @@ can miss a payment. The money is on the ledger, but the record never moves.
 - Paying twice is costly too: in 2021 a UK bank sent 75,000 payments twice, about £130 million
   ([news](https://www.cbsnews.com/news/santander-bank-seeks-to-recover-175-million-christmas-mistake/)).
 
-These show that it happens, not how often ([sources](docs/market-evidence.md)). Shortpaid has no users yet.
+It happens; we do not know how often ([sources](docs/market-evidence.md)). Shortpaid has no users yet.
 
 ## What it does
 
@@ -59,26 +61,26 @@ These show that it happens, not how often ([sources](docs/market-evidence.md)). 
 
 Anything unclear goes to a person. Shortpaid never guesses.
 
-**What is different:** it does not stop at reporting a mismatch. It takes the risky step, the payout, and makes it safe
-to take. It also says no when it cannot be sure, and it leaves proof that others can check without trusting it.
+**What is different:** it does not stop at reporting a mismatch. It takes the risky step, the payout, or refuses it, and
+leaves proof that others can check.
 
 ## How it avoids paying twice
 
 The promise is **at most one Shortpaid payout per customer payment**.
 
 - **One payment, one payout.** The payout is tied to the customer's payment on the ledger, not to the provider's request
-  number. A repeated request changes nothing.
+  number.
 - **One approval wins.** The database accepts the first approval and refuses the second.
 - **Save first, then send.** The signed transaction is stored before it is sent. After a crash, Shortpaid looks for that
   same transaction instead of making a new one.
-- **Look again before sending.** It reads its own payout account and the customer's account once more.
-- **No full history, no payout.** If the ledger cannot be read to the end, nothing is sent.
+- **Look again before sending.** It reads its own payout account and the customer's account once more. If it cannot read
+  their full history, nothing is sent.
 
-What this rests on is written down in [docs/invariants.md](docs/invariants.md).
+The conditions are in [docs/invariants.md](docs/invariants.md).
 
 ## Check it yourself
 
-Check a receipt from the live page with the verifier published on npm. It reads the ledger itself:
+Download a receipt from the live page and check it with our npm package, which reads the ledger itself:
 
 ```bash
 npx -p @shortpaid/receipts shortpaid-verify-receipt receipt.json
@@ -103,18 +105,17 @@ Every claim with its proof: [docs/claims.md](docs/claims.md).
 
 ## How it is built
 
-TypeScript on Node 22, SQLite, and the Stellar SDK. Payments are read from Horizon. The provider side has a read-only
-SEP-1, SEP-10 and SEP-24 adapter, tried against SDF's public Testnet anchor: 8 of 8 cases ended as written down
-beforehand ([results](docs/anchor-results.md)). More in [docs/architecture.md](docs/architecture.md).
+TypeScript on Node 22, SQLite and the Stellar SDK ([architecture](docs/architecture.md)). A read-only SEP-1, SEP-10 and
+SEP-24 adapter was tried against SDF's public Testnet anchor: 8 of 8 cases ended as written down beforehand
+([results](docs/anchor-results.md)).
 
 ## Limits
 
 - **Testnet only.** Mainnet is refused in code.
-- **The provider is ours.** We wrote the test provider that Shortpaid pays for, and we make it miss payments on purpose.
-  SDF's anchor is only read, and it never lost a correct payment while we watched.
-- **The payout is test XLM.** It stands in for a real one. Nothing reaches a bank.
-- **It cannot see everything.** A payout by bank, in another asset, for a different amount or to a different account is
-  invisible to it.
+- **The provider is ours.** We wrote it, and we make it miss payments on purpose. SDF's anchor is only read, and it never
+  lost a correct payment while we watched.
+- **The payout is test XLM**, standing in for a real one. Nothing reaches a bank.
+- **It cannot see everything**: not a payout by bank, in another asset, for a different amount or to another account.
 - **The promise has conditions**: one running copy per payout account, or a provider that refuses a second claim.
 - **No independent audit.** The tests and reviews are our own.
 
@@ -122,8 +123,7 @@ The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## Documents
 
-[Judge guide](docs/judge.md) · [Claims and proof](docs/claims.md) · [Submission text](docs/submission.md) ·
-[Safety rules](docs/invariants.md) · [Limits](docs/limitations.md) · [Security](docs/security.md) ·
+[Judge guide](docs/judge.md) · [Submission text](docs/submission.md) · [Security](docs/security.md) ·
 [Operations](docs/operations.md) · [SDK](docs/sdk.md) · [Test results](docs/results.md) · [Film](video/README.md) ·
 [For coding agents](AGENTS.md)
 
